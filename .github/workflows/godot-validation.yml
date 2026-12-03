@@ -26,5 +26,8 @@ jobs:
       - name: Import and validate project
         run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --quit
 
+      - name: Run headless game startup smoke test
+        run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --path . --quit-after 5
+
       - name: Run local multiplayer logic tests
         run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --path . --script tests/local_multiplayer_test.gd
