@@ -181,6 +181,13 @@ func apply_customization(config) -> void:
 			2:
 				body_mesh.size = Vector3(1.82, 0.58, 3.45)
 				chassis.position.y = 0.42
+	var collision_shape := get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if collision_shape and collision_shape.shape is BoxShape3D:
+		var hitbox := collision_shape.shape as BoxShape3D
+		match int(config.vehicle_style):
+			0: hitbox.size = Vector3(1.9, 1.1, 3.8)
+			1: hitbox.size = Vector3(2.05, 1.15, 4.2)
+			2: hitbox.size = Vector3(1.82, 1.0, 3.45)
 	if cabin and cabin.mesh is BoxMesh:
 		var cabin_mesh := cabin.mesh as BoxMesh
 		match int(config.vehicle_style):
