@@ -17,7 +17,7 @@ Development is organized into integrated milestones. The current prototype inclu
 - Space: boost
 - Escape: pause
 - Touchscreen: steering, brake, throttle and boost buttons
-- Phone controller prototype: press MANDO MÓVIL in the race HUD, connect both devices to the same Wi-Fi and open the displayed local URL on the phone
+- Phone controller: press MANDO MÓVIL in the race HUD, connect the TV and all phones to the same Wi-Fi, then scan the displayed QR or open its local URL on each phone
 - Gamepad: default common axis/button mappings (including boost, power and pause); device-specific layouts will be refined during controller testing.
 
 ## Current playable greybox
