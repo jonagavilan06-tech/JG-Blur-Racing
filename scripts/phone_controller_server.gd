@@ -118,22 +118,49 @@ func _process(_delta: float) -> void:
 			_respond(peer, 431, "Request Header Fields Too Large", "Cabeceras demasiado grandes")
 			clients.remove_at(index)
 			continue
-		var content_length := 0
-		for header in header_lines:
-			var lower_header: String = header.to_lower()
-			if lower_header.begins_with("content-length:"):
-				content_length = int(header.get_slice(":", 1).strip_edges())
-		if content_length < 0 or content_length > MAX_BODY_BYTES:
-			_respond(peer, 413, "Payload Too Large", "Contenido demasiado grande")
+		var content_info := parse_content_length(PackedStringArray(header_lines))
+		if not bool(content_info.get("ok", false)):
+			var status := 413 if str(content_info.get("reason", "")) == "too_large" else 400
+			var reason := "Payload Too Large" if status == 413 else "Bad Request"
+			var message := "Contenido demasiado grande" if status == 413 else "Cabeceras HTTP no válidas"
+			_respond(peer, status, reason, message)
 			clients.remove_at(index)
 			continue
+		var content_length := int(content_info.get("length", 0))
 		var body_start := header_end + 4
 		var body := request_text.substr(body_start)
-		if body.to_utf8_buffer().size() < content_length:
+		var body_size := body.to_utf8_buffer().size()
+		if body_size < content_length:
+			continue
+		if body_size != content_length:
+			_respond(peer, 400, "Bad Request", "Longitud del contenido no válida")
+			clients.remove_at(index)
 			continue
 		_handle_request(peer, method, path, body)
 		clients.remove_at(index)
 	_expire_phone_clients()
+
+static func parse_content_length(headers: PackedStringArray) -> Dictionary:
+	var content_length := -1
+	for header in headers:
+		var normalized := str(header).strip_edges().to_lower()
+		if normalized.begins_with("transfer-encoding:"):
+			return {"ok": false, "reason": "unsupported_transfer_encoding"}
+		if not normalized.begins_with("content-length:"):
+			continue
+		if content_length >= 0:
+			return {"ok": false, "reason": "duplicate_content_length"}
+		var raw_value := normalized.get_slice(":", 1).strip_edges()
+		if raw_value.is_empty() or not raw_value.is_valid_int():
+			return {"ok": false, "reason": "invalid_content_length"}
+		content_length = int(raw_value)
+		if content_length < 0:
+			return {"ok": false, "reason": "invalid_content_length"}
+	if content_length < 0:
+		content_length = 0
+	if content_length > MAX_BODY_BYTES:
+		return {"ok": false, "reason": "too_large"}
+	return {"ok": true, "length": content_length}
 
 func _handle_request(peer: StreamPeerTCP, method: String, path: String, body: String) -> void:
 	var expected_path := "/" + session_token
