@@ -1,4 +1,4 @@
-name: Android game project validation
+name: Android game project validation and APK
 
 on:
   push:
@@ -7,13 +7,30 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   validate:
-    name: Validate Android game project
+    name: Validate and export Android debug APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest"
+          yes | sdkmanager --licenses
 
       - name: Download Godot
         run: |
@@ -22,6 +39,21 @@ jobs:
             https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
           unzip godot.zip
           chmod +x Godot_v4.4.1-stable_linux.x86_64
+
+      - name: Install matching Android export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          curl -L --fail --retry 3 \
+            -o godot-templates.tpz \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          mkdir -p godot-templates
+          unzip -q godot-templates.tpz -d godot-templates
+          for template in android_debug.apk android_release.apk android_source.zip; do
+            source_file="$(find godot-templates -type f -name "$template" -print -quit)"
+            test -n "$source_file"
+            cp "$source_file" "$HOME/.local/share/godot/export_templates/4.4.1.stable/$template"
+          done
+          printf '4.4.1.stable\n' > "$HOME/.local/share/godot/export_templates/4.4.1.stable/version.txt"
 
       - name: Import and validate project
         run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --quit
@@ -37,3 +69,19 @@ jobs:
 
       - name: Validate Android export preset
         run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --path . --script tests/android_export_config_test.gd
+
+      - name: Export debug APK for Android phones
+        run: |
+          mkdir -p build
+          ./Godot_v4.4.1-stable_linux.x86_64 --headless --path . \
+            --export-debug "Android - APK universal" build/JG-Blur-Racing-debug.apk
+          test -s build/JG-Blur-Racing-debug.apk
+          ls -lh build/JG-Blur-Racing-debug.apk
+
+      - name: Upload installable debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JG-Blur-Racing-Android-debug
+          path: build/JG-Blur-Racing-debug.apk
+          if-no-files-found: error
+          retention-days: 14
