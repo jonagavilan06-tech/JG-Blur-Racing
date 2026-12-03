@@ -4,11 +4,27 @@ class_name TrackBuilder
 
 const POINT_COUNT := 48
 
+static func _safe_dimension(value: Variant, fallback: float, minimum: float, maximum: float) -> float:
+	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
+		return fallback
+	var numeric := float(value)
+	if not is_finite(numeric):
+		return fallback
+	return clampf(numeric, minimum, maximum)
+
+static func sanitize_dimensions(track: Dictionary) -> Dictionary:
+	return {
+		"radius_x": _safe_dimension(track.get("radius_x", 36.0), 36.0, 20.0, 70.0),
+		"radius_z": _safe_dimension(track.get("radius_z", 48.0), 48.0, 24.0, 80.0),
+		"width": _safe_dimension(track.get("width", 18.0), 18.0, 10.0, 24.0)
+	}
+
 func build(track: Dictionary) -> PackedVector3Array:
 	var route := PackedVector3Array()
-	var radius_x: float = track.get("radius_x", 36.0)
-	var radius_z: float = track.get("radius_z", 48.0)
-	var width: float = track.get("width", 18.0)
+	var dimensions := sanitize_dimensions(track)
+	var radius_x: float = dimensions["radius_x"]
+	var radius_z: float = dimensions["radius_z"]
+	var width: float = dimensions["width"]
 	var layout: String = str(track.get("layout", "coastal"))
 	for i in range(POINT_COUNT):
 		var angle := TAU * float(i) / float(POINT_COUNT)
