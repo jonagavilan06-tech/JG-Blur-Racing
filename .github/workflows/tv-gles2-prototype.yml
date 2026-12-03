@@ -16,6 +16,7 @@ on:
 jobs:
   validate-gles2-prototype:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     steps:
       - name: Checkout
         uses: actions/checkout@v4
