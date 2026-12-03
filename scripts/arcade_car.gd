@@ -289,6 +289,12 @@ func _update_ai_inputs() -> void:
 	var corner_angle := acos(clampf(current_direction.dot(next_direction), -1.0, 1.0))
 	var corner_factor := calculate_ai_corner_speed_factor(corner_angle, surface_grip, ai_skill)
 	var desired_speed := ai_cruise_speed * corner_factor
+	var recovery_distance := global_position.distance_to(current_waypoint)
+	var recovering := is_ai_recovery_needed(recovery_distance)
+	if recovering:
+		target = current_waypoint
+		ai_lane_offset = move_toward(ai_lane_offset, 0.0, 8.0 * get_physics_process_delta_time())
+		desired_speed = minf(desired_speed, ai_cruise_speed * 0.58)
 
 	ai_traffic_scan_timer -= get_physics_process_delta_time()
 	if ai_traffic_scan_timer <= 0.0:
@@ -308,8 +314,11 @@ func _update_ai_inputs() -> void:
 	ai_lane_offset = move_toward(ai_lane_offset, traffic_offset, 5.0 * get_physics_process_delta_time())
 	target += global_transform.basis.x * ai_lane_offset
 	var local_target := global_transform.affine_inverse() * target
-	var heading_error := atan2(local_target.x, -local_target.z)
-	steering_input = clampf(heading_error * lerpf(1.55, 2.0, clampf(ai_skill, 0.0, 1.0)), -1.0, 1.0)
+	if recovering:
+		steering_input = calculate_ai_recovery_steering(local_target)
+	else:
+		var heading_error := atan2(local_target.x, -local_target.z)
+		steering_input = clampf(heading_error * lerpf(1.55, 2.0, clampf(ai_skill, 0.0, 1.0)), -1.0, 1.0)
 
 	if current_speed > desired_speed + 1.5:
 		throttle_input = -1.0
@@ -317,6 +326,19 @@ func _update_ai_inputs() -> void:
 		throttle_input = 1.0
 	else:
 		throttle_input = 0.0
+
+static func is_ai_recovery_needed(distance_to_waypoint: float, recovery_distance: float = 20.0) -> bool:
+	if not is_finite(distance_to_waypoint) or not is_finite(recovery_distance):
+		return true
+	return distance_to_waypoint > clampf(recovery_distance, 8.0, 60.0)
+
+static func calculate_ai_recovery_steering(local_target: Vector3) -> float:
+	if not is_finite(local_target.x) or not is_finite(local_target.y) or not is_finite(local_target.z):
+		return 0.0
+	var flat_target := Vector2(local_target.x, -local_target.z)
+	if flat_target.length_squared() <= 0.0001:
+		return 0.0
+	return clampf(atan2(flat_target.x, flat_target.y) * 1.9, -1.0, 1.0)
 
 static func calculate_steering_direction_factor(speed: float) -> float:
 	if not is_finite(speed):
