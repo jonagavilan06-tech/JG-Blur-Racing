@@ -259,7 +259,7 @@ func _test_vehicle_visual_meshes() -> void:
 	var mirror_count := _count_mesh_descendants(car, "SideMirror")
 	var hub_count := _count_mesh_descendants(car, "WheelHub")
 	if mirror_count != 2 or hub_count != 4:
-		_fail("Rounded side mirrors or metallic wheel hubs are missing")
+		_fail("Rounded car details count mismatch: mirrors=%d/2, hubs=%d/4" % [mirror_count, hub_count])
 		car.queue_free()
 		await process_frame
 		return
