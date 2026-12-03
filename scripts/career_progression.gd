@@ -83,6 +83,33 @@ func save_profile() -> void:
 	config.set_value("career", "unlocked_items", unlocked_items)
 	config.save(save_path)
 
+func record_event_race(event_id: String, position: int, total_racers: int) -> Dictionary:
+	var event := CareerEventCatalog.get_event(event_id)
+	if event.is_empty():
+		return {"ok": false, "reason": "unknown_event"}
+	if not CareerEventCatalog.is_unlocked(event_id, level, victories):
+		return {"ok": false, "reason": "locked"}
+	var result := record_race(position, total_racers, event_id)
+	var safe_position := int(result["position"])
+	var payout_factor := 1.0 if safe_position == 1 else (0.7 if safe_position == 2 else (0.5 if safe_position == 3 else 0.25))
+	var bonus_credits := int(round(float(event["credits"]) * payout_factor))
+	var bonus_xp := int(round(float(event["xp"]) * payout_factor))
+	credits += bonus_credits
+	experience += bonus_xp
+	var old_level := level
+	while experience >= level * XP_PER_LEVEL:
+		experience -= level * XP_PER_LEVEL
+		level += 1
+	save_profile()
+	result["event_bonus_credits"] = bonus_credits
+	result["event_bonus_xp"] = bonus_xp
+	result["credits"] = int(result["credits"]) + bonus_credits
+	result["xp"] = int(result["xp"]) + bonus_xp
+	result["level_up"] = bool(result["level_up"]) or level > old_level
+	result["level"] = level
+	result["ok"] = true
+	return result
+
 func has_item(item_id: String) -> bool:
 	return unlocked_items.has(item_id)
 
