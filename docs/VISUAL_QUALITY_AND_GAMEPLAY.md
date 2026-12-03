@@ -37,3 +37,7 @@ The current procedural SphereMesh body/cabin and class proportions are an interm
 Automated Godot headless checks cover script parsing, main-scene startup, gameplay helper logic, rounded vehicle mesh types, vehicle class silhouette differences, drift/collision calculations (including lateral impact damping), shield cleansing, AI defensive decisions, EMP/Pulse tactical ranges and the TV render-scale default.
 
 These checks do not prove frame rate, visual quality, Android export success, GLES2 compatibility or operation on the physical TOKYO TV / Redmi phone. Hardware profiling and visual tuning are still required. The main Godot 4 project must not be assumed compatible with the TV's OpenGL ES 2.0 GPU; an isolated Godot 3.5.3 GLES2 renderer prototype now exists under `legacy_tv_gles2/`, but it is only a compatibility experiment, not a port or a TV hardware test.
+
+
+## Diferencias de chasis por clase
+Las diez clases aplican ahora un ajuste propio de respuesta visual de suspensión y balanceo de carrocería, además de velocidad, aceleración, frenado, dirección y agarre. Rally y Todoterreno usan una respuesta más suave y mayor balanceo; Hyperdeportivo y Prototipo de pista usan una respuesta más firme y menor balanceo. Son perfiles arcade iniciales, pendientes de calibración con mediciones en dispositivos reales.
