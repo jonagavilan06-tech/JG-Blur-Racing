@@ -209,3 +209,6 @@ La colocación lateral de obstáculos valida los tres puntos de ruta usados para
 
 ### Conducción y física defensiva
 Los ejes de aceleración y dirección se normalizan al rango -1..1 y los valores no finitos se convierten en entrada neutral antes de la simulación. Los cálculos de derrape y velocidad de curva de la IA también validan sus parámetros y usan valores de respaldo seguros ante datos inválidos.
+
+### Distribución de poderes en pista
+Los seis puntos de recogida de poderes ahora alternan entre carriles izquierdo, derecho y central siguiendo la tangente local del circuito. Mantienen la altura prevista sobre la calzada y reutilizan la validación geométrica de las posiciones de pista.
