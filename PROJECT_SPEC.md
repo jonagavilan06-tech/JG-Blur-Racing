@@ -59,7 +59,7 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 
 ## Current status
 - Godot 4 project with a procedural racing greybox, player vehicle, three waypoint AI rivals, basic lap/position tracking, camera, HUD, touch overlay and keyboard controls. Physical gamepads have per-device steering/throttle/actions and a first 2–4 player split-screen prototype with independent chase cameras and per-player HUD.
-- Six selectable biome presets with distinct procedural route silhouettes and low-poly landmark sets; the neon-city biome now has emissive window grids and rooftop signs.
+- Nine selectable biome presets with distinct procedural route silhouettes and low-poly landmark sets; the neon-city biome now has emissive window grids and rooftop signs.
 - Four graphics presets and lightweight weather particles whose density scales with quality level.
 - Garage includes paint, wheels, body-kit parts, three prototype body silhouettes, window tint, neon and vinyl choices, plus six handling classes (street, sprint, muscle, drift, rally and GT) that alter top speed, acceleration, braking, steering and grip. Settings persist locally. The greybox vehicle also has original emissive headlight and taillight details.
 - Arcade controller includes basic acceleration/braking/reverse, steering, boost and low-grip lateral sliding. Handling and AI still need playtesting and tuning.
@@ -98,3 +98,5 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 - La clasificación incluye vehículos humanos y rivales IA. Si no hay mandos, el jugador principal conserva teclado/táctil.
 - Es una primera implementación en código. La carga de renderizado, la compatibilidad de mandos y el funcionamiento en Android TV/celulares deben probarse en dispositivos reales antes de declarar compatibilidad. Cuatro vistas pueden ser demasiado exigentes para hardware modesto.
 - El mando móvil por QR admite sesiones de navegador independientes y asigna cada teléfono a una plaza libre J1–J4. La plaza J1 puede ser un teléfono si ningún mando físico la ocupa; las demás plazas se combinan con mandos físicos hasta cuatro participantes. La conexión simultánea y la reconexión aún requieren pruebas reales.
+
+- Track catalog expanded to nine environments: coast, forest, neon city, desert, alien planet, orbital space, snowy mountains, volcano and canyon. Automated tests check all nine presets and key biome metadata.
