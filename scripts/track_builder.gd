@@ -76,9 +76,45 @@ func build(track: Dictionary) -> PackedVector3Array:
 		var side := Vector3(-direction.z, 0.0, direction.x)
 		_add_box("BarrierOuter_%02d" % i, midpoint + side * (width * 0.56) + Vector3.UP * 0.15, Vector3(0.65, 1.1, length), track.get("barrier", Color.RED), yaw)
 		_add_box("BarrierInner_%02d" % i, midpoint - side * (width * 0.56) + Vector3.UP * 0.15, Vector3(0.65, 1.1, length), track.get("barrier", Color.RED), yaw)
+		if i % 6 == 0:
+			_add_track_reflector(midpoint + side * (width * 0.56) + Vector3.UP * 0.82, track)
+			_add_track_reflector(midpoint - side * (width * 0.56) + Vector3.UP * 0.82, track)
 	_add_box("StartFinish", route[0] + Vector3.UP * -0.19, Vector3(width - 0.5, 0.035, 0.8), Color("#f4f2e8"), -PI * 0.5)
 	_build_landmarks(route, track)
 	return route
+
+func _add_track_reflector(at: Vector3, track: Dictionary) -> void:
+	var post := MeshInstance3D.new()
+	post.name = "TrackReflector"
+	var post_mesh := CylinderMesh.new()
+	post_mesh.top_radius = 0.075
+	post_mesh.bottom_radius = 0.11
+	post_mesh.height = 0.48
+	post_mesh.radial_segments = 8
+	post.mesh = post_mesh
+	post.position = at
+	var post_material := StandardMaterial3D.new()
+	post_material.albedo_color = track.get("barrier", Color.RED).lightened(0.18)
+	post_material.roughness = 0.42
+	post.material_override = post_material
+	add_child(post)
+	var lens := MeshInstance3D.new()
+	lens.name = "ReflectorLens"
+	var lens_mesh := SphereMesh.new()
+	lens_mesh.radius = 0.095
+	lens_mesh.height = 0.19
+	lens_mesh.radial_segments = 10
+	lens_mesh.rings = 6
+	lens.mesh = lens_mesh
+	lens.position = at + Vector3.UP * 0.08
+	var lens_material := StandardMaterial3D.new()
+	lens_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lens_material.albedo_color = Color("#dff8ff")
+	lens_material.emission_enabled = true
+	lens_material.emission = Color("#b9edff")
+	lens_material.emission_energy_multiplier = 1.1
+	lens.material_override = lens_material
+	add_child(lens)
 
 func _build_landmarks(route: PackedVector3Array, track: Dictionary) -> void:
 	var biome: String = track.get("biome", "coast")
