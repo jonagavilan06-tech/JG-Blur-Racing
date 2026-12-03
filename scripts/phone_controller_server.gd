@@ -108,8 +108,8 @@ func _process(_delta: float) -> void:
 			clients.remove_at(index)
 			continue
 		var request_parts := header_lines[0].split(" ")
-		if request_parts.size() < 2:
-			_respond(peer, 400, "Bad Request", "Solicitud no válida")
+		if request_parts.size() != 3 or request_parts[0].is_empty() or request_parts[1].is_empty() or (request_parts[2] != "HTTP/1.0" and request_parts[2] != "HTTP/1.1") or not request_parts[1].begins_with("/"):
+			_respond(peer, 400, "Bad Request", "Línea de solicitud no válida")
 			clients.remove_at(index)
 			continue
 		var method: String = request_parts[0]
