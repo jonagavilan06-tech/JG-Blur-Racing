@@ -108,3 +108,5 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 - Phone touch UI is responsive to screen size/orientation and provides steering, throttle, brake, boost, power-up, camera and pause actions.
 - Graphics settings panel adapts to smaller displays; the highest preset is labeled for powerful Android hardware, not desktop PCs.
 - Godot 4.4 Compatibility requires OpenGL ES 3.0. The TOKYO TV's reported Mali-450/OpenGL ES 2.0 remains a compatibility blocker requiring a separate GLES2 technical investigation.
+
+- Graphics defaults now distinguish Android phones with touchscreens (balanced profile) from Android TV/non-touch displays (TV performance profile); users can override this setting. It does not claim to benchmark device performance automatically.
