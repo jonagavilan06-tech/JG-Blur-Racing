@@ -101,7 +101,7 @@ func build(track: Dictionary) -> PackedVector3Array:
 		var road_metallic := 0.0
 		var road_color: Color = safe_track["road"]
 		if weather == "snow":
-			road_color = Color("#9eabb6")
+			road_color = Color("#b8c5cf")
 			road_roughness = 0.42
 			road_metallic = 0.12
 		if weather == "rain":
@@ -145,7 +145,7 @@ func build(track: Dictionary) -> PackedVector3Array:
 func _build_continuous_road_surface(route: PackedVector3Array, width: float, track: Dictionary, weather: String) -> void:
 	if route.size() < 3:
 		return
-	var road_color: Color = track.get("road", Color.DARK_GRAY)
+	var road_color: Color = track.get("road", Color.DARK_GRAY).lightened(0.24)
 	if weather == "snow":
 		road_color = Color("#9eabb6")
 	var wetness := 0.0
@@ -198,7 +198,7 @@ func _build_continuous_road_surface(route: PackedVector3Array, width: float, tra
 	var asphalt_shader := Shader.new()
 	asphalt_shader.code = """
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
+render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
 uniform vec4 asphalt_color : source_color = vec4(0.12, 0.14, 0.17, 1.0);
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 float asphalt_hash(vec2 point) {
