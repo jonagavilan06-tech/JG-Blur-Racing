@@ -56,6 +56,8 @@ func _run_all_tests() -> void:
 	_test_powerup_and_effect_validation()
 	_test_race_time_formatting()
 	_test_race_progress_ranking()
+	_test_reverse_steering()
+	_test_track_hazard_lane_layout()
 	_test_player_race_progress()
 	_test_best_lap_records()
 	_test_split_camera_mapping()
@@ -257,6 +259,33 @@ func _test_career_save_data_validation() -> void:
 		return
 	if not career.sanitize_event_wins("corrupt").is_empty():
 		_fail("Invalid career event-win save data was not safely rejected")
+	var test_save_path := "user://jg_blur_test_career_validation.cfg"
+	var save_config := ConfigFile.new()
+	save_config.set_value("career", "races_completed", 3)
+	save_config.set_value("career", "victories", 9)
+	save_config.set_value("career", "podiums", 8)
+	save_config.set_value("career", "best_position", 1000)
+	if save_config.save(test_save_path) != OK:
+		_fail("Career counter validation test could not write its temporary save")
+		return
+	career.save_path = test_save_path
+	career.load_profile()
+	if career.races_completed != 3 or career.victories != 3 or career.podiums != 3 or career.best_position != 64:
+		_fail("Career profile loading did not bound race, victory, podium and best-position counters")
+		return
+	var malformed_save := ConfigFile.new()
+	malformed_save.set_value("career", "races_completed", "many")
+	malformed_save.set_value("career", "victories", 5)
+	malformed_save.set_value("career", "podiums", 4)
+	if malformed_save.save(test_save_path) != OK:
+		_fail("Career malformed-save test could not replace its temporary file")
+		return
+	career.load_profile()
+	if career.races_completed != 0 or career.victories != 0 or career.podiums != 0:
+		_fail("Malformed career race counters were not rejected safely")
+		return
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(test_save_path))
+
 	var malformed := career.sanitize_event_wins({"float": 2.5, "numeric_string": "4", "huge": 1000000001})
 	if not malformed.is_empty():
 		_fail("Non-integer or excessive career win counters were accepted")
@@ -945,6 +974,38 @@ func _test_race_progress_ranking() -> void:
 		return
 	if GameManager.calculate_race_progress_score(-3, 90, 48, NAN, 0.0) != 0.0:
 		_fail("Race progress ranking did not safely handle invalid route measurements")
+
+func _test_reverse_steering() -> void:
+	if ArcadeCar.calculate_steering_direction_factor(25.0) != 1.0:
+		_fail("Forward steering direction factor was incorrect")
+		return
+	if ArcadeCar.calculate_steering_direction_factor(-4.0) != -1.0:
+		_fail("Reverse steering did not invert the yaw direction")
+		return
+	if ArcadeCar.calculate_steering_direction_factor(-0.4) != 1.0 or ArcadeCar.calculate_steering_direction_factor(NAN) != 1.0:
+		_fail("Steering direction did not safely handle near-zero or invalid speed")
+
+func _test_track_hazard_lane_layout() -> void:
+	var route := PackedVector3Array()
+	for index in range(12):
+		var angle := TAU * float(index) / 12.0
+		route.append(Vector3(sin(angle) * 30.0, 0.0, cos(angle) * 40.0))
+	var center := GameManager.calculate_track_hazard_position(route, 4, 0.0)
+	var left := GameManager.calculate_track_hazard_position(route, 4, -3.2)
+	var right := GameManager.calculate_track_hazard_position(route, 4, 3.2)
+	if absf(center.distance_to(left) - 3.2) > 0.01 or absf(center.distance_to(right) - 3.2) > 0.01:
+		_fail("Track hazards did not spread across distinct driving lanes")
+		return
+	if GameManager.get_track_hazard_lane_offset(0) != -3.2 or GameManager.get_track_hazard_lane_offset(1) != 3.2 or GameManager.get_track_hazard_lane_offset(2) != 0.0:
+		_fail("Track hazard lane rotation did not alternate left, right and center")
+		return
+	var tangent := (route[5] - route[3]).normalized()
+	var displacement := left - center
+	if absf(displacement.dot(tangent)) > 0.01:
+		_fail("Track hazard lane offset was not perpendicular to the route direction")
+		return
+	if GameManager.calculate_track_hazard_position(PackedVector3Array(), 0, 2.0) != Vector3.ZERO:
+		_fail("Track hazard position did not safely handle an empty route")
 
 func _test_player_race_progress() -> void:
 	var before_line := ArcadeCar.advance_race_progress(12, 2, 48, 9.0)
