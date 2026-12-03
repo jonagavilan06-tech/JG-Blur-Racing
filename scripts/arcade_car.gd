@@ -49,11 +49,13 @@ var slow_time := 0.0
 var slow_multiplier := 1.0
 var active_power_time := 0.0
 var powerup_label: Label
+var boost_particles: CPUParticles3D
 
 func _ready() -> void:
 	name = "ArcadeCar"
 	add_to_group("race_cars")
 	_build_placeholder_car()
+	_build_boost_effect()
 	apply_customization(Customization.new())
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
 	floor_snap_length = 0.4
@@ -78,6 +80,8 @@ func _physics_process(delta: float) -> void:
 		boost_time = BOOST_DURATION
 	if boost_time > 0.0:
 		boost_time = maxf(0.0, boost_time - delta)
+	if is_instance_valid(boost_particles):
+		boost_particles.emitting = boost_time > 0.0
 	shield_time = maxf(0.0, shield_time - delta)
 	slow_time = maxf(0.0, slow_time - delta)
 	if slow_time <= 0.0:
@@ -480,6 +484,30 @@ func _build_placeholder_car() -> void:
 	collision.shape = shape
 	collision.position.y = 0.5
 	add_child(collision)
+
+func _build_boost_effect() -> void:
+	boost_particles = CPUParticles3D.new()
+	boost_particles.name = "BoostExhaustParticles"
+	boost_particles.position = Vector3(0.0, 0.35, 2.0)
+	boost_particles.amount = 12
+	boost_particles.lifetime = 0.28
+	boost_particles.emitting = false
+	boost_particles.local_coords = true
+	boost_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	boost_particles.emission_box_extents = Vector3(0.48, 0.12, 0.08)
+	boost_particles.direction = Vector3(0.0, 0.0, 1.0)
+	boost_particles.spread = 12.0
+	boost_particles.initial_velocity_min = 3.0
+	boost_particles.initial_velocity_max = 6.0
+	boost_particles.gravity = Vector3.ZERO
+	boost_particles.scale_amount_min = 0.08
+	boost_particles.scale_amount_max = 0.22
+	var flame := SphereMesh.new()
+	flame.radius = 0.11
+	flame.height = 0.22
+	boost_particles.mesh = flame
+	boost_particles.mesh.material = _make_emissive_material(Color("#39dfff"), 2.8)
+	add_child(boost_particles)
 
 func _make_emissive_material(color: Color, energy: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
