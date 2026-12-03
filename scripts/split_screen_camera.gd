@@ -18,8 +18,9 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(target):
 		return
 	var desired_position := target.global_position + target.global_basis * Vector3(0.0, follow_height, follow_distance)
-	var blend := clampf(delta * smoothing, 0.0, 1.0)
-	global_position = global_position.lerp(desired_position, blend)
+	var safe_delta := maxf(0.0, delta)
+	var blend := 1.0 - exp(-maxf(0.1, smoothing) * safe_delta)
+	global_position = global_position.lerp(desired_position, clampf(blend, 0.0, 1.0))
 	var look_target := target.global_position + Vector3.UP * look_height
 	if global_position.distance_squared_to(look_target) > 0.01:
 		look_at(look_target, Vector3.UP)
