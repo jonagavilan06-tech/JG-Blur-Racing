@@ -18,8 +18,13 @@ const VEHICLES := [
 static func get_count() -> int:
 	return VEHICLES.size()
 
+static func sanitize_vehicle_index(value: Variant, fallback: int = 0) -> int:
+	if typeof(value) != TYPE_INT:
+		return clampi(fallback, 0, VEHICLES.size() - 1)
+	return clampi(int(value), 0, VEHICLES.size() - 1)
+
 static func get_vehicle(index: int) -> Dictionary:
-	return VEHICLES[clampi(index, 0, VEHICLES.size() - 1)].duplicate(true)
+	return VEHICLES[sanitize_vehicle_index(index)].duplicate(true)
 
 static func get_names() -> PackedStringArray:
 	var names := PackedStringArray()
