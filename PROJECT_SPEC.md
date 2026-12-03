@@ -73,6 +73,13 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 - The phone and TV must still be on the same local Wi-Fi network. Runtime scanning, Android network permission/export settings, and real-device input remain unverified.
 
 
+### Mando móvil con varios teléfonos
+- Todos los teléfonos pueden escanear el mismo QR y abrir la página local en su navegador.
+- Cada pestaña conserva un identificador de sesión independiente; el servidor asigna una plaza libre J1–J4 y mantiene el estado de control separado.
+- Si no hay mando físico ocupando J1, el primer teléfono controla el vehículo principal. Los teléfonos adicionales crean vehículos separados y comparten la pantalla dividida.
+- Las plazas se reservan frente a mandos físicos conectados; si una sesión deja de enviar datos durante cuatro segundos, se libera su vehículo/plaza.
+- Esta función está implementada en código y validada por importación/análisis de Godot, pero todavía no está probada con teléfonos reales ni con el televisor objetivo.
+
 ## Multijugador local y pantalla dividida
 ### Mandos físicos
 - Stick izquierdo: dirección analógica con zona muerta; cruceta izquierda/derecha como alternativa.
@@ -87,4 +94,4 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 - Los vehículos de jugadores adicionales usan colores de carrocería distintos y se incorporan junto al vehículo principal si se conectan durante una carrera.
 - La clasificación incluye vehículos humanos y rivales IA. Si no hay mandos, el jugador principal conserva teclado/táctil.
 - Es una primera implementación en código. La carga de renderizado, la compatibilidad de mandos y el funcionamiento en Android TV/celulares deben probarse en dispositivos reales antes de declarar compatibilidad. Cuatro vistas pueden ser demasiado exigentes para hardware modesto.
-- El mando móvil por QR sigue siendo un único canal compartido; todavía no se asignan varios teléfonos a jugadores independientes.
+- El mando móvil por QR admite sesiones de navegador independientes y asigna cada teléfono a una plaza libre J1–J4. La plaza J1 puede ser un teléfono si ningún mando físico la ocupa; las demás plazas se combinan con mandos físicos hasta cuatro participantes. La conexión simultánea y la reconexión aún requieren pruebas reales.
