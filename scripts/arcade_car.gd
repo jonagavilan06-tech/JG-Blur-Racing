@@ -13,11 +13,18 @@ const BOOST_DURATION := 1.1
 const POWERUP_DURATION := 3.0
 const PULSE_RADIUS := 25.0
 const Customization = preload("res://scripts/vehicle_customization.gd")
+const VehicleCatalog = preload("res://scripts/vehicle_catalog.gd")
 
 signal camera_change_requested(player_number: int)
 signal pause_requested(player_number: int)
 
 var surface_grip := 1.0
+var vehicle_grip := 1.0
+var max_forward_speed := MAX_FORWARD_SPEED
+var max_reverse_speed := MAX_REVERSE_SPEED
+var acceleration_force := ACCELERATION
+var brake_force := BRAKE_FORCE
+var steering_rate := STEERING_RATE
 var current_speed := 0.0
 var boost_time := 0.0
 var steering_input := 0.0
@@ -82,27 +89,27 @@ func _physics_process(delta: float) -> void:
 	if (local_player_controlled or external_input_enabled) and _player_action_just_pressed("pause_game"):
 		pause_requested.emit(local_player_number)
 
-	var speed_limit := MAX_FORWARD_SPEED
+	var speed_limit := max_forward_speed
 	if boost_time > 0.0:
 		speed_limit *= BOOST_MULTIPLIER
 	speed_limit *= slow_multiplier
 	if ai_controlled:
 		speed_limit = ai_cruise_speed
 	if throttle_input > 0.0:
-		current_speed = move_toward(current_speed, speed_limit, ACCELERATION * delta)
+		current_speed = move_toward(current_speed, speed_limit, acceleration_force * delta)
 	elif throttle_input < 0.0:
 		if current_speed > 1.0:
-			current_speed = move_toward(current_speed, 0.0, BRAKE_FORCE * delta)
+			current_speed = move_toward(current_speed, 0.0, brake_force * delta)
 		else:
-			current_speed = move_toward(current_speed, -MAX_REVERSE_SPEED, ACCELERATION * 0.55 * delta)
+			current_speed = move_toward(current_speed, -max_reverse_speed, acceleration_force * 0.55 * delta)
 	else:
 		current_speed = move_toward(current_speed, 0.0, DRAG * delta)
 
 	var steering_factor := clampf(absf(current_speed) / 10.0, 0.0, 1.0)
-	rotate_y(-steering_input * STEERING_RATE * steering_factor * clampf(surface_grip, 0.65, 1.05) * delta)
+	rotate_y(-steering_input * steering_rate * steering_factor * clampf(surface_grip * vehicle_grip, 0.65, 1.05) * delta)
 	var forward := -global_transform.basis.z
 	var lateral_velocity := global_transform.basis.x * velocity.dot(global_transform.basis.x)
-	var traction := clampf(surface_grip, 0.55, 1.15)
+	var traction := clampf(surface_grip * vehicle_grip, 0.55, 1.15)
 	lateral_velocity = lateral_velocity.move_toward(Vector3.ZERO, 5.5 * traction * delta)
 	velocity.x = forward.x * current_speed + lateral_velocity.x
 	velocity.z = forward.z * current_speed + lateral_velocity.z
@@ -168,7 +175,7 @@ func _was_joy_button_pressed(button_index: int) -> bool:
 func _update_visual_handling(delta: float) -> void:
 	var chassis := get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
 	if chassis:
-		var target_roll := -steering_input * clampf(absf(current_speed) / MAX_FORWARD_SPEED, 0.0, 1.0) * 0.075
+		var target_roll := -steering_input * clampf(absf(current_speed) / max_forward_speed, 0.0, 1.0) * 0.075
 		chassis.rotation.z = lerpf(chassis.rotation.z, target_roll, clampf(delta * 7.0, 0.0, 1.0))
 	for wheel in get_children():
 		if wheel is MeshInstance3D and wheel.name.begins_with("Wheel_") and wheel.name.contains("_-1.2"):
@@ -238,6 +245,13 @@ func apply_slow(duration: float, multiplier: float) -> void:
 	slow_multiplier = minf(slow_multiplier, clampf(multiplier, 0.2, 1.0))
 
 func apply_customization(config) -> void:
+	var vehicle_profile: Dictionary = VehicleCatalog.get_vehicle(int(config.vehicle_class))
+	max_forward_speed = float(vehicle_profile["top_speed"])
+	max_reverse_speed = MAX_REVERSE_SPEED * (max_forward_speed / MAX_FORWARD_SPEED)
+	acceleration_force = float(vehicle_profile["acceleration"])
+	brake_force = float(vehicle_profile["braking"])
+	steering_rate = float(vehicle_profile["steering"])
+	vehicle_grip = float(vehicle_profile["grip"])
 	var chassis := get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
 	var cabin := get_node_or_null("Cabin") as MeshInstance3D
 	if chassis and chassis.mesh is BoxMesh:
