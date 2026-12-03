@@ -11,6 +11,9 @@ const TouchControls = preload("res://scripts/touch_controls.gd")
 var test_failed := false
 
 func _initialize() -> void:
+	call_deferred("_run_all_tests")
+
+func _run_all_tests() -> void:
 	_test_phone_slot_allocation()
 	_test_phone_session_identity()
 	_test_career_progression()
