@@ -1,0 +1,64 @@
+extends Area3D
+class_name TrackHazard
+## Lightweight reusable track surface effect. Each racer has its own re-trigger cooldown.
+
+@export_enum("oil", "boost") var hazard_type := "oil"
+const REENTRY_COOLDOWN_MS := 2600
+var last_trigger_by_car: Dictionary = {}
+
+func _ready() -> void:
+	monitoring = true
+	monitorable = false
+	collision_layer = 0
+	collision_mask = 1
+	var trigger_shape := SphereShape3D.new()
+	trigger_shape.radius = 2.15
+	var trigger := CollisionShape3D.new()
+	trigger.shape = trigger_shape
+	trigger.position.y = 0.35
+	add_child(trigger)
+	var visual := MeshInstance3D.new()
+	visual.name = "HazardVisual"
+	var disc := CylinderMesh.new()
+	disc.top_radius = 1.65
+	disc.bottom_radius = 1.65
+	disc.height = 0.055
+	disc.radial_segments = 20
+	visual.mesh = disc
+	visual.position.y = 0.04
+	var material := StandardMaterial3D.new()
+	material.metallic = 0.18
+	material.roughness = 0.32
+	if hazard_type == "boost":
+		material.albedo_color = Color("#22c9f4")
+		material.emission_enabled = true
+		material.emission = Color("#087fae")
+		material.emission_energy_multiplier = 0.8
+	else:
+		material.albedo_color = Color("#252b32")
+		material.roughness = 0.16
+	visual.material_override = material
+	add_child(visual)
+	body_entered.connect(_on_body_entered)
+
+func _on_body_entered(body: Node3D) -> void:
+	if not body.is_in_group("race_cars"):
+		return
+	var car_id := body.get_instance_id()
+	var now := Time.get_ticks_msec()
+	if now - int(last_trigger_by_car.get(car_id, -REENTRY_COOLDOWN_MS)) < REENTRY_COOLDOWN_MS:
+		return
+	last_trigger_by_car[car_id] = now
+	var effect := get_effect_profile(hazard_type)
+	if hazard_type == "oil" and body.has_method("apply_slow"):
+		body.apply_slow(float(effect["duration"]), float(effect["multiplier"]))
+	elif hazard_type == "boost":
+		body.set("boost_time", maxf(float(body.get("boost_time")), float(effect["boost_seconds"])))
+
+static func get_effect_profile(type: String) -> Dictionary:
+	match type:
+		"oil":
+			return {"duration": 1.5, "multiplier": 0.72}
+		"boost":
+			return {"boost_seconds": 0.8}
+	return {}
