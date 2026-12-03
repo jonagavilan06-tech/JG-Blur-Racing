@@ -6,6 +6,7 @@ const CareerProgression = preload("res://scripts/career_progression.gd")
 const VehicleCatalog = preload("res://scripts/vehicle_catalog.gd")
 const VehicleCustomization = preload("res://scripts/vehicle_customization.gd")
 const TrackCatalog = preload("res://scripts/track_catalog.gd")
+const TouchControls = preload("res://scripts/touch_controls.gd")
 
 var test_failed := false
 
@@ -15,6 +16,7 @@ func _initialize() -> void:
 	_test_career_progression()
 	_test_vehicle_performance_profiles()
 	_test_track_catalog()
+	_test_mobile_touch_controls()
 	_test_virtual_car_input()
 	if test_failed:
 		quit(1)
@@ -142,6 +144,28 @@ func _test_track_catalog() -> void:
 		return
 	if str(TrackCatalog.get_track("canyon").get("biome")) != "canyon":
 		_fail("Canyon biome metadata is missing")
+
+func _test_mobile_touch_controls() -> void:
+	var controls := TouchControls.new()
+	root.add_child(controls)
+	if not is_instance_valid(controls.controls_root):
+		_fail("Responsive mobile touch layer was not created")
+		controls.free()
+		return
+	if controls.controls_root.get_child_count() != 8:
+		_fail("Mobile touch layer should expose eight driving and utility buttons")
+		controls.free()
+		return
+	var actions: Array[String] = []
+	for button in controls.controls_root.get_children():
+		if button is Button:
+			actions.append(str(button.text))
+	for required_label in ["◀", "▶", "FRENO", "GAS", "PODER", "BOOST", "CÁMARA", "PAUSA"]:
+		if not actions.has(required_label):
+			_fail("Mobile touch control is missing: %s" % required_label)
+			controls.free()
+			return
+	controls.free()
 
 func _test_virtual_car_input() -> void:
 	var car := ArcadeCar.new()
