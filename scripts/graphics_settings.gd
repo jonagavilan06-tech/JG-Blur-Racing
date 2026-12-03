@@ -37,7 +37,7 @@ func _ready() -> void:
 	var profile: Dictionary = PRESETS[selected_preset]
 	render_scale = sanitize_render_scale(float(config.get_value("graphics", "scale", profile["scale"])))
 	fps_limit = sanitize_fps_limit(int(config.get_value("graphics", "fps", profile["fps"])))
-	shadows_enabled = bool(config.get_value("graphics", "shadows", profile["shadows"]))
+	shadows_enabled = sanitize_boolean(config.get_value("graphics", "shadows", profile["shadows"]), bool(profile["shadows"]))
 	msaa_level = sanitize_msaa_level(int(config.get_value("graphics", "msaa", profile["msaa"])))
 	_build_panel()
 	_apply_settings()
@@ -56,6 +56,9 @@ static func sanitize_msaa_level(value: int) -> int:
 static func sanitize_profile_id(profile_id: String) -> String:
 	var candidate := profile_id.strip_edges().to_lower()
 	return candidate if PRESETS.has(candidate) else "tv"
+
+static func sanitize_boolean(value: Variant, fallback: bool = false) -> bool:
+	return value if typeof(value) == TYPE_BOOL else fallback
 
 static func get_default_profile(is_android: bool, has_touchscreen: bool) -> String:
 	return "balanced" if is_android and has_touchscreen else "tv"
@@ -96,23 +99,25 @@ func _build_panel() -> void:
 	add_child(root)
 
 	panel = PanelContainer.new()
-	panel.anchor_left = 0.5
-	panel.anchor_top = 0.5
-	panel.anchor_right = 0.5
-	panel.anchor_bottom = 0.5
-	var viewport_size := get_viewport().get_visible_rect().size
-	var panel_width := minf(530.0, maxf(300.0, viewport_size.x - 28.0))
-	var panel_height := minf(410.0, maxf(300.0, viewport_size.y - 28.0))
-	panel.offset_left = -panel_width * 0.5
-	panel.offset_top = -panel_height * 0.5
-	panel.offset_right = panel_width * 0.5
-	panel.offset_bottom = panel_height * 0.5
+	panel.anchor_left = 0.04
+	panel.anchor_top = 0.05
+	panel.anchor_right = 0.96
+	panel.anchor_bottom = 0.95
+	panel.offset_left = 0.0
+	panel.offset_top = 0.0
+	panel.offset_right = 0.0
+	panel.offset_bottom = 0.0
 	panel.visible = false
 	root.add_child(panel)
 
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_child(scroll)
 	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 9)
-	panel.add_child(column)
+	scroll.add_child(column)
 
 	var heading := Label.new()
 	heading.text = "AJUSTES GRÁFICOS  |  CALIDAD 3D"
@@ -259,4 +264,6 @@ func _save_settings() -> void:
 	config.set_value("graphics", "fps", fps_limit)
 	config.set_value("graphics", "shadows", shadows_enabled)
 	config.set_value("graphics", "msaa", msaa_level)
-	config.save(SAVE_PATH)
+	var save_error := config.save(SAVE_PATH)
+	if save_error != OK and is_instance_valid(info_label):
+		info_label.text = "ERROR AL GUARDAR AJUSTES: %s" % error_string(save_error)
