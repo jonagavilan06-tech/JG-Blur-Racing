@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Lightweight in-race garage. Changes are applied immediately and saved locally.
+## In-race vehicle customization with persistent local selections.
 
 const Customization = preload("res://scripts/vehicle_customization.gd")
 const SAVE_PATH := "user://jg_blur_garage.cfg"
@@ -11,6 +11,10 @@ var paint_index := 0
 var wheel_index := 0
 var ride_index := 1
 var wheel_size_index := 1
+var spoiler_index := 0
+var bumper_index := 0
+var skirt_index := 0
+var hood_index := 0
 
 var paint_colors: Array[Color] = [
 	Color("#0878d1"), Color("#e53935"), Color("#f4c430"),
@@ -22,6 +26,7 @@ var wheel_colors: Array[Color] = [
 ]
 var ride_heights: Array[float] = [-0.05, 0.0, 0.12, 0.24]
 var wheel_scales: Array[float] = [0.9, 1.0, 1.1, 1.18]
+var body_styles: Array[String] = ["Original", "Street", "Sport", "Racing"]
 
 var paint_label: Label
 var wheel_label: Label
@@ -31,13 +36,9 @@ var spoiler_label: Label
 var bumper_label: Label
 var skirt_label: Label
 var hood_label: Label
-var spoiler_index := 0
-var bumper_index := 0
-var skirt_index := 0
-var hood_index := 0
-var body_styles: Array[String] = ["Original", "Street", "Sport", "Racing"]
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	settings = Customization.new()
 	_load_settings()
 	_build_ui()
@@ -58,15 +59,21 @@ func _build_ui() -> void:
 	panel.anchor_top = 0.5
 	panel.anchor_right = 0.5
 	panel.anchor_bottom = 0.5
-	panel.offset_left = -230
-	panel.offset_top = -210
-	panel.offset_right = 230
-	panel.offset_bottom = 210
+	panel.offset_left = -245
+	panel.offset_top = -220
+	panel.offset_right = 245
+	panel.offset_bottom = 220
+	panel.visible = false
 	root.add_child(panel)
 
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(450, 390)
+	panel.add_child(scroll)
+
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
-	panel.add_child(column)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 8)
+	scroll.add_child(column)
 
 	var heading := Label.new()
 	heading.text = "JG GARAGE  |  PERSONALIZACIÓN"
@@ -85,7 +92,7 @@ func _build_ui() -> void:
 
 	var close_button := Button.new()
 	close_button.text = "VOLVER A LA CARRERA"
-	close_button.pressed.connect(func(): panel.visible = false)
+	close_button.pressed.connect(_close_panel)
 	column.add_child(close_button)
 
 func _add_option(parent: VBoxContainer, caption: String, button_text: String) -> Label:
@@ -93,7 +100,7 @@ func _add_option(parent: VBoxContainer, caption: String, button_text: String) ->
 	parent.add_child(row)
 	var label := Label.new()
 	label.text = caption
-	label.custom_minimum_size.x = 170
+	label.custom_minimum_size.x = 155
 	row.add_child(label)
 	var value := Label.new()
 	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -104,41 +111,52 @@ func _add_option(parent: VBoxContainer, caption: String, button_text: String) ->
 	row.add_child(button)
 	return value
 
+func toggle_panel() -> void:
+	if not is_instance_valid(panel):
+		return
+	panel.visible = not panel.visible
+	get_tree().paused = panel.visible
+
+func _close_panel() -> void:
+	panel.visible = false
+	get_tree().paused = false
+
 func _cycle(option: String) -> void:
 	match option:
 		"PINTURA":
 			paint_index = (paint_index + 1) % paint_colors.size()
-			settings.paint_color = paint_colors[paint_index]
 		"RUEDAS":
 			wheel_index = (wheel_index + 1) % wheel_colors.size()
-			settings.wheel_color = wheel_colors[wheel_index]
 		"SUSPENSIÓN":
 			ride_index = (ride_index + 1) % ride_heights.size()
-			settings.ride_height = ride_heights[ride_index]
 		"TAMAÑO DE RUEDAS":
 			wheel_size_index = (wheel_size_index + 1) % wheel_scales.size()
-			settings.wheel_scale = wheel_scales[wheel_size_index]
-	settings.spoiler_style = spoiler_index
-	settings.bumper_style = bumper_index
-	settings.skirt_style = skirt_index
-	settings.hood_style = hood_index
 		"ALERÓN":
 			spoiler_index = (spoiler_index + 1) % body_styles.size()
-			settings.spoiler_style = spoiler_index
 		"PARACHOQUES":
 			bumper_index = (bumper_index + 1) % body_styles.size()
-			settings.bumper_style = bumper_index
 		"FALDONES":
 			skirt_index = (skirt_index + 1) % body_styles.size()
-			settings.skirt_style = skirt_index
 		"CAPÓ":
 			hood_index = (hood_index + 1) % body_styles.size()
-			settings.hood_style = hood_index
+	_update_settings_from_indices()
 	_update_labels()
 	_apply()
 	_save_settings()
 
+func _update_settings_from_indices() -> void:
+	settings.paint_color = paint_colors[paint_index]
+	settings.wheel_color = wheel_colors[wheel_index]
+	settings.ride_height = ride_heights[ride_index]
+	settings.wheel_scale = wheel_scales[wheel_size_index]
+	settings.spoiler_style = spoiler_index
+	settings.bumper_style = bumper_index
+	settings.skirt_style = skirt_index
+	settings.hood_style = hood_index
+
 func _update_labels() -> void:
+	if not is_instance_valid(paint_label):
+		return
 	paint_label.text = paint_colors[paint_index].to_html(false)
 	wheel_label.text = wheel_colors[wheel_index].to_html(false)
 	ride_label.text = "%+.2f" % ride_heights[ride_index]
@@ -149,6 +167,7 @@ func _update_labels() -> void:
 	hood_label.text = body_styles[hood_index]
 
 func _apply() -> void:
+	_update_settings_from_indices()
 	if is_instance_valid(target_car) and target_car.has_method("apply_customization"):
 		target_car.apply_customization(settings)
 	_update_labels()
@@ -167,21 +186,13 @@ func _save_settings() -> void:
 
 func _load_settings() -> void:
 	var file := ConfigFile.new()
-	if file.load(SAVE_PATH) != OK:
-		_update_settings_from_indices()
-		return
-	paint_index = clampi(int(file.get_value("garage", "paint_index", 0)), 0, paint_colors.size() - 1)
-	wheel_index = clampi(int(file.get_value("garage", "wheel_index", 0)), 0, wheel_colors.size() - 1)
-	ride_index = clampi(int(file.get_value("garage", "ride_index", 1)), 0, ride_heights.size() - 1)
-	wheel_size_index = clampi(int(file.get_value("garage", "wheel_size_index", 1)), 0, wheel_scales.size() - 1)
-	spoiler_index = clampi(int(file.get_value("garage", "spoiler_index", 0)), 0, 3)
-	bumper_index = clampi(int(file.get_value("garage", "bumper_index", 0)), 0, 3)
-	skirt_index = clampi(int(file.get_value("garage", "skirt_index", 0)), 0, 3)
-	hood_index = clampi(int(file.get_value("garage", "hood_index", 0)), 0, 3)
+	if file.load(SAVE_PATH) == OK:
+		paint_index = clampi(int(file.get_value("garage", "paint_index", 0)), 0, paint_colors.size() - 1)
+		wheel_index = clampi(int(file.get_value("garage", "wheel_index", 0)), 0, wheel_colors.size() - 1)
+		ride_index = clampi(int(file.get_value("garage", "ride_index", 1)), 0, ride_heights.size() - 1)
+		wheel_size_index = clampi(int(file.get_value("garage", "wheel_size_index", 1)), 0, wheel_scales.size() - 1)
+		spoiler_index = clampi(int(file.get_value("garage", "spoiler_index", 0)), 0, 3)
+		bumper_index = clampi(int(file.get_value("garage", "bumper_index", 0)), 0, 3)
+		skirt_index = clampi(int(file.get_value("garage", "skirt_index", 0)), 0, 3)
+		hood_index = clampi(int(file.get_value("garage", "hood_index", 0)), 0, 3)
 	_update_settings_from_indices()
-
-func _update_settings_from_indices() -> void:
-	settings.paint_color = paint_colors[paint_index]
-	settings.wheel_color = wheel_colors[wheel_index]
-	settings.ride_height = ride_heights[ride_index]
-	settings.wheel_scale = wheel_scales[wheel_size_index]
