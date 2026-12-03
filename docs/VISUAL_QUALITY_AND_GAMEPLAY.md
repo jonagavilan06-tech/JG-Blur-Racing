@@ -6,7 +6,8 @@ JG Blur Racing remains a 3D arcade racing game on both Android phones and Androi
 
 Visual priorities:
 - Smooth, rounded vehicle body and cabin silhouettes instead of a single rectangular body.
-- Added rounded front fascia, aerodynamic side mirrors and metallic wheel hubs to improve vehicle definition without using voxel or cube-based art.
+- Added rounded front fascia, aerodynamic side mirrors, metallic wheel hubs, smooth headlight lenses and rounded body-kit parts to improve vehicle definition without using voxel or cube-based art.
+- Circuit barriers now use rounded capsule-style visible rails with separate box collision shapes; desert rocks and canyon arches also use smoother primitive silhouettes.
 - Class-specific proportions for the ten handling classes so their silhouettes are not identical.
 - Clear road surfaces, lane markings, biome landmarks and readable lighting.
 - Clean upscaling: the TV preset now starts at 85% 3D render scale, with an 85% minimum with Compatibility-renderer bilinear upscaling; this avoids blocky pixel-art styling but may look softer than native resolution.
@@ -20,7 +21,8 @@ The current procedural SphereMesh body/cabin and class proportions are an interm
 - Drift intensity now responds to speed, steering angle and available grip.
 - Lateral slip is introduced progressively rather than relying only on yaw rotation.
 - The chassis gets a small visual drift angle and rear-tire smoke is emitted only during sustained fast cornering.
-- Wall/object impacts reduce forward speed according to impact severity and use a short recovery gate to prevent repeated frame-by-frame penalties.
+- Wall/object impacts reduce forward speed according to impact severity, add a bounded rebound impulse and use a short recovery gate to prevent repeated frame-by-frame penalties.
+- Physical gamepad slots retain their J1–J4 assignment while a device remains connected, so disconnecting one controller no longer shifts every other player to a different slot.
 - AI traffic detection is refreshed on a short interval instead of scanning all race cars every physics frame.
 - EMP is a fourth pickup: it disrupts nearby rivals, cancels active boost and temporarily limits their speed. An active shield blocks EMP.
 - AI can use EMP when a rival is within its tactical range.
