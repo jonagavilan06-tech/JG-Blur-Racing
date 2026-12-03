@@ -8,7 +8,7 @@ Visual priorities:
 - Smooth, rounded vehicle body and cabin silhouettes instead of a single rectangular body.
 - Class-specific proportions for the ten handling classes so their silhouettes are not identical.
 - Clear road surfaces, lane markings, biome landmarks and readable lighting.
-- Clean upscaling: the TV preset now starts at 82% 3D render scale, with an 80% minimum and AMD FSR upscaling to preserve edge clarity when rendering below native resolution.
+- Clean upscaling: the TV preset now starts at 85% 3D render scale, with an 85% minimum and AMD FSR upscaling to preserve edge clarity when rendering below native resolution.
 - TV profile remains conservative at 30 FPS with dynamic shadows and MSAA disabled by default; higher profiles can enable additional effects on capable devices.
 - Keep particle counts controlled on low-memory devices. Drift smoke and boost exhaust must not become a requirement for gameplay readability.
 
