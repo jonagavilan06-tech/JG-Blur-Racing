@@ -6,6 +6,7 @@ var touch_bindings: Dictionary = {}
 var control_hitboxes: Dictionary = {}
 var control_panels: Dictionary = {}
 var control_styles: Dictionary = {}
+var control_labels: Dictionary = {}
 
 const TOUCH_ACTIONS := ["steer_left", "steer_right", "brake", "accelerate", "use_powerup", "boost", "change_camera", "pause_game"]
 
@@ -74,6 +75,7 @@ func _build_controls() -> void:
 	control_hitboxes.clear()
 	control_panels.clear()
 	control_styles.clear()
+	control_labels.clear()
 
 	var viewport_size := get_viewport().get_visible_rect().size
 	var scale_factor := clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.82, 1.18)
@@ -155,6 +157,18 @@ func _add_control(action: String, caption: String, rect: Rect2, style: String) -
 	label.add_theme_font_size_override("font_size", maxi(14, roundi((25.0 if style == "steer" else 17.0) * rect.size.x / 112.0)))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(label)
+	control_labels[action] = label
+
+func set_powerup_type(power_type: String) -> void:
+	var label := control_labels.get("use_powerup") as Label
+	if not is_instance_valid(label):
+		return
+	match power_type:
+		"pulse": label.text = "PULSO"
+		"shield": label.text = "ESCUDO"
+		"surge": label.text = "TURBO"
+		"emp": label.text = "EMP"
+		_: label.text = "PODER"
 
 func _release_all_actions() -> void:
 	touch_bindings.clear()
