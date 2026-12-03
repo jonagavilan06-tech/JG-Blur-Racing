@@ -33,3 +33,7 @@ A separate Godot 3.5 route means maintaining two engine branches or eventually s
 - Godot 3.5 mobile rendering limitations: https://docs.godotengine.org/en/3.5/tutorials/platform/mobile_rendering_limitations.html
 - Godot 3.5 GLES2/GLES3 differences: https://docs.godotengine.org/en/3.5/tutorials/rendering/gles2_gles3_differences.html
 - Android Developers, Godot renderer options: https://developer.android.com/games/engines/godot/godot-renderers
+
+## Isolated Godot 3 GLES2 prototype
+
+A separate proof-of-concept now lives in `legacy_tv_gles2/` and is validated with Godot 3.5.3 using the GLES2 renderer. It contains a simple rounded 3D car, road, camera, lighting and environment props. Its dedicated workflow checks import and startup independently from the Godot 4 main project. This is only a renderer compatibility experiment: it is not a port of the full game, does not export an APK, and does not prove that the TOKYO TV can run the final game. The main Godot 4 project remains unchanged.
