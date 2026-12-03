@@ -2,7 +2,7 @@ extends Area3D
 class_name TrackHazard
 ## Lightweight reusable track surface effect. Each racer has its own re-trigger cooldown.
 
-@export_enum("oil", "boost") var hazard_type := "oil"
+@export_enum("oil", "boost", "mud", "ice") var hazard_type := "oil"
 const REENTRY_COOLDOWN_MS := 2600
 var last_trigger_by_car: Dictionary = {}
 
@@ -29,14 +29,22 @@ func _ready() -> void:
 	var material := StandardMaterial3D.new()
 	material.metallic = 0.18
 	material.roughness = 0.32
-	if hazard_type == "boost":
-		material.albedo_color = Color("#22c9f4")
-		material.emission_enabled = true
-		material.emission = Color("#087fae")
-		material.emission_energy_multiplier = 0.8
-	else:
-		material.albedo_color = Color("#252b32")
-		material.roughness = 0.16
+	match hazard_type:
+		"boost":
+			material.albedo_color = Color("#22c9f4")
+			material.emission_enabled = true
+			material.emission = Color("#087fae")
+			material.emission_energy_multiplier = 0.8
+		"mud":
+			material.albedo_color = Color("#76502f")
+			material.roughness = 0.94
+		"ice":
+			material.albedo_color = Color("#a8e8ff")
+			material.metallic = 0.12
+			material.roughness = 0.12
+		_:
+			material.albedo_color = Color("#252b32")
+			material.roughness = 0.16
 	visual.material_override = material
 	add_child(visual)
 	body_entered.connect(_on_body_entered)
@@ -50,10 +58,10 @@ func _on_body_entered(body: Node3D) -> void:
 		return
 	last_trigger_by_car[car_id] = now
 	var effect := get_effect_profile(hazard_type)
-	if hazard_type == "oil" and body.has_method("apply_oil_effect"):
-		body.apply_oil_effect(float(effect["duration"]), float(effect["multiplier"]), float(effect["grip_multiplier"]))
-	elif hazard_type == "boost" and body.has_method("grant_track_boost"):
+	if hazard_type == "boost" and body.has_method("grant_track_boost"):
 		body.grant_track_boost(float(effect["boost_seconds"]))
+	elif body.has_method("apply_surface_effect"):
+		body.apply_surface_effect(float(effect["duration"]), float(effect["multiplier"]), float(effect["grip_multiplier"]))
 
 static func get_effect_profile(type: String) -> Dictionary:
 	match type:
@@ -61,4 +69,8 @@ static func get_effect_profile(type: String) -> Dictionary:
 			return {"duration": 1.5, "multiplier": 0.72, "grip_multiplier": 0.62}
 		"boost":
 			return {"boost_seconds": 0.8}
+		"mud":
+			return {"duration": 1.8, "multiplier": 0.82, "grip_multiplier": 0.76}
+		"ice":
+			return {"duration": 2.2, "multiplier": 0.9, "grip_multiplier": 0.48}
 	return {}
