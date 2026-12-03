@@ -11,6 +11,15 @@ func _initialize() -> void:
 		push_error("Preset 0 is not an Android preset")
 		quit(1)
 		return
+	for section in config.get_sections():
+		if str(section).begins_with("preset.") and str(section) != "preset.0" and str(section).ends_with(".options") == false:
+			push_error("Unexpected non-Android export preset remains: %s" % str(section))
+			quit(1)
+			return
+	if config.has_section("preset.1") or config.has_section("preset.1.options"):
+		push_error("A secondary export preset remains; Android must be the only export target")
+		quit(1)
+		return
 	var options := "preset.0.options"
 	var required := {
 		"package/unique_name": "com.jgblur.racing",
