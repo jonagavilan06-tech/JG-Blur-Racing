@@ -36,6 +36,7 @@ func _run_all_tests() -> void:
 	_test_ai_driving_profiles()
 	_test_drift_and_collision_physics()
 	_test_race_time_formatting()
+	_test_split_camera_mapping()
 	if test_failed:
 		quit(1)
 		return
@@ -508,6 +509,16 @@ func _test_race_time_formatting() -> void:
 		return
 	if GameManager.format_race_time(-3.0) != "00:00.00":
 		_fail("Race timer did not clamp negative times to zero")
+
+func _test_split_camera_mapping() -> void:
+	if GameManager.resolve_split_camera_index([2, 4], 2) != 0:
+		_fail("Split camera mapping did not locate player J2 in a sparse player list")
+		return
+	if GameManager.resolve_split_camera_index([2, 4], 4) != 1:
+		_fail("Split camera mapping did not locate player J4 in a sparse player list")
+		return
+	if GameManager.resolve_split_camera_index([2, 4], 1) != -1:
+		_fail("Split camera mapping returned a camera for a player without a viewport")
 
 func _fail(message: String) -> void:
 	test_failed = true
