@@ -10,6 +10,8 @@ const DRAG := 8.0
 const STEERING_RATE := 1.85
 const BOOST_MULTIPLIER := 1.45
 const BOOST_DURATION := 1.1
+const POWERUP_DURATION := 3.0
+const PULSE_RADIUS := 25.0
 const Customization = preload("res://scripts/vehicle_customization.gd")
 
 var current_speed := 0.0
@@ -22,9 +24,16 @@ var ai_target_index := 0
 var ai_cruise_speed := 27.0
 var race_waypoint_index := 1
 var race_laps := 0
+var held_powerup := ""
+var shield_time := 0.0
+var slow_time := 0.0
+var slow_multiplier := 1.0
+var active_power_time := 0.0
+var powerup_label: Label
 
 func _ready() -> void:
 	name = "ArcadeCar"
+	add_to_group("race_cars")
 	_build_placeholder_car()
 	apply_customization(Customization.new())
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
@@ -45,10 +54,19 @@ func _physics_process(delta: float) -> void:
 		boost_time = BOOST_DURATION
 	if boost_time > 0.0:
 		boost_time = maxf(0.0, boost_time - delta)
+	shield_time = maxf(0.0, shield_time - delta)
+	slow_time = maxf(0.0, slow_time - delta)
+	if slow_time <= 0.0:
+		slow_multiplier = 1.0
+	if active_power_time > 0.0:
+		active_power_time = maxf(0.0, active_power_time - delta)
+	if not ai_controlled and Input.is_action_just_pressed("use_powerup"):
+		activate_powerup()
 
 	var speed_limit := MAX_FORWARD_SPEED
 	if boost_time > 0.0:
 		speed_limit *= BOOST_MULTIPLIER
+	speed_limit *= slow_multiplier
 	if ai_controlled:
 		speed_limit = ai_cruise_speed
 	if throttle_input > 0.0:
@@ -104,6 +122,35 @@ func _update_player_race_progress() -> void:
 		race_waypoint_index = (race_waypoint_index + 1) % ai_waypoints.size()
 		if race_waypoint_index < previous_index:
 			race_laps += 1
+
+func collect_powerup(power_type: String) -> bool:
+	if not held_powerup.is_empty():
+		return false
+	held_powerup = power_type
+	return true
+
+func activate_powerup() -> void:
+	if held_powerup.is_empty():
+		return
+	match held_powerup:
+		"pulse":
+			if not ai_waypoints.is_empty():
+				for rival in get_tree().get_nodes_in_group("race_cars"):
+					if rival == self or not is_instance_valid(rival):
+						continue
+					if global_position.distance_to(rival.global_position) <= PULSE_RADIUS and rival.has_method("apply_slow"):
+						rival.apply_slow(2.4, 0.5)
+		"shield":
+				shield_time = POWERUP_DURATION
+		"surge":
+				boost_time = maxf(boost_time, BOOST_DURATION * 2.0)
+	held_powerup = ""
+
+func apply_slow(duration: float, multiplier: float) -> void:
+	if shield_time > 0.0:
+		return
+	slow_time = maxf(slow_time, duration)
+	slow_multiplier = minf(slow_multiplier, clampf(multiplier, 0.2, 1.0))
 
 func apply_customization(config) -> void:
 	var chassis := get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
