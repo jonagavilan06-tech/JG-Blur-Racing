@@ -794,6 +794,15 @@ func _test_surface_hazard_profiles() -> void:
 	car.free()
 
 func _test_mobile_touch_controls() -> void:
+	if not TouchControls.should_create_for_device(true, false):
+		_fail("Android phone must create touch controls even when DisplayServer reports no touchscreen")
+		return
+	if not TouchControls.should_create_for_device(false, true):
+		_fail("Touchscreen desktop must create touch controls")
+		return
+	if TouchControls.should_create_for_device(false, false):
+		_fail("Non-touch desktop must not create mobile touch controls")
+		return
 	var controls := TouchControls.new()
 	root.add_child(controls)
 	if not is_instance_valid(controls.controls_root):
