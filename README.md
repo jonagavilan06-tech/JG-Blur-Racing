@@ -33,7 +33,7 @@ Development is organized into integrated milestones. The current prototype inclu
 - Three original pickup powers: pulse (temporarily slows nearby rivals), shield (blocks incoming pulse effects), and surge (extended speed burst). Pickups respawn after a cooldown; one power can be carried at a time.
 
 ## Build validation
-GitHub Actions imports/parses the project and runs headless logic tests for phone-slot allocation and virtual vehicle input. These tests do not verify rendered split-screen output, Wi-Fi networking or physical devices. It is not yet an Android APK export. Android signing, export templates, minimum API level and Windows export will be configured and tested in a later integrated milestone.
+GitHub Actions imports/parses the project, starts the game briefly in headless mode, and runs logic tests for phone-slot allocation and virtual vehicle input. These checks do not simulate connected controllers, verify rendered split-screen output, Wi-Fi networking or physical devices. It is not yet an Android APK export. Android signing, export templates, minimum API level and Windows export will be configured and tested in a later integrated milestone.
 
 ## Compatibility policy
 The project uses the GL Compatibility renderer to broaden support, but this alone does not guarantee support on every GPU or Android release. Android 5.0 remains a requested compatibility target and must be validated against the chosen Godot version, Android export templates, SDK and real devices before it can be claimed as supported.
