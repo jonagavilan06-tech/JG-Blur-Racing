@@ -58,6 +58,7 @@ func _run_all_tests() -> void:
 	_test_ai_recovery_profiles()
 	_test_weather_grip_profiles()
 	_test_phone_session_expiry_validation()
+	_test_phone_controller_page_focus_safety()
 	_test_drift_and_collision_physics()
 	_test_powerup_and_effect_validation()
 	_test_race_time_formatting()
@@ -973,6 +974,13 @@ func _test_weather_grip_profiles() -> void:
 		return
 	if not is_equal_approx(GameManager.get_weather_grip_multiplier("clear"), 1.0) or not is_equal_approx(GameManager.get_weather_grip_multiplier("unknown"), 1.0):
 		_fail("Clear or unknown weather did not preserve safe normal grip")
+
+func _test_phone_controller_page_focus_safety() -> void:
+	var server := PhoneControllerServer.new()
+	var page := server._controller_page()
+	if not page.contains("function releaseAll()") or not page.contains("document.hidden") or not page.contains("addEventListener('blur',releaseAll)"):
+		_fail("Mobile controller page does not release held controls when hidden or unfocused")
+	server.free()
 
 func _test_phone_session_expiry_validation() -> void:
 	if not PhoneControllerServer.is_phone_session_expired("100", 200, 50):
