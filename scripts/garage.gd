@@ -5,7 +5,7 @@ const Customization = preload("res://scripts/vehicle_customization.gd")
 const SAVE_PATH := "user://jg_blur_garage.cfg"
 
 var target_car: Node
-var settings: Resource
+var settings
 var panel: PanelContainer
 var paint_index := 0
 var wheel_index := 0
