@@ -11,6 +11,7 @@ const TouchControls = preload("res://scripts/touch_controls.gd")
 const GraphicsSettings = preload("res://scripts/graphics_settings.gd")
 const CareerEventCatalog = preload("res://scripts/career_event_catalog.gd")
 const CareerShopCatalog = preload("res://scripts/career_shop_catalog.gd")
+const TrackBuilder = preload("res://scripts/track_builder.gd")
 const GameManager = preload("res://scripts/game_manager.gd")
 
 var test_failed := false
@@ -259,6 +260,13 @@ func _test_vehicle_visual_meshes() -> void:
 		car.queue_free()
 		await process_frame
 		return
+	var rounded_bumper := car.get_node_or_null("BodyKit/FrontBumper") as MeshInstance3D
+	var rounded_headlight := car.get_node_or_null("OriginalPlaceholderBody/Headlight") as MeshInstance3D
+	if rounded_bumper == null or not rounded_bumper.mesh is SphereMesh or rounded_headlight == null or not rounded_headlight.mesh is SphereMesh:
+		_fail("Vehicle bumpers and light lenses must use rounded meshes")
+		car.queue_free()
+		await process_frame
+		return
 	var street_scale := chassis.scale
 	var customization := VehicleCustomization.new()
 	customization.vehicle_class = 7
@@ -305,6 +313,15 @@ func _test_track_catalog() -> void:
 		return
 	if str(TrackCatalog.get_track("canyon").get("biome")) != "canyon":
 		_fail("Canyon biome metadata is missing")
+	var builder := TrackBuilder.new()
+	root.add_child(builder)
+	builder.build(TrackCatalog.get_track("coast"))
+	var outer_barrier := builder.get_node_or_null("BarrierOuter_00") as StaticBody3D
+	var rail_mesh := outer_barrier.get_node_or_null("RoundedRail") as MeshInstance3D if outer_barrier else null
+	var rail_collision := outer_barrier.get_node_or_null("CollisionShape3D") as CollisionShape3D if outer_barrier else null
+	if rail_mesh == null or not rail_mesh.mesh is CapsuleMesh or rail_collision == null or not rail_collision.shape is BoxShape3D:
+		_fail("Track barriers need rounded visible rails with stable box collision")
+	builder.queue_free()
 	var oil_effect := TrackHazard.get_effect_profile("oil")
 	var boost_effect := TrackHazard.get_effect_profile("boost")
 	if float(oil_effect.get("multiplier", 1.0)) >= 1.0 or float(oil_effect.get("duration", 0.0)) <= 0.0:
