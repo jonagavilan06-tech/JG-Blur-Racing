@@ -40,7 +40,16 @@ static func sanitize_device_id(value: Variant) -> int:
 		return -1
 	return int(value) if int(value) >= 0 else -1
 
+static func sanitize_connected_devices(connected_devices: Array) -> Array[int]:
+	var safe_devices: Array[int] = []
+	for value in connected_devices:
+		var device_id := sanitize_device_id(value)
+		if device_id >= 0 and not safe_devices.has(device_id):
+			safe_devices.append(device_id)
+	return safe_devices
+
 static func reconcile_slots(current_slots: Array, connected_devices: Array, device_names: Dictionary) -> Array[Dictionary]:
+	var safe_devices := sanitize_connected_devices(connected_devices)
 	var next_slots: Array[Dictionary] = []
 	var occupied_players: Array[int] = []
 	var retained_devices: Array[int] = []
@@ -49,7 +58,7 @@ static func reconcile_slots(current_slots: Array, connected_devices: Array, devi
 			continue
 		var device_id := sanitize_device_id(current.get("device_id", -1))
 		var player_number := sanitize_player_number(current.get("player", -1))
-		if not connected_devices.has(device_id) or player_number < 1 or player_number > MAX_PLAYERS:
+		if not safe_devices.has(device_id) or player_number < 1 or player_number > MAX_PLAYERS:
 			continue
 		if retained_devices.has(device_id) or occupied_players.has(player_number):
 			continue
@@ -60,7 +69,7 @@ static func reconcile_slots(current_slots: Array, connected_devices: Array, devi
 		})
 		retained_devices.append(device_id)
 		occupied_players.append(player_number)
-	for device_value in connected_devices:
+	for device_value in safe_devices:
 		var device_id := sanitize_device_id(device_value)
 		if device_id < 0:
 			continue
