@@ -138,6 +138,7 @@ func _apply_preset(preset_id: String) -> void:
 	Engine.max_fps = int(profile["fps"])
 	var viewport := get_viewport()
 	if viewport:
+		RenderingServer.viewport_set_scaling_3d_mode(viewport.get_viewport_rid(), Viewport.SCALING_3D_MODE_BILINEAR)
 		RenderingServer.viewport_set_scaling_3d_scale(viewport.get_viewport_rid(), float(profile["scale"]))
 		RenderingServer.viewport_set_msaa_3d(viewport.get_viewport_rid(), int(profile["msaa"]))
 	if is_instance_valid(key_light):
