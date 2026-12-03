@@ -945,7 +945,8 @@ func _build_powerups() -> void:
 		pickup.name = "PowerupPickup_%02d" % i
 		pickup.power_type = types[i % types.size()]
 		var route_index := (i * 7 + 5) % route.size()
-		pickup.position = route[route_index] + Vector3.UP * 1.2
+		var lane_offset := get_track_hazard_lane_offset(i)
+		pickup.position = calculate_powerup_pickup_position(route, route_index, lane_offset)
 		add_child(pickup)
 
 static func resolve_surface_hazard(track_id: String, weather_id: String) -> String:
@@ -984,6 +985,12 @@ static func calculate_track_hazard_position(track_route: PackedVector3Array, rou
 	var lateral := Vector3(-forward.z, 0.0, forward.x)
 	var position := center + lateral * clampf(lane_offset, -5.0, 5.0) + Vector3.UP * -0.12
 	return position if is_finite_vector3(position) else Vector3.ZERO
+
+static func calculate_powerup_pickup_position(track_route: PackedVector3Array, route_index: int, lane_offset: float) -> Vector3:
+	var road_position := calculate_track_hazard_position(track_route, route_index, lane_offset)
+	if not is_finite_vector3(road_position):
+		return Vector3.ZERO
+	return road_position + Vector3.UP * 1.32
 
 func _build_track_hazards() -> void:
 	var hazard_points := [8, 17, 22, 30, 38, 43]
