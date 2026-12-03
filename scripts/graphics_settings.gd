@@ -4,7 +4,7 @@ extends CanvasLayer
 const SAVE_PATH := "user://jg_blur_graphics.cfg"
 const PRESETS := {
 	"tv": {"name": "TV - RENDIMIENTO", "scale": 0.85, "fps": 30, "shadows": false, "msaa": Viewport.MSAA_DISABLED},
-	"balanced": {"name": "EQUILIBRADO", "scale": 0.82, "fps": 60, "shadows": false, "msaa": Viewport.MSAA_DISABLED},
+	"balanced": {"name": "EQUILIBRADO", "scale": 0.90, "fps": 60, "shadows": false, "msaa": Viewport.MSAA_DISABLED},
 	"realistic": {"name": "REALISTA", "scale": 1.0, "fps": 60, "shadows": true, "msaa": Viewport.MSAA_2X},
 	"ultra": {"name": "ULTRA - ANDROID POTENTE", "scale": 1.0, "fps": 60, "shadows": true, "msaa": Viewport.MSAA_4X}
 }
@@ -12,7 +12,7 @@ const PRESETS := {
 var world_environment: WorldEnvironment
 var key_light: DirectionalLight3D
 var selected_preset := "tv"
-var render_scale := 0.75
+var render_scale := 0.85
 var fps_limit := 30
 var shadows_enabled := false
 var msaa_level := Viewport.MSAA_DISABLED
