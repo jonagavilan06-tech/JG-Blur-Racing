@@ -821,6 +821,35 @@ func _build_placeholder_car() -> void:
 			hub.material_override = hub_material
 			wheel.add_child(hub)
 
+			# Five metallic spokes and a colored brake caliper make each wheel read as a racing rim.
+			var rim_material := StandardMaterial3D.new()
+			rim_material.albedo_color = Color("#d7e2ed")
+			rim_material.metallic = 0.86
+			rim_material.roughness = 0.2
+			for spoke_index in range(5):
+				var spoke_angle: float = TAU * float(spoke_index) / 5.0
+				var spoke := MeshInstance3D.new()
+				spoke.name = "RimSpoke"
+				var spoke_mesh := BoxMesh.new()
+				spoke_mesh.size = Vector3(0.085, 0.075, 0.34)
+				spoke.mesh = spoke_mesh
+				spoke.position = Vector3(sin(spoke_angle) * 0.13, 0.17, cos(spoke_angle) * 0.13)
+				spoke.rotation.y = spoke_angle
+				spoke.material_override = rim_material
+				wheel.add_child(spoke)
+
+			var brake_caliper := MeshInstance3D.new()
+			brake_caliper.name = "BrakeCaliper"
+			var caliper_mesh := BoxMesh.new()
+			caliper_mesh.size = Vector3(0.16, 0.12, 0.22)
+			brake_caliper.mesh = caliper_mesh
+			brake_caliper.position = Vector3(-0.22, 0.16, -0.08)
+			var caliper_material := StandardMaterial3D.new()
+			caliper_material.albedo_color = Color("#d93442")
+			caliper_material.metallic = 0.28
+			brake_caliper.material_override = caliper_material
+			wheel.add_child(brake_caliper)
+
 	var mirror_material := StandardMaterial3D.new()
 	mirror_material.albedo_color = Color("#102b3b")
 	mirror_material.metallic = 0.32
