@@ -50,6 +50,8 @@ func _run_all_tests() -> void:
 	_test_drift_and_collision_physics()
 	_test_powerup_and_effect_validation()
 	_test_race_time_formatting()
+	_test_player_race_progress()
+	_test_best_lap_records()
 	_test_split_camera_mapping()
 	_test_split_camera_frame_rate_smoothing()
 	if test_failed:
@@ -794,6 +796,28 @@ func _test_race_time_formatting() -> void:
 		return
 	if GameManager.format_race_time(-3.0) != "00:00.00":
 		_fail("Race timer did not clamp negative times to zero")
+
+func _test_player_race_progress() -> void:
+	var before_line := ArcadeCar.advance_race_progress(12, 2, 48, 9.0)
+	if int(before_line["waypoint_index"]) != 12 or int(before_line["laps"]) != 2 or bool(before_line["advanced"]):
+		_fail("Race progress advanced before reaching the next waypoint")
+		return
+	var middle := ArcadeCar.advance_race_progress(12, 2, 48, 2.0)
+	if int(middle["waypoint_index"]) != 13 or int(middle["laps"]) != 2 or not bool(middle["advanced"]):
+		_fail("Player race progress did not advance at a reached waypoint")
+		return
+	var finish_line := ArcadeCar.advance_race_progress(47, 2, 48, 1.0)
+	if int(finish_line["waypoint_index"]) != 0 or int(finish_line["laps"]) != 3:
+		_fail("Player lap counter did not increment when crossing the start/finish waypoint")
+		return
+	var invalid := ArcadeCar.advance_race_progress(8, 4, 0, 0.0)
+	if int(invalid["waypoint_index"]) != 0 or int(invalid["laps"]) != 4:
+		_fail("Race progress did not safely handle an empty route")
+
+func _test_best_lap_records() -> void:
+	var sanitized := GameManager.sanitize_best_lap_records({"coast": 83.5, "event_sprint": 74, "../bad": 60, "nan": NAN, "negative": -4.0, "too_long": 90000.0, "wrong_type": "fast"})
+	if sanitized.size() != 2 or not is_equal_approx(float(sanitized.get("coast", 0.0)), 83.5) or int(sanitized.get("event_sprint", 0.0)) != 74:
+		_fail("Per-track best-lap records did not reject malformed or unsafe values")
 
 func _test_split_camera_mapping() -> void:
 	if GameManager.resolve_split_camera_index([2, 4], 2) != 0:
