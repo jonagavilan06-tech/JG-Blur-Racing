@@ -127,7 +127,7 @@ func _ready() -> void:
 	var timing_config := ConfigFile.new()
 	if timing_config.load("user://jg_blur_timing.cfg") == OK:
 		best_lap_records = sanitize_best_lap_records(timing_config.get_value("timing", "best_laps", {}))
-		var legacy_best := timing_config.get_value("timing", "best_lap", 0.0)
+		var legacy_best: Variant = timing_config.get_value("timing", "best_lap", 0.0)
 		var safe_legacy := float(legacy_best) if (typeof(legacy_best) == TYPE_INT or typeof(legacy_best) == TYPE_FLOAT) and is_finite(float(legacy_best)) else 0.0
 		var timing_id := _get_timing_record_id()
 		if best_lap_records.has(timing_id):
