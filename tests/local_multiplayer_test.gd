@@ -124,21 +124,27 @@ func _test_http_content_length_validation() -> void:
 			return
 
 func _test_phone_input_type_validation() -> void:
-	var valid := PhoneControllerServer.parse_controller_states({"accelerate": true, "brake": false, "boost": true})
+	var complete_payload := {
+		"accelerate": true, "brake": false, "steer_left": false, "steer_right": true,
+		"boost": true, "use_powerup": false, "pause_game": false, "change_camera": false
+	}
+	var valid := PhoneControllerServer.parse_controller_states(complete_payload)
 	if not bool(valid.get("ok", false)):
-		_fail("Valid boolean controller input was rejected")
+		_fail("Complete boolean controller input was rejected")
 		return
 	var states: Dictionary = valid.get("states", {})
-	if not bool(states.get("accelerate", false)) or bool(states.get("brake", true)) or not bool(states.get("boost", false)):
+	if not bool(states.get("accelerate", false)) or bool(states.get("brake", true)) or not bool(states.get("steer_right", false)):
 		_fail("Controller boolean states were not preserved")
 		return
 	for invalid_value in ["false", 1, null, {}]:
-		var invalid := PhoneControllerServer.parse_controller_states({"accelerate": invalid_value})
-		if bool(invalid.get("ok", false)):
+		var malformed := complete_payload.duplicate()
+		malformed["accelerate"] = invalid_value
+		if bool(PhoneControllerServer.parse_controller_states(malformed).get("ok", false)):
 			_fail("Non-boolean controller input was accepted")
 			return
-	var incomplete := PhoneControllerServer.parse_controller_states({"accelerate": true})
-	if bool(incomplete.get("ok", false)):
+	var incomplete := complete_payload.duplicate()
+	incomplete.erase("boost")
+	if bool(PhoneControllerServer.parse_controller_states(incomplete).get("ok", false)):
 		_fail("Incomplete phone controller payload was accepted")
 		return
 
@@ -147,14 +153,12 @@ func _test_career_save_data_validation() -> void:
 	var valid: Dictionary = career.sanitize_event_wins({"coast": 3, "forest": 0, "metro": -2, "": 8, 7: 2})
 	if int(valid.get("coast", 0)) != 3 or int(valid.get("forest", -1)) != 0 or valid.has("metro") or valid.has("") or valid.has("7"):
 		_fail("Career event-win save data was not sanitized correctly")
-		career.free()
 		return
 	if not career.sanitize_event_wins("corrupt").is_empty():
 		_fail("Invalid career event-win save data was not safely rejected")
 	var malformed := career.sanitize_event_wins({"float": 2.5, "numeric_string": "4", "huge": 1000000001})
 	if not malformed.is_empty():
 		_fail("Non-integer or excessive career win counters were accepted")
-	career.free()
 
 func _test_controller_slot_stability() -> void:
 	var initial := ControllerManager.reconcile_slots([], [4, 7], {4: "DualSense", 7: "Xbox"})
