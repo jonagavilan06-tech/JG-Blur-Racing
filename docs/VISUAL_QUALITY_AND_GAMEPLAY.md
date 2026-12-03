@@ -45,3 +45,7 @@ Las diez clases aplican ahora un ajuste propio de respuesta visual de suspensió
 
 ## Validación de entradas y recuperación de perfil
 El mando móvil ahora acepta únicamente valores booleanos reales para cada acción; cadenas como "false", números y objetos no se convierten silenciosamente en botones activos. El perfil de carrera también filtra el diccionario de victorias por evento al cargarlo, descartando identificadores vacíos, tipos incorrectos y contadores negativos para tolerar archivos guardados dañados.
+
+
+## Nuevas superficies de circuito
+Los circuitos ahora colocan seis zonas de efecto por vuelta en lugar de cuatro. Además de aceite y franjas de impulso, los trazados de montaña o con nieve pueden generar placas de hielo; los bosques, cañones y circuitos con lluvia pueden generar barro. Cada superficie aplica una pérdida temporal de velocidad y agarre con intensidad diferenciada, y el escudo evita esos efectos. Son zonas arcade discretas, no simulación física completa del terreno.
