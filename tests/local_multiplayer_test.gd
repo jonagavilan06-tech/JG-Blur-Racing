@@ -30,6 +30,10 @@ func _run_all_tests() -> void:
 	_test_phone_input_type_validation()
 	_test_career_save_data_validation()
 	_test_controller_slot_stability()
+	_test_controller_identifier_validation()
+	_test_vehicle_customization_sanitization()
+	_test_career_counter_sanitization()
+	_test_game_configuration_sanitization()
 	_test_garage_saved_index_validation()
 	_test_career_progression()
 	_test_career_events_and_economy()
@@ -749,6 +753,60 @@ func _test_split_camera_frame_rate_smoothing() -> void:
 	var remaining_120 := pow(1.0 - blend_120, 120.0)
 	if absf(remaining_30 - remaining_60) > 0.001 or absf(remaining_60 - remaining_120) > 0.001:
 		_fail("Split-screen camera smoothing changed with frame rate")
+
+
+func _test_controller_identifier_validation() -> void:
+	if ControllerManager.sanitize_player_number(5) != -1 or ControllerManager.sanitize_player_number(2.5) != -1 or ControllerManager.sanitize_player_number(4) != 4:
+		_fail("Physical controller player-slot validation accepted an invalid value")
+		return
+	if ControllerManager.sanitize_device_id(-1) != -1 or ControllerManager.sanitize_device_id("3") != -1 or ControllerManager.sanitize_device_id(3) != 3:
+		_fail("Physical controller device identifier validation is incorrect")
+		return
+	var reconciled := ControllerManager.reconcile_slots(
+		[{"player": 99, "device_id": 1}, {"player": 2.5, "device_id": 2}, {"player": 2, "device_id": 3}],
+		[1, 2, 3],
+		{1: "Invalid", 2: "Invalid", 3: "Valid"}
+	)
+	if reconciled.size() != 1 or int(reconciled[0]["player"]) != 2 or int(reconciled[0]["device_id"]) != 3:
+		_fail("Controller reconciliation did not discard malformed saved slot assignments")
+
+func _test_vehicle_customization_sanitization() -> void:
+	var customization := VehicleCustomization.new()
+	customization.paint_metallic = INF
+	customization.paint_roughness = -5.0
+	customization.ride_height = 8.0
+	customization.wheel_scale = 0.1
+	customization.vehicle_class = 99
+	customization.window_tint = -2
+	customization.spoiler_style = 99
+	var copy := customization.duplicate_for_editing()
+	if not is_equal_approx(copy.paint_metallic, 0.45) or not is_equal_approx(copy.paint_roughness, 0.0):
+		_fail("Vehicle paint material values were not sanitized")
+		return
+	if not is_equal_approx(copy.ride_height, 0.5) or not is_equal_approx(copy.wheel_scale, 0.85):
+		_fail("Vehicle ride height or wheel scale escaped its safe range")
+		return
+	if copy.vehicle_class != 9 or copy.window_tint != 1 or copy.spoiler_style != 3:
+		_fail("Vehicle customization style indices were not clamped")
+	customization.free()
+	copy.free()
+
+func _test_career_counter_sanitization() -> void:
+	if CareerProgression.sanitize_counter(-5) != 0 or CareerProgression.sanitize_counter(2000000000) != 1000000000:
+		_fail("Career counters were not clamped to their persistent safe range")
+		return
+	if CareerProgression.sanitize_counter(3.5, 7) != 7 or CareerProgression.sanitize_level(0) != 1 or CareerProgression.sanitize_level(2000000) != 1000000:
+		_fail("Career level or counter type validation failed")
+
+func _test_game_configuration_sanitization() -> void:
+	if GameManager.sanitize_weather_id(" RAIN ") != "rain" or GameManager.sanitize_weather_id("unknown") != "clear":
+		_fail("Saved weather identifiers were not normalized to supported presets")
+		return
+	if GameManager.sanitize_lap_target(0) != 1 or GameManager.sanitize_lap_target(50) != 20 or GameManager.sanitize_lap_target(2.5) != 3:
+		_fail("Race lap count was not bounded or type-checked")
+		return
+	if GameManager.format_race_time(INF) != "00:00.00" or GameManager.format_race_time(NAN) != "00:00.00":
+		_fail("Race timer did not safely handle non-finite saved or runtime values")
 
 func _fail(message: String) -> void:
 	test_failed = true
