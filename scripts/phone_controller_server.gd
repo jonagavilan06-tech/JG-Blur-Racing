@@ -143,7 +143,9 @@ func _process(_delta: float) -> void:
 static func parse_controller_states(payload: Dictionary) -> Dictionary:
 	var states: Dictionary = {}
 	for action in ACTIONS:
-		var value: Variant = payload.get(action, false)
+		if not payload.has(action):
+			return {"ok": false, "reason": "missing_action", "action": action}
+		var value: Variant = payload[action]
 		if typeof(value) != TYPE_BOOL:
 			return {"ok": false, "reason": "invalid_action_type", "action": action}
 		states[action] = value
