@@ -225,3 +225,10 @@ Los seis puntos de recogida de poderes ahora alternan entre carriles izquierdo, 
 - El clima de baja gravedad ahora aplica un multiplicador físico vertical controlado a todos los vehículos: jugador principal, rivales IA, mandos físicos y teléfonos conectados.
 - Los demás climas conservan la gravedad normal; el multiplicador se limita a un rango seguro y los valores no finitos regresan a 1.0.
 - Las pruebas automáticas validan el valor de baja gravedad, el respaldo ante datos inválidos y los límites físicos. La sensación de conducción y los saltos/irregularidades aún requieren ajuste con pruebas en dispositivos.
+
+
+## IA, clima y mandos móviles: mejoras de esta tanda
+- Los rivales IA detectan cuando se alejan demasiado de su siguiente punto de ruta, apuntan directamente al waypoint para regresar y reducen temporalmente su velocidad objetivo. Al recuperar la ruta vuelven al trazado normal y a los adelantamientos.
+- La lluvia, nieve, tormenta de arena, niebla y tormenta iónica aplican multiplicadores de agarre a todos los coches; la pista conserva además su agarre base. El clima desconocido mantiene el valor normal.
+- La expiración de sesiones de teléfono valida marcas de tiempo y elimina sesiones con datos inválidos, negativos o adelantados, evitando que una marca corrupta mantenga un mando reservado.
+- Se añadieron pruebas para dirección de recuperación de IA, perfiles de agarre y expiración segura de sesiones móviles.
