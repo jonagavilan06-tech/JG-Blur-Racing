@@ -664,6 +664,12 @@ func _test_track_catalog() -> void:
 	if typeof(safe_visuals["ground"]) != TYPE_COLOR or typeof(safe_visuals["road"]) != TYPE_COLOR or typeof(safe_visuals["barrier"]) != TYPE_COLOR or str(safe_visuals["biome"]) != "coast":
 		_fail("Procedural track builder did not sanitize invalid visual colors or biome metadata")
 		return
+	var builder := TrackBuilder.new()
+	var generated_route := builder.build({"radius_x": 36.0, "radius_z": 48.0, "width": 18.0, "ground": "invalid", "road": INF, "barrier": null, "biome": "../invalid"})
+	if generated_route.size() != TrackBuilder.POINT_COUNT or builder.get_node_or_null("BarrierOuter_00") == null or builder.get_node_or_null("ReflectorLens") == null:
+		_fail("Track build passed unsanitized barrier colors into generated geometry")
+	builder.free()
+		return
 	var valid_visuals := TrackBuilder.sanitize_visuals({"ground": Color.BLUE, "road": Color.GRAY, "barrier": Color.WHITE, "biome": "canyon"})
 	if valid_visuals["ground"] != Color.BLUE or str(valid_visuals["biome"]) != "canyon":
 		_fail("Track visual sanitizer changed valid biome or color values")
@@ -1343,6 +1349,9 @@ func _test_career_event_win_limits() -> void:
 	var sanitized := safe_wins.sanitize_event_wins(oversized)
 	if sanitized.size() != 128:
 		_fail("Career event win history was not bounded to a safe number of entries")
+		return
+	if not CareerProgression.should_record_event_win(sanitized, "event_000") or CareerProgression.should_record_event_win(sanitized, "new_event") or CareerProgression.should_record_event_win(sanitized, "../unsafe"):
+		_fail("Career event wins exceeded the 128-key cap or rejected an existing event")
 	safe_wins.free()
 
 func _test_career_counter_sanitization() -> void:
