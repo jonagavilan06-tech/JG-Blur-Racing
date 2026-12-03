@@ -41,6 +41,7 @@ var preset_picker: OptionButton
 var info_label: Label
 
 func _ready() -> void:
+	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) == OK:
