@@ -60,6 +60,11 @@ func _run_all_tests() -> void:
 
 func _test_phone_slot_allocation() -> void:
 	var server := PhoneControllerServer.new()
+	server.set_reserved_players([1, "2", 2.5, 4])
+	if server.reserved_players != [1, 4]:
+		_fail("Phone server accepted malformed reserved player numbers")
+		server.free()
+		return
 	server.phone_clients = {
 		"phone-a": {"player": 1, "last_seen_ms": 100, "client_key": "test-key"},
 		"phone-b": {"player": 2, "last_seen_ms": 100, "client_key": "test-key"},
@@ -152,6 +157,14 @@ func _test_phone_input_type_validation() -> void:
 	for client_id in ["phone_01", "abc-XYZ-123", "a"]:
 		if not PhoneControllerServer.is_valid_client_id(client_id):
 			_fail("A valid phone client identifier was rejected")
+			return
+	for valid_key in ["100000000000", "999999999999"]:
+		if not PhoneControllerServer.is_valid_client_key(valid_key):
+			_fail("A valid 12-digit phone session key was rejected")
+			return
+	for invalid_key in ["", "123", "abcdefghijkl", "12345678901x", "1234567890123"]:
+		if PhoneControllerServer.is_valid_client_key(invalid_key):
+			_fail("An invalid phone session key was accepted")
 			return
 	for client_id in ["", "../phone", "phone id", "phone/01", "x".repeat(65), "phone\\\\id"]:
 		if PhoneControllerServer.is_valid_client_id(client_id):
@@ -489,6 +502,9 @@ func _test_track_catalog() -> void:
 		return
 	if str(TrackCatalog.get_track("canyon").get("biome")) != "canyon":
 		_fail("Canyon biome metadata is missing")
+	if TrackHazard.sanitize_hazard_type("../invalid") != "oil" or TrackHazard.sanitize_hazard_type(" BOOST ") != "boost":
+		_fail("Track hazard identifiers were not normalized to supported types")
+		return
 	var oil_effect := TrackHazard.get_effect_profile("oil")
 	var boost_effect := TrackHazard.get_effect_profile("boost")
 	if float(oil_effect.get("multiplier", 1.0)) >= 1.0 or float(oil_effect.get("duration", 0.0)) <= 0.0:
@@ -556,6 +572,12 @@ func _test_surface_hazard_profiles() -> void:
 	if GameManager.resolve_surface_hazard("forest", "clear") != "mud" or GameManager.resolve_surface_hazard("coast", "rain") != "mud":
 		_fail("Forest and rainy tracks should use mud surface hazards")
 		return
+	if TrackBuilder.sanitize_layout("../invalid") != "coastal" or TrackBuilder.sanitize_layout(" VOLCANIC ") != "volcanic":
+		_fail("Circuit builder did not validate route layout presets")
+		return
+	if TrackBuilder.sanitize_weather("unknown") != "clear" or TrackBuilder.sanitize_weather(" ION_STORM ") != "ion_storm":
+		_fail("Circuit builder did not validate weather presets")
+		return
 	var car := ArcadeCar.new()
 	car.apply_surface_effect(float(ice["duration"]), float(ice["multiplier"]), float(ice["grip_multiplier"]))
 	if car.oil_grip_time <= 0.0 or car.oil_grip_multiplier >= 0.5:
@@ -608,6 +630,12 @@ func _test_android_graphics_defaults() -> void:
 	var ultra_particles := GraphicsSettings.get_scaled_particle_amount(16, "ultra")
 	if tv_particles >= ultra_particles or tv_particles < 4:
 		_fail("Graphics profiles did not scale particle budgets safely for TV performance")
+		return
+	if GraphicsSettings.sanitize_profile_id(" ULTRA ") != "ultra" or GraphicsSettings.sanitize_profile_id("../invalid") != "tv":
+		_fail("Unknown graphics profile did not fall back to the TV-safe preset")
+		return
+	if GraphicsSettings.get_scaled_particle_amount(0, "tv") != 0 or GraphicsSettings.get_scaled_particle_amount(10000, "ultra") > 128:
+		_fail("Weather particle budget did not respect disabled and maximum counts")
 
 func _test_virtual_car_input() -> void:
 	var car := ArcadeCar.new()
@@ -637,6 +665,12 @@ func _test_virtual_car_input() -> void:
 	car.set_external_input({"boost": true})
 	if not car._player_action_just_pressed("boost"):
 		_fail("Phone boost did not re-arm after release")
+	car.set_external_input({"accelerate": "true", "steer_left": 1, "boost": true, "unknown": true})
+	car._read_external_inputs()
+	if not is_equal_approx(car.throttle_input, 0.0) or not is_equal_approx(car.steering_input, 0.0) or car._player_action_just_pressed("boost"):
+		_fail("Malformed external controller values were not rejected safely")
+		car.free()
+		return
 	car.free()
 
 func _test_ai_driving_profiles() -> void:
@@ -720,6 +754,14 @@ func _test_powerup_and_effect_validation() -> void:
 	car.apply_slow(0.0, 0.2)
 	car.apply_emp(-1.0)
 	car.activate_shield(0.0)
+	car.apply_slow(INF, 0.2)
+	car.apply_emp(NAN)
+	car.activate_shield(INF)
+	car.apply_surface_effect(2.0, NAN, INF)
+	if car.grant_track_boost(INF):
+		_fail("Non-finite boost duration was accepted")
+		car.free()
+		return
 	if car.slow_time > 0.0 or car.emp_time > 0.0 or car.shield_time > 0.0 or not is_equal_approx(car.slow_multiplier, 1.0):
 		_fail("Zero or negative effect duration changed racer status")
 	car.free()
