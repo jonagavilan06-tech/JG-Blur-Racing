@@ -144,8 +144,11 @@ func _physics_process(delta: float) -> void:
 		var collision := get_slide_collision(0)
 		var collision_normal := collision.get_normal()
 		if absf(collision_normal.y) < 0.65:
-			var impact := clampf(absf(velocity_before_collision.dot(collision_normal)) / maxf(max_forward_speed, 1.0), 0.0, 1.0)
+			var normal_velocity := velocity_before_collision.dot(collision_normal)
+			var impact := clampf(absf(normal_velocity) / maxf(max_forward_speed, 1.0), 0.0, 1.0)
 			current_speed = calculate_collision_speed(current_speed, impact)
+			if normal_velocity < -1.2:
+				velocity += collision_normal * calculate_collision_bounce(normal_velocity, impact)
 			collision_recovery_time = 0.28
 	else:
 		collision_recovery_time = maxf(0.0, collision_recovery_time - delta)
@@ -279,6 +282,10 @@ static func calculate_drift_intensity(speed: float, steering: float, grip: float
 static func calculate_collision_speed(speed: float, impact: float) -> float:
 	var severity := clampf(impact, 0.0, 1.0)
 	return speed * (1.0 - severity * 0.42)
+
+static func calculate_collision_bounce(normal_velocity: float, impact: float) -> float:
+	var severity := clampf(impact, 0.0, 1.0)
+	return clampf(absf(normal_velocity) * 0.18 * severity, 0.0, 7.5)
 
 static func calculate_ai_corner_speed_factor(corner_angle: float, grip: float, skill: float = 0.88) -> float:
 	var severity := clampf((corner_angle - 0.12) / 1.35, 0.0, 1.0)
