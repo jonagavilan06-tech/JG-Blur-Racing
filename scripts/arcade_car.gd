@@ -26,6 +26,9 @@ var ai_controlled := false
 var local_player_controlled := false
 var player_device_id := -1
 var local_player_number := 1
+var external_input_enabled := false
+var external_input_states: Dictionary = {}
+var previous_external_states: Dictionary = {}
 var ai_waypoints: PackedVector3Array = PackedVector3Array()
 var ai_target_index := 0
 var ai_cruise_speed := 27.0
@@ -53,7 +56,9 @@ func _physics_process(delta: float) -> void:
 	if ai_controlled:
 		_update_ai_inputs()
 	else:
-		if local_player_controlled and player_device_id >= 0:
+		if external_input_enabled:
+			_read_external_inputs()
+		elif local_player_controlled and player_device_id >= 0:
 			_read_gamepad_inputs()
 		else:
 			throttle_input = Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
@@ -72,9 +77,9 @@ func _physics_process(delta: float) -> void:
 		active_power_time = maxf(0.0, active_power_time - delta)
 	if not ai_controlled and _player_action_just_pressed("use_powerup"):
 		activate_powerup()
-	if local_player_controlled and _player_action_just_pressed("change_camera"):
+	if (local_player_controlled or external_input_enabled) and _player_action_just_pressed("change_camera"):
 		camera_change_requested.emit(local_player_number)
-	if local_player_controlled and _player_action_just_pressed("pause_game"):
+	if (local_player_controlled or external_input_enabled) and _player_action_just_pressed("pause_game"):
 		pause_requested.emit(local_player_number)
 
 	var speed_limit := MAX_FORWARD_SPEED
@@ -107,6 +112,19 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		velocity.y = -0.5
 
+func set_external_input(states: Dictionary) -> void:
+	external_input_states = states.duplicate()
+
+func _read_external_inputs() -> void:
+	throttle_input = float(bool(external_input_states.get("accelerate", false))) - float(bool(external_input_states.get("brake", false)))
+	steering_input = float(bool(external_input_states.get("steer_right", false))) - float(bool(external_input_states.get("steer_left", false)))
+
+func _external_action_just_pressed(action: String) -> bool:
+	var current := bool(external_input_states.get(action, false))
+	var previous := bool(previous_external_states.get(action, false))
+	previous_external_states[action] = current
+	return current and not previous
+
 func _read_gamepad_inputs() -> void:
 	var steer_axis := Input.get_joy_axis(player_device_id, JOY_AXIS_LEFT_X)
 	var steer_magnitude := absf(steer_axis)
@@ -126,6 +144,8 @@ func _read_gamepad_inputs() -> void:
 	throttle_input = accelerate_value - brake_value
 
 func _player_action_just_pressed(action: String) -> bool:
+	if external_input_enabled:
+		return _external_action_just_pressed(action)
 	if not local_player_controlled or player_device_id < 0:
 		return Input.is_action_just_pressed(action)
 	var button_index := -1
