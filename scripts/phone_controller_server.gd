@@ -140,6 +140,27 @@ func _process(_delta: float) -> void:
 		clients.remove_at(index)
 	_expire_phone_clients()
 
+static func parse_request_line(line: String) -> Dictionary:
+	var parts := line.split(" ", true)
+	if parts.size() != 3 or parts[0].is_empty() or parts[1].is_empty():
+		return {"ok": false, "reason": "invalid_parts"}
+	if parts[2] != "HTTP/1.0" and parts[2] != "HTTP/1.1":
+		return {"ok": false, "reason": "invalid_version"}
+	var method := str(parts[0])
+	for character in method:
+		var code := character.unicode_at(0)
+		var valid_character := (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or (code >= 48 and code <= 57) or character in ["-", "_", "."]
+		if not valid_character:
+			return {"ok": false, "reason": "invalid_method"}
+	var path := str(parts[1])
+	if not path.begins_with("/") or path.contains("#") or path.contains("\\"):
+		return {"ok": false, "reason": "invalid_path"}
+	for character in path:
+		var code := character.unicode_at(0)
+		if code < 33 or code == 127:
+			return {"ok": false, "reason": "invalid_path"}
+	return {"ok": true, "method": method, "path": path, "version": str(parts[2])}
+
 static func parse_controller_states(payload: Dictionary) -> Dictionary:
 	var states: Dictionary = {}
 	for action in ACTIONS:
