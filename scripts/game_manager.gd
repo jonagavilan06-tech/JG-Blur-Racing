@@ -274,6 +274,17 @@ func _build_hud() -> void:
 	garage_button.pressed.connect(_toggle_garage)
 	canvas.add_child(garage_button)
 
+	var weather_button := Button.new()
+	weather_button.text = "CLIMA"
+	weather_button.anchor_left = 1.0
+	weather_button.anchor_right = 1.0
+	weather_button.offset_left = -612
+	weather_button.offset_top = 18
+	weather_button.offset_right = -502
+	weather_button.offset_bottom = 62
+	weather_button.pressed.connect(_cycle_weather)
+	canvas.add_child(weather_button)
+
 	var graphics_button := Button.new()
 	graphics_button.text = "GRÁFICOS"
 	graphics_button.anchor_left = 1.0
@@ -312,6 +323,14 @@ func _build_garage() -> void:
 	garage_ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(garage_ui)
 	garage_ui.set_target(player)
+
+func _cycle_weather() -> void:
+	var current_index := WEATHER_IDS.find(current_weather_id)
+	current_weather_id = WEATHER_IDS[(current_index + 1) % WEATHER_IDS.size()]
+	var weather_config := ConfigFile.new()
+	weather_config.set_value("weather", "selected", current_weather_id)
+	weather_config.save("user://jg_blur_weather.cfg")
+	get_tree().reload_current_scene()
 
 func _cycle_track() -> void:
 	var ids: PackedStringArray = TrackCatalog.get_ids()
