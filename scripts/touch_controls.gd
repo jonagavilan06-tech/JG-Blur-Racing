@@ -4,6 +4,8 @@ extends CanvasLayer
 var controls_root: Control
 var touch_bindings: Dictionary = {}
 var control_hitboxes: Dictionary = {}
+var control_panels: Dictionary = {}
+var control_styles: Dictionary = {}
 
 const TOUCH_ACTIONS := ["steer_left", "steer_right", "brake", "accelerate", "use_powerup", "boost", "change_camera", "pause_game"]
 
@@ -27,6 +29,7 @@ func _input(event: InputEvent) -> void:
 				return
 			touch_bindings[touch.index] = action
 			Input.action_press(action)
+			_set_control_pressed(action, true)
 			get_viewport().set_input_as_handled()
 		else:
 			if not touch_bindings.has(touch.index):
@@ -35,6 +38,7 @@ func _input(event: InputEvent) -> void:
 			touch_bindings.erase(touch.index)
 			if not _is_action_held(action):
 				Input.action_release(action)
+				_set_control_pressed(action, false)
 			get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
@@ -68,32 +72,34 @@ func _build_controls() -> void:
 	controls_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(controls_root)
 	control_hitboxes.clear()
+	control_panels.clear()
+	control_styles.clear()
 
 	var viewport_size := get_viewport().get_visible_rect().size
-	var scale_factor := clampf(viewport_size.x / 1000.0, 0.78, 1.0)
-	var margin := 24.0 * scale_factor
-	var gap := 12.0 * scale_factor
+	var scale_factor := clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.82, 1.18)
+	var margin := 30.0 * scale_factor
+	var gap := 14.0 * scale_factor
 
 	# Steering remains in the lower-left area, with larger, rounder direction pads.
-	var direction_size := Vector2(98.0, 84.0) * scale_factor
+	var direction_size := Vector2(116.0, 98.0) * scale_factor
 	var left_y := viewport_size.y - margin - direction_size.y
 	_add_control("steer_left", "◀", Rect2(Vector2(margin, left_y), direction_size), "steer")
 	_add_control("steer_right", "▶", Rect2(Vector2(margin + direction_size.x + gap, left_y), direction_size), "steer")
 
 	# Real-car-inspired pedals: brake on the left, accelerator on the right.
-	var pedal_size := Vector2(94.0, 142.0) * scale_factor
+	var pedal_size := Vector2(112.0, 168.0) * scale_factor
 	var pedal_y := viewport_size.y - margin - pedal_size.y
 	var accelerator_x := viewport_size.x - margin - pedal_size.x
 	var brake_x := accelerator_x - gap - pedal_size.x
 	_add_control("brake", "FRENO", Rect2(Vector2(brake_x, pedal_y), pedal_size), "brake")
 	_add_control("accelerate", "ACELERAR", Rect2(Vector2(accelerator_x, pedal_y), pedal_size), "accelerate")
 
-	var utility_size := Vector2(86.0, 48.0) * scale_factor
-	var utility_y := pedal_y - utility_size.y - 12.0 * scale_factor
+	var utility_size := Vector2(104.0, 58.0) * scale_factor
+	var utility_y := pedal_y - utility_size.y - 14.0 * scale_factor
 	_add_control("use_powerup", "PODER", Rect2(Vector2(brake_x, utility_y), utility_size), "utility")
 	_add_control("boost", "TURBO", Rect2(Vector2(accelerator_x, utility_y), utility_size), "utility")
 
-	var small_size := Vector2(84.0, 48.0) * scale_factor
+	var small_size := Vector2(96.0, 54.0) * scale_factor
 	_add_control("change_camera", "CÁMARA", Rect2(Vector2(viewport_size.x - margin - small_size.x, margin), small_size), "utility")
 	_add_control("pause_game", "PAUSA", Rect2(Vector2(viewport_size.x - margin - small_size.x * 2.0 - gap, margin), small_size), "utility")
 
@@ -124,14 +130,16 @@ func _add_control(action: String, caption: String, rect: Rect2, style: String) -
 		box.border_color = Color(0.25, 1.0, 0.58, 0.98) if style == "accelerate" else Color(0.16, 0.72, 1.0, 0.9)
 		box.set_corner_radius_all(18 if style == "utility" else 12)
 	panel.add_theme_stylebox_override("panel", box)
+	control_panels[action] = panel
+	control_styles[action] = box.duplicate()
 	controls_root.add_child(panel)
 
 	if style == "brake" or style == "accelerate":
 		for groove_index in range(3):
 			var groove := ColorRect.new()
 			groove.color = Color(1.0, 1.0, 1.0, 0.22)
-			groove.size = Vector2(rect.size.x * 0.48, maxf(2.0, 3.0 * rect.size.x / 94.0))
-			groove.position = Vector2((rect.size.x - groove.size.x) * 0.5, rect.size.y * 0.22 + groove_index * 9.0 * rect.size.x / 94.0)
+			groove.size = Vector2(rect.size.x * 0.52, maxf(3.0, 4.0 * rect.size.x / 112.0))
+			groove.position = Vector2((rect.size.x - groove.size.x) * 0.5, rect.size.y * 0.20 + groove_index * 11.0 * rect.size.x / 112.0)
 			groove.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			panel.add_child(groove)
 
@@ -144,7 +152,7 @@ func _add_control(action: String, caption: String, rect: Rect2, style: String) -
 	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
 	label.add_theme_constant_override("shadow_offset_x", 1)
 	label.add_theme_constant_override("shadow_offset_y", 2)
-	label.add_theme_font_size_override("font_size", maxi(12, roundi((20.0 if style == "steer" else 15.0) * rect.size.x / 98.0)))
+	label.add_theme_font_size_override("font_size", maxi(14, roundi((25.0 if style == "steer" else 17.0) * rect.size.x / 112.0)))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(label)
 
@@ -152,6 +160,23 @@ func _release_all_actions() -> void:
 	touch_bindings.clear()
 	for action in TOUCH_ACTIONS:
 		Input.action_release(action)
+		_set_control_pressed(action, false)
+
+func _set_control_pressed(action: String, pressed: bool) -> void:
+	var panel := control_panels.get(action) as Panel
+	if not is_instance_valid(panel):
+		return
+	var style := control_styles.get(action) as StyleBoxFlat
+	if not is_instance_valid(style):
+		return
+	var active := style.duplicate() as StyleBoxFlat
+	if pressed:
+		active.bg_color = active.bg_color.lightened(0.24)
+		active.border_color = Color.WHITE
+		active.shadow_size = 2
+	panel.add_theme_stylebox_override("panel", active)
+	else:
+		panel.add_theme_stylebox_override("panel", style)
 
 func _exit_tree() -> void:
 	_release_all_actions()
