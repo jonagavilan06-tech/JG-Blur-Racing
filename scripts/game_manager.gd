@@ -96,6 +96,8 @@ static func sanitize_best_lap_records(value: Variant) -> Dictionary:
 	if typeof(value) != TYPE_DICTIONARY:
 		return sanitized
 	for raw_key in value.keys():
+		if sanitized.size() >= 128:
+			break
 		if typeof(raw_key) != TYPE_STRING:
 			continue
 		var key := CareerProgression.sanitize_event_id(str(raw_key))
