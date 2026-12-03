@@ -111,6 +111,9 @@ func _test_career_progression() -> void:
 	if career.get_event_win_count("coast") != 1:
 		_fail("Career did not record a win for its event identifier")
 		return
+	if not career.get_summary().contains("EVENTOS GANADOS: 1"):
+		_fail("Career summary mislabeled event victories as completed championships")
+		return
 	var second_win := career.record_race(1, 4, "forest")
 	if not bool(second_win["level_up"]) or career.level != 2 or career.experience != 30:
 		_fail("Career level did not increase after reaching the XP threshold")
@@ -424,6 +427,11 @@ func _test_drift_and_collision_physics() -> void:
 	var hard_impact := ArcadeCar.calculate_collision_speed(35.0, 1.0)
 	if not is_equal_approx(no_impact, 35.0) or hard_impact >= no_impact or hard_impact < 20.0:
 		_fail("Collision response did not reduce speed proportionally to impact severity")
+		return
+	var no_bounce := ArcadeCar.calculate_collision_bounce(-20.0, 0.0)
+	var hard_bounce := ArcadeCar.calculate_collision_bounce(-35.0, 1.0)
+	if no_bounce != 0.0 or hard_bounce <= 0.0 or hard_bounce > 7.5:
+		_fail("Collision rebound impulse is missing or exceeds its safety cap")
 		return
 
 func _test_race_time_formatting() -> void:
