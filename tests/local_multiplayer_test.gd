@@ -8,6 +8,7 @@ const VehicleCustomization = preload("res://scripts/vehicle_customization.gd")
 const TrackCatalog = preload("res://scripts/track_catalog.gd")
 const TouchControls = preload("res://scripts/touch_controls.gd")
 const GraphicsSettings = preload("res://scripts/graphics_settings.gd")
+const CareerEventCatalog = preload("res://scripts/career_event_catalog.gd")
 
 var test_failed := false
 
@@ -18,6 +19,7 @@ func _run_all_tests() -> void:
 	_test_phone_slot_allocation()
 	_test_phone_session_identity()
 	_test_career_progression()
+	_test_career_events_and_economy()
 	_test_vehicle_performance_profiles()
 	_test_track_catalog()
 	_test_mobile_touch_controls()
@@ -108,6 +110,52 @@ func _test_career_progression() -> void:
 	loaded.load_profile()
 	if loaded.credits != 1350 or loaded.last_event != "metro" or loaded.victories != 2:
 		_fail("Career profile did not persist all updated statistics")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
+
+func _test_career_events_and_economy() -> void:
+	var events := CareerEventCatalog.get_all()
+	if events.size() < 12:
+		_fail("Career event catalog should contain at least twelve events")
+		return
+	if not CareerEventCatalog.is_unlocked("coast_sprint", 1, 0):
+		_fail("The first career event should be available from the start")
+		return
+	if CareerEventCatalog.is_unlocked("star_champion", 11, 12):
+		_fail("The final championship unlocked below its required level")
+		return
+	if not CareerEventCatalog.is_unlocked("star_champion", 12, 12):
+		_fail("The final championship did not unlock at its exact requirements")
+		return
+	var career := CareerProgression.new()
+	career.save_path = "user://jg_blur_economy_test.cfg"
+	career.credits = 1000
+	career.level = 3
+	career.unlocked_items = ["body_street", "body_coupe", "paint_solid", "wheel_basic"]
+	var purchase := career.purchase_item("spoiler_carbon", 450, 2)
+	if not bool(purchase["ok"]) or career.credits != 550 or not career.has_item("spoiler_carbon"):
+		_fail("Career item purchase did not deduct credits and unlock the item")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
+		return
+	var duplicate_purchase := career.purchase_item("spoiler_carbon", 100, 1)
+	if bool(duplicate_purchase["ok"]) or career.credits != 550:
+		_fail("Already-owned item was charged twice")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
+		return
+	var level_purchase := career.purchase_item("body_aero", 100, 4)
+	if str(level_purchase["reason"]) != "level" or career.credits != 550:
+		_fail("Level-gated item purchase incorrectly charged credits")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
+		return
+	var poor_purchase := career.purchase_item("turbo_stage_2", 900, 1)
+	if str(poor_purchase["reason"]) != "credits" or career.credits != 550:
+		_fail("Unaffordable item purchase incorrectly changed the balance")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
+		return
+	var loaded := CareerProgression.new()
+	loaded.save_path = career.save_path
+	loaded.load_profile()
+	if not loaded.has_item("spoiler_carbon") or loaded.credits != 550:
+		_fail("Purchased unlocks or remaining credits were not saved")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
 
 func _test_vehicle_performance_profiles() -> void:
