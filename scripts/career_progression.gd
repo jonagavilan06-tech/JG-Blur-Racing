@@ -110,6 +110,15 @@ static func sanitize_race_result(position: Variant, total_racers: Variant) -> Di
 		return {"ok": false, "reason": "invalid_race_result"}
 	return {"ok": true, "position": safe_position, "total": safe_total}
 
+static func should_record_event_win(history: Variant, event_id: String) -> bool:
+	if typeof(history) != TYPE_DICTIONARY:
+		return false
+	var safe_event_id := sanitize_event_id(event_id)
+	if safe_event_id.is_empty():
+		return false
+	return history.has(safe_event_id) or history.size() < 128
+
+
 func record_race(position: int, total_racers: int, event_id: String) -> Dictionary:
 	var validated_result := sanitize_race_result(position, total_racers)
 	if not bool(validated_result.get("ok", false)):
@@ -133,7 +142,7 @@ func record_race(position: int, total_racers: int, event_id: String) -> Dictiona
 	if best_position == 0 or safe_position < best_position:
 		best_position = safe_position
 	last_event = safe_event_id
-	if safe_position == 1 and not safe_event_id.is_empty():
+	if safe_position == 1 and should_record_event_win(event_wins, safe_event_id):
 		event_wins[safe_event_id] = mini(int(event_wins.get(safe_event_id, 0)) + 1, 1000000000)
 	save_profile()
 	return {
