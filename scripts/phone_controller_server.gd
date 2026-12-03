@@ -25,6 +25,8 @@ var active := false
 func set_reserved_players(player_numbers: Array) -> void:
 	var next_reserved: Array[int] = []
 	for value in player_numbers:
+		if typeof(value) != TYPE_INT:
+			continue
 		var number := int(value)
 		if number >= 1 and number <= 4 and not next_reserved.has(number):
 			next_reserved.append(number)
@@ -173,6 +175,15 @@ static func is_valid_client_id(client_id: String) -> bool:
 			return false
 	return true
 
+static func is_valid_client_key(client_key: String) -> bool:
+	if client_key.length() != 12:
+		return false
+	for index in range(client_key.length()):
+		var codepoint := client_key.unicode_at(index)
+		if codepoint < 48 or codepoint > 57:
+			return false
+	return true
+
 static func parse_controller_states(payload: Dictionary) -> Dictionary:
 	var states: Dictionary = {}
 	for action in ACTIONS:
@@ -241,7 +252,8 @@ func _handle_request(peer: StreamPeerTCP, method: String, path: String, body: St
 			return
 		client_data = {"player": player_number, "last_seen_ms": now, "client_key": str(randi_range(100000000000, 999999999999))}
 	else:
-		if str(parsed.get("client_key", "")) != str(client_data.get("client_key", "")):
+		var supplied_key := str(parsed.get("client_key", ""))
+		if not is_valid_client_key(supplied_key) or supplied_key != str(client_data.get("client_key", "")):
 			_respond(peer, 403, "Forbidden", "Clave de sesión no válida")
 			return
 		client_data["last_seen_ms"] = now
