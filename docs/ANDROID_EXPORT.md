@@ -1,0 +1,37 @@
+# Configuración de exportación Android
+
+El proyecto incluye el preset **Android - APK universal** en `export_presets.cfg`.
+
+## Ajustes incluidos
+
+- Identificador: `com.jgblur.racing`.
+- Nombre de aplicación: JG Blur Racing.
+- APK Android con arquitecturas ARMv7 y ARM64 habilitadas.
+- Visibilidad para Android TV activada.
+- Permisos de red `INTERNET`, `ACCESS_NETWORK_STATE` y `ACCESS_WIFI_STATE` para el servidor local del mando móvil y la detección de conectividad.
+- Vibración habilitada para futuras respuestas hápticas compatibles.
+
+El preset no contiene claves privadas, contraseñas ni rutas locales de exportación.
+
+## Requisitos para generar el APK
+
+1. Abrir el proyecto con Godot 4.4.1 (o la versión exacta de validación del proyecto).
+2. Instalar las plantillas de exportación Android correspondientes a esa misma versión.
+3. Configurar OpenJDK 17 y Android SDK desde Editor > Editor Settings > Android.
+4. Abrir Proyecto > Exportar, seleccionar **Android - APK universal** y exportar como APK de depuración para las primeras pruebas.
+5. Instalar primero en un teléfono Android y después en el Android TV; comprobar controles, resolución, red local y rendimiento.
+
+La documentación de Godot 4.4 especifica OpenJDK 17, Android SDK y plantillas de exportación coincidentes. El preset por sí solo no instala esos componentes ni demuestra que el APK se haya generado.
+
+## Compatibilidad y límites
+
+- El preset incluye ARMv7 y ARM64 para cubrir más dispositivos, pero la compatibilidad final depende del mínimo Android exigido por las plantillas de Godot y del soporte gráfico del dispositivo.
+- Android 7.0 (API 24) es el objetivo de prueba del televisor. Android 5.0 no se declara compatible hasta verificar el mínimo real del motor y ejecutar pruebas.
+- El modo de renderizado sigue siendo GL Compatibility. No garantiza soporte para todas las GPU antiguas.
+- La conexión de teléfonos usa la red Wi-Fi local; el televisor y los teléfonos deben estar en la misma red. No requiere un servidor externo.
+- La exportación todavía debe ejecutarse con las plantillas y SDK instalados. No se afirma que exista un APK hasta que una compilación de exportación lo produzca y se compruebe su artefacto.
+
+## Referencias
+
+- [Exportar para Android en Godot 4.4](https://docs.godotengine.org/es/4.4/tutorials/export/exporting_for_android.html)
+- [Opciones de exportación Android](https://docs.godotengine.org/es/4.x/classes/class_editorexportplatformandroid.html)
