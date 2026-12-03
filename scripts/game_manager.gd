@@ -635,6 +635,17 @@ func _sync_phone_players(_assignments: Array[Dictionary] = []) -> void:
 			old_car.remove_from_group("race_cars")
 			old_car.queue_free()
 	phone_player_cars = next_cars
+	if is_instance_valid(phone_controller_label):
+		if is_instance_valid(phone_controller) and bool(phone_controller.get("active")):
+			var connected_slots: PackedStringArray = []
+			for assignment in assignments:
+				connected_slots.append("J%d" % int(assignment["player"]))
+			if connected_slots.is_empty():
+				phone_controller_label.text = "Mando móvil activo · esperando teléfonos (hasta 3 plazas libres)"
+			else:
+				phone_controller_label.text = "Teléfonos conectados: %s (%d/3)" % [", ".join(connected_slots), connected_slots.size()]
+		else:
+			phone_controller_label.text = "Celular como mando: desactivado"
 	_refresh_split_screen()
 
 func _on_phone_input_received(client_id: String, _player_number: int, states: Dictionary) -> void:
