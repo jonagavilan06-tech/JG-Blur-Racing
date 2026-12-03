@@ -388,6 +388,7 @@ func _build_hud() -> void:
 	pause_button.offset_bottom = 62
 	pause_button.pressed.connect(_toggle_pause)
 	canvas.add_child(pause_button)
+	_refresh_split_screen()
 
 func _build_split_screen(canvas: CanvasLayer) -> void:
 	split_screen_root = Control.new()
@@ -397,7 +398,6 @@ func _build_split_screen(canvas: CanvasLayer) -> void:
 	split_screen_root.visible = false
 	canvas.add_child(split_screen_root)
 	get_viewport().size_changed.connect(_refresh_split_screen)
-	_refresh_split_screen()
 
 func _refresh_split_screen() -> void:
 	if not is_instance_valid(split_screen_root):
