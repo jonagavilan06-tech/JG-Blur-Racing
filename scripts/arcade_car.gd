@@ -14,6 +14,9 @@ const POWERUP_DURATION := 3.0
 const PULSE_RADIUS := 25.0
 const Customization = preload("res://scripts/vehicle_customization.gd")
 
+signal camera_change_requested(player_number: int)
+signal pause_requested(player_number: int)
+
 var surface_grip := 1.0
 var current_speed := 0.0
 var boost_time := 0.0
@@ -69,6 +72,10 @@ func _physics_process(delta: float) -> void:
 		active_power_time = maxf(0.0, active_power_time - delta)
 	if not ai_controlled and _player_action_just_pressed("use_powerup"):
 		activate_powerup()
+	if local_player_controlled and _player_action_just_pressed("change_camera"):
+		camera_change_requested.emit(local_player_number)
+	if local_player_controlled and _player_action_just_pressed("pause_game"):
+		pause_requested.emit(local_player_number)
 
 	var speed_limit := MAX_FORWARD_SPEED
 	if boost_time > 0.0:
@@ -101,13 +108,24 @@ func _physics_process(delta: float) -> void:
 		velocity.y = -0.5
 
 func _read_gamepad_inputs() -> void:
-	var steer := Input.get_joy_axis(player_device_id, JOY_AXIS_LEFT_X)
+	var steer_axis := Input.get_joy_axis(player_device_id, JOY_AXIS_LEFT_X)
+	var steer_magnitude := absf(steer_axis)
+	if steer_magnitude < 0.12:
+		steering_input = 0.0
+	else:
+		steering_input = signf(steer_axis) * inverse_lerp(0.12, 1.0, steer_magnitude)
+	if Input.is_joy_button_pressed(player_device_id, JOY_BUTTON_DPAD_LEFT):
+		steering_input = -1.0
+	elif Input.is_joy_button_pressed(player_device_id, JOY_BUTTON_DPAD_RIGHT):
+		steering_input = 1.0
 	var accelerate_axis := Input.get_joy_axis(player_device_id, JOY_AXIS_TRIGGER_RIGHT)
 	var brake_axis := Input.get_joy_axis(player_device_id, JOY_AXIS_TRIGGER_LEFT)
 	var accelerate_value := maxf(0.0, (accelerate_axis + 1.0) * 0.5)
 	var brake_value := maxf(0.0, (brake_axis + 1.0) * 0.5)
+	if absf(accelerate_axis) < 0.05 and absf(brake_axis) < 0.05:
+		accelerate_value = 0.0
+		brake_value = 0.0
 	throttle_input = accelerate_value - brake_value
-	steering_input = clampf(steer, -1.0, 1.0)
 
 func _player_action_just_pressed(action: String) -> bool:
 	if not local_player_controlled or player_device_id < 0:
@@ -116,6 +134,8 @@ func _player_action_just_pressed(action: String) -> bool:
 	match action:
 		"boost": button_index = JOY_BUTTON_A
 		"use_powerup": button_index = JOY_BUTTON_X
+		"change_camera": button_index = JOY_BUTTON_Y
+		"pause_game": button_index = JOY_BUTTON_START
 	if button_index < 0:
 		return false
 	return _was_joy_button_pressed(button_index)
