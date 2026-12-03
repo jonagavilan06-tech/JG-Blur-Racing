@@ -4,7 +4,7 @@ class_name PhoneControllerServer
 ## A phone browser opens the session URL and sends held-button states.
 
 const PORT := 8765
-const ACTIONS := ["accelerate", "brake", "steer_left", "steer_right", "boost", "use_powerup"]
+const ACTIONS := ["accelerate", "brake", "steer_left", "steer_right", "boost", "use_powerup", "pause_game", "change_camera"]
 const INPUT_TIMEOUT_MS := 1600
 
 var server := TCPServer.new()
@@ -167,9 +167,9 @@ func _controller_page() -> String:
 <style>
 *{box-sizing:border-box;touch-action:none}body{margin:0;background:radial-gradient(circle at top,#263b59,#101827 65%);color:#fff;font-family:Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;user-select:none}.top{text-align:center;margin-bottom:18px}.top b{letter-spacing:2px;color:#59dcff}.top small{display:block;color:#b8c6d8;margin-top:6px}.pad{width:min(100%,650px);display:grid;grid-template-columns:1fr 1fr;gap:14px}.group{display:grid;gap:12px}.steer{grid-template-columns:1fr 1fr}.btn{border:1px solid #ffffff35;border-radius:20px;background:#ffffff18;color:white;font-weight:800;font-size:clamp(18px,4vw,26px);min-height:82px;box-shadow:0 8px 24px #0005;backdrop-filter:blur(8px)}.btn.active,.btn:active{background:#168bbd;border-color:#75e3ff;transform:scale(.97)}.small{font-size:16px;min-height:66px}.status{margin-top:16px;color:#b9d4e8;font-size:13px}
 </style></head><body><div class="top"><b>JG BLUR RACING</b><small>MANDO MÓVIL · Mantén pulsados los controles</small></div>
-<div class="pad"><div class="group steer"><button class="btn" data-a="steer_left">◀</button><button class="btn" data-a="steer_right">▶</button><button class="btn small" data-a="brake">FRENO</button><button class="btn small" data-a="accelerate">ACELERAR</button></div><div class="group"><button class="btn" data-a="boost">BOOST</button><button class="btn" data-a="use_powerup">PODER</button><div class="status" id="status">Conectando con la TV…</div></div></div>
+<div class="pad"><div class="group steer"><button class="btn" data-a="steer_left">◀</button><button class="btn" data-a="steer_right">▶</button><button class="btn small" data-a="brake">FRENO</button><button class="btn small" data-a="accelerate">ACELERAR</button></div><div class="group"><button class="btn" data-a="boost">BOOST</button><button class="btn" data-a="use_powerup">PODER</button><button class="btn small" data-a="change_camera">CÁMARA</button><button class="btn small" data-a="pause_game">PAUSA</button><div class="status" id="status">Conectando con la TV…</div></div></div>
 <script>
-const state={accelerate:false,brake:false,steer_left:false,steer_right:false,boost:false,use_powerup:false};let busy=false;
+const state={accelerate:false,brake:false,steer_left:false,steer_right:false,boost:false,use_powerup:false,pause_game:false,change_camera:false};let busy=false;
 function send(){if(busy)return;busy=true;fetch(location.pathname+'/input',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(state),cache:'no-store'}).then(r=>{document.getElementById('status').textContent=r.ok?'Conectado a la TV':'Reconectando…'}).catch(()=>{document.getElementById('status').textContent='Sin conexión · revisa el Wi-Fi'}).finally(()=>busy=false)}
 document.querySelectorAll('[data-a]').forEach(b=>{const a=b.dataset.a;const down=e=>{e.preventDefault();state[a]=true;b.classList.add('active');send()};const up=e=>{e.preventDefault();state[a]=false;b.classList.remove('active');send()};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up))});
 setInterval(send,120);window.addEventListener('pagehide',()=>{for(const k in state)state[k]=false;send()});
