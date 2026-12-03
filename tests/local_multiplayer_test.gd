@@ -814,28 +814,48 @@ func _test_mobile_touch_controls() -> void:
 		return
 	var controls := TouchControls.new()
 	root.add_child(controls)
-	if not is_instance_valid(controls.controls_root):
-		_fail("Responsive mobile touch layer was not created")
+	if not is_instance_valid(controls.controls_root) or controls.controls_root.get_child_count() != 8:
+		_fail("Mobile touch layer did not create all eight visual controls")
 		controls.free()
 		return
-	if controls.controls_root.get_child_count() != 8:
-		_fail("Mobile touch layer should expose eight driving and utility buttons")
-		controls.free()
-		return
-	var actions: Array[String] = []
-	for button in controls.controls_root.get_children():
-		if button is Button:
-			actions.append(str(button.text))
-	for required_label in ["◀", "▶", "FRENO", "GAS", "PODER", "BOOST", "CÁMARA", "PAUSA"]:
-		if not actions.has(required_label):
-			_fail("Mobile touch control is missing: %s" % required_label)
+	for required_action in ["steer_left", "steer_right", "brake", "accelerate", "use_powerup", "boost", "change_camera", "pause_game"]:
+		if not controls.control_hitboxes.has(required_action):
+			_fail("Mobile touch layer is missing hit detection for: %s" % required_action)
 			controls.free()
 			return
-	controls._press_action("accelerate")
-	if not Input.is_action_pressed("accelerate"):
-		_fail("Touch input did not press its mapped action")
+	var accelerate_rect: Rect2 = controls.control_hitboxes["accelerate"]
+	var steer_rect: Rect2 = controls.control_hitboxes["steer_right"]
+	var accelerate_touch := InputEventScreenTouch.new()
+	accelerate_touch.index = 0
+	accelerate_touch.position = accelerate_rect.get_center()
+	accelerate_touch.pressed = true
+	controls._input(accelerate_touch)
+	var steer_touch := InputEventScreenTouch.new()
+	steer_touch.index = 1
+	steer_touch.position = steer_rect.get_center()
+	steer_touch.pressed = true
+	controls._input(steer_touch)
+	if not Input.is_action_pressed("accelerate") or not Input.is_action_pressed("steer_right"):
+		_fail("Two independent fingers could not accelerate and steer at the same time")
 		controls.free()
 		return
+	var release_accelerate := InputEventScreenTouch.new()
+	release_accelerate.index = 0
+	release_accelerate.pressed = false
+	controls._input(release_accelerate)
+	if Input.is_action_pressed("accelerate") or not Input.is_action_pressed("steer_right"):
+		_fail("Releasing one finger did not release only its own driving action")
+		controls.free()
+		return
+	var release_steer := InputEventScreenTouch.new()
+	release_steer.index = 1
+	release_steer.pressed = false
+	controls._input(release_steer)
+	if Input.is_action_pressed("steer_right"):
+		_fail("Steering action remained pressed after its finger was released")
+		controls.free()
+		return
+	controls._press_action("accelerate")
 	controls._rebuild_controls()
 	if Input.is_action_pressed("accelerate"):
 		_fail("Touch input remained stuck after controls were rebuilt")
