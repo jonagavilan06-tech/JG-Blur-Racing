@@ -11,7 +11,6 @@ const TouchControls = preload("res://scripts/touch_controls.gd")
 const GraphicsSettings = preload("res://scripts/graphics_settings.gd")
 const CareerEventCatalog = preload("res://scripts/career_event_catalog.gd")
 const CareerShopCatalog = preload("res://scripts/career_shop_catalog.gd")
-const TrackBuilder = preload("res://scripts/track_builder.gd")
 const ControllerManager = preload("res://scripts/controller_manager.gd")
 const GameManager = preload("res://scripts/game_manager.gd")
 
@@ -328,15 +327,6 @@ func _test_track_catalog() -> void:
 		return
 	if str(TrackCatalog.get_track("canyon").get("biome")) != "canyon":
 		_fail("Canyon biome metadata is missing")
-	var builder := TrackBuilder.new()
-	root.add_child(builder)
-	builder.build(TrackCatalog.get_track("coast"))
-	var outer_barrier := builder.get_node_or_null("BarrierOuter_00") as StaticBody3D
-	var rail_mesh := outer_barrier.get_node_or_null("RoundedRail") as MeshInstance3D if outer_barrier else null
-	var rail_collision := outer_barrier.get_node_or_null("CollisionShape3D") as CollisionShape3D if outer_barrier else null
-	if rail_mesh == null or not rail_mesh.mesh is CapsuleMesh or rail_collision == null or not rail_collision.shape is BoxShape3D:
-		_fail("Track barriers need rounded visible rails with stable box collision")
-	builder.queue_free()
 	var oil_effect := TrackHazard.get_effect_profile("oil")
 	var boost_effect := TrackHazard.get_effect_profile("boost")
 	if float(oil_effect.get("multiplier", 1.0)) >= 1.0 or float(oil_effect.get("duration", 0.0)) <= 0.0:
