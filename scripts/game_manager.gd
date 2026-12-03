@@ -1088,7 +1088,10 @@ func _toggle_garage() -> void:
 		paused = garage_ui.panel.visible
 
 func _build_touch_controls() -> void:
-	if not DisplayServer.is_touchscreen_available():
+	# Android exports can report no touchscreen through DisplayServer on some
+	# devices/drivers. The platform feature is the reliable fallback.
+	var is_mobile := OS.has_feature("android") or OS.has_feature("ios")
+	if not is_mobile and not DisplayServer.is_touchscreen_available():
 		return
 	var controls := TouchControls.new()
 	controls.name = "TouchControls"
