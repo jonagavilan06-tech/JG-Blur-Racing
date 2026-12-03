@@ -39,6 +39,8 @@ var previous_external_states: Dictionary = {}
 var ai_waypoints: PackedVector3Array = PackedVector3Array()
 var ai_target_index := 0
 var ai_cruise_speed := 27.0
+var ai_skill := 0.88
+var ai_lane_offset := 0.0
 var race_waypoint_index := 1
 var race_laps := 0
 var held_powerup := ""
@@ -182,28 +184,60 @@ func _update_visual_handling(delta: float) -> void:
 			wheel.rotation.y = -steering_input * 0.24
 
 func _update_ai_inputs() -> void:
-	if ai_waypoints.is_empty():
+	if ai_waypoints.size() < 3:
 		throttle_input = 0.0
 		steering_input = 0.0
 		return
 
-	ai_target_index = ai_target_index % ai_waypoints.size()
-	var target := ai_waypoints[ai_target_index]
-	var local_target := global_transform.affine_inverse() * target
-	if Vector2(local_target.x, local_target.z).length() < 8.0:
+	ai_target_index = posmod(ai_target_index, ai_waypoints.size())
+	var current_waypoint := ai_waypoints[ai_target_index]
+	if global_position.distance_to(current_waypoint) < 8.0:
 		var previous_index := ai_target_index
 		ai_target_index = (ai_target_index + 1) % ai_waypoints.size()
 		if ai_target_index < previous_index:
 			race_laps += 1
 		race_waypoint_index = ai_target_index
-		target = ai_waypoints[ai_target_index]
-		local_target = global_transform.affine_inverse() * target
 
+	var lookahead := clampi(1 + roundi(absf(current_speed) / 22.0), 1, 3)
+	var target_index := (ai_target_index + lookahead) % ai_waypoints.size()
+	var target := ai_waypoints[target_index]
+	var current_direction := (ai_waypoints[(ai_target_index + 1) % ai_waypoints.size()] - ai_waypoints[ai_target_index]).normalized()
+	var next_direction := (ai_waypoints[(ai_target_index + 2) % ai_waypoints.size()] - ai_waypoints[(ai_target_index + 1) % ai_waypoints.size()]).normalized()
+	var corner_angle := acos(clampf(current_direction.dot(next_direction), -1.0, 1.0))
+	var corner_factor := calculate_ai_corner_speed_factor(corner_angle, surface_grip, ai_skill)
+	var desired_speed := ai_cruise_speed * corner_factor
+
+	var traffic_offset := 0.0
+	for other in get_tree().get_nodes_in_group("race_cars"):
+		if other == self or not is_instance_valid(other) or not other is Node3D:
+			continue
+		var relative := global_transform.affine_inverse() * (other as Node3D).global_position
+		var forward_distance := -relative.z
+		if forward_distance > 1.0 and forward_distance < 11.0 and absf(relative.x) < 3.8:
+			traffic_offset = choose_ai_overtake_side(relative.x)
+			desired_speed = maxf(desired_speed, ai_cruise_speed * 0.92)
+			break
+	ai_lane_offset = move_toward(ai_lane_offset, traffic_offset, 5.0 * get_physics_process_delta_time())
+	target += global_transform.basis.x * ai_lane_offset
+	var local_target := global_transform.affine_inverse() * target
 	var heading_error := atan2(local_target.x, -local_target.z)
-	steering_input = clampf(heading_error * 1.6, -1.0, 1.0)
-	throttle_input = 1.0
-	if absf(heading_error) > 1.0:
-		throttle_input = 0.45
+	steering_input = clampf(heading_error * lerpf(1.55, 2.0, clampf(ai_skill, 0.0, 1.0)), -1.0, 1.0)
+
+	if current_speed > desired_speed + 1.5:
+		throttle_input = -1.0
+	elif current_speed < desired_speed - 1.0:
+		throttle_input = 1.0
+	else:
+		throttle_input = 0.0
+
+static func calculate_ai_corner_speed_factor(corner_angle: float, grip: float, skill: float = 0.88) -> float:
+	var severity := clampf((corner_angle - 0.12) / 1.35, 0.0, 1.0)
+	var grip_factor := clampf(grip, 0.55, 1.1)
+	var skill_factor := lerpf(0.94, 1.0, clampf(skill, 0.0, 1.0))
+	return clampf((1.0 - severity * 0.38) * grip_factor * skill_factor, 0.48, 1.0)
+
+static func choose_ai_overtake_side(relative_x: float) -> float:
+	return -3.1 if relative_x >= 0.0 else 3.1
 
 func _update_player_race_progress() -> void:
 	if ai_waypoints.is_empty():
