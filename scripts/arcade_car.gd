@@ -14,6 +14,7 @@ const POWERUP_DURATION := 3.0
 const PULSE_RADIUS := 25.0
 const Customization = preload("res://scripts/vehicle_customization.gd")
 
+var surface_grip := 1.0
 var current_speed := 0.0
 var boost_time := 0.0
 var steering_input := 0.0
@@ -80,7 +81,7 @@ func _physics_process(delta: float) -> void:
 		current_speed = move_toward(current_speed, 0.0, DRAG * delta)
 
 	var steering_factor := clampf(absf(current_speed) / 10.0, 0.0, 1.0)
-	rotate_y(-steering_input * STEERING_RATE * steering_factor * delta)
+	rotate_y(-steering_input * STEERING_RATE * steering_factor * clampf(surface_grip, 0.65, 1.05) * delta)
 	var forward := -global_transform.basis.z
 	velocity.x = forward.x * current_speed
 	velocity.z = forward.z * current_speed
