@@ -271,6 +271,11 @@ func _build_placeholder_car() -> void:
 	chassis.material_override = paint
 	chassis.position.y = 0.45
 	add_child(chassis)
+	var headlight_material := _make_emissive_material(Color("#dff6ff"), 2.4)
+	var taillight_material := _make_emissive_material(Color("#ff263f"), 1.6)
+	for side in [-1.0, 1.0]:
+		_add_light_strip(chassis, "Headlight", Vector3(side * 0.58, 0.08, -1.92), Vector3(0.42, 0.12, 0.04), headlight_material)
+		_add_light_strip(chassis, "Taillight", Vector3(side * 0.58, 0.08, 1.92), Vector3(0.42, 0.12, 0.04), taillight_material)
 	for side in [-1.0, 1.0]:
 		var stripe := MeshInstance3D.new()
 		stripe.name = "VinylStripeLeft" if side < 0.0 else "VinylStripeRight"
@@ -356,6 +361,25 @@ func _build_placeholder_car() -> void:
 	collision.shape = shape
 	collision.position.y = 0.5
 	add_child(collision)
+
+func _make_emissive_material(color: Color, energy: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = color
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = energy
+	return material
+
+func _add_light_strip(parent: Node3D, label: String, at: Vector3, dimensions: Vector3, material: StandardMaterial3D) -> void:
+	var light_mesh := MeshInstance3D.new()
+	light_mesh.name = label
+	var box := BoxMesh.new()
+	box.size = dimensions
+	light_mesh.mesh = box
+	light_mesh.position = at
+	light_mesh.material_override = material
+	parent.add_child(light_mesh)
 
 func _add_kit_box(parent: Node3D, label: String, at: Vector3, dimensions: Vector3, material: StandardMaterial3D) -> void:
 	var part := MeshInstance3D.new()
