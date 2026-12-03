@@ -26,7 +26,7 @@ The current procedural SphereMesh body/cabin and class proportions are an interm
 - AI traffic detection is refreshed on a short interval instead of scanning all race cars every physics frame.
 - EMP is a fourth pickup: it disrupts nearby rivals, cancels active boost and temporarily limits their speed. An active shield blocks EMP.
 - AI can use EMP when a rival is within its tactical range.
-- Four reusable track hazard zones are placed on every generated circuit: two boost strips and two oil patches. Each car has its own re-entry cooldown so one racer does not disable a hazard for everyone.
+- Four reusable track hazard zones are placed on every generated circuit: two boost strips and two oil patches. Oil reduces speed and traction temporarily; a shield protects against its effect. Boost strips grant a short boost unless EMP is active. Each car has its own re-entry cooldown so one racer does not disable a hazard for everyone.
 
 ## Validation boundaries
 
