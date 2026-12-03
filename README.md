@@ -259,3 +259,10 @@ Los seis puntos de recogida de poderes ahora alternan entre carriles izquierdo, 
 - La generación de pistas usa los colores ya saneados para barreras y reflectores, no los valores originales sin validar. Los datos visuales malformados reciben los colores de reserva antes de crear geometría.
 - El mando móvil envía su latido de estado cada 250 ms en lugar de 120 ms; los botones siguen enviando cambios inmediatamente y el servidor mantiene su vencimiento de sesión para detectar desconexiones. Esto reduce solicitudes periódicas sin cambiar el esquema de controles.
 - Las pruebas automatizadas verifican el límite dinámico del historial y la creación de geometría de pista con metadatos visuales inválidos. La tasa real de respuesta del mando y la compatibilidad con el televisor aún requieren pruebas físicas.
+
+
+
+## Integridad de pistas y registros de carrera
+- El registro temporal interno de zonas de efecto ya no borra todos los tiempos cuando alcanza su límite: limpia entradas caducadas y, si aún está lleno, elimina únicamente la entrada más antigua antes de registrar otra.
+- La carga de mejores vueltas limita a 128 registros válidos para impedir que un archivo de configuración manipulado expanda sin límite el diccionario en memoria.
+- Las pruebas cubren la selección de la entrada más antigua, la recuperación de un historial vacío y el límite de mejores vueltas. También se corrigió el flujo de la prueba de generación de circuitos para que la suite pueda analizarse correctamente.
