@@ -4,6 +4,7 @@ extends Node3D
 const ArcadeCar = preload("res://scripts/arcade_car.gd")
 const TouchControls = preload("res://scripts/touch_controls.gd")
 const Garage = preload("res://scripts/garage.gd")
+const PowerupPickup = preload("res://scripts/powerup_pickup.gd")
 
 const TRACK_POINT_COUNT := 48
 const TRACK_RADIUS_X := 36.0
@@ -17,6 +18,7 @@ var route: PackedVector3Array = PackedVector3Array()
 var speed_label: Label
 var status_label: Label
 var position_label: Label
+var power_label: Label
 var garage_ui: CanvasLayer
 var paused := false
 
@@ -26,6 +28,7 @@ func _ready() -> void:
 	_build_track()
 	_build_player()
 	_build_rivals()
+	_build_powerups()
 	_build_hud()
 	_build_garage()
 	_build_touch_controls()
@@ -130,6 +133,10 @@ func _build_hud() -> void:
 	position_label.text = "POSICIÓN: 1 / 4"
 	stack.add_child(position_label)
 
+	power_label = Label.new()
+	power_label.text = "PODER: VACÍO  |  E / BOTÓN X"
+	stack.add_child(power_label)
+
 	var garage_button := Button.new()
 	garage_button.text = "GARAGE"
 	garage_button.anchor_left = 1.0
@@ -151,6 +158,16 @@ func _build_hud() -> void:
 	pause_button.offset_bottom = 62
 	pause_button.pressed.connect(_toggle_pause)
 	canvas.add_child(pause_button)
+
+func _build_powerups() -> void:
+	var types := ["pulse", "shield", "surge"]
+	for i in range(6):
+		var pickup := PowerupPickup.new()
+		pickup.name = "PowerupPickup_%02d" % i
+		pickup.power_type = types[i % types.size()]
+		var route_index := (i * 7 + 5) % route.size()
+		pickup.position = route[route_index] + Vector3.UP * 1.2
+		add_child(pickup)
 
 func _build_garage() -> void:
 	garage_ui = Garage.new()
@@ -208,6 +225,12 @@ func _process(_delta: float) -> void:
 			if rival_progress > player_progress:
 				place += 1
 	position_label.text = "VUELTA: %d  |  POSICIÓN: %d / %d" % [player.race_laps + 1, place, RIVAL_COUNT + 1]
+	var power_name := "VACÍO"
+	match player.held_powerup:
+		"pulse": power_name = "PULSO"
+		"shield": power_name = "ESCUDO"
+		"surge": power_name = "SOBRECARGA"
+	power_label.text = "PODER: %s  |  E / BOTÓN X" % power_name
 
 func _nearest_route_index(world_position: Vector3) -> int:
 	var best_index := 0
