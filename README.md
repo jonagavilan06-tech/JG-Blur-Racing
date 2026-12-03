@@ -28,7 +28,8 @@ Development is organized into integrated milestones. The current prototype inclu
 - Original primitive placeholder vehicle with collision.
 - Arcade acceleration, braking, reverse, steering and temporary boost.
 - Chase camera and speed readout.
-- Touch overlay and keyboard/gamepad input actions.\n- Three original pickup powers: pulse (temporarily slows nearby rivals), shield (blocks incoming pulse effects), and surge (extended speed burst). Pickups respawn after a cooldown; one power can be carried at a time.
+- Touch overlay and keyboard/gamepad input actions.
+- Three original pickup powers: pulse (temporarily slows nearby rivals), shield (blocks incoming pulse effects), and surge (extended speed burst). Pickups respawn after a cooldown; one power can be carried at a time.
 
 ## Build validation
 GitHub Actions runs a headless Godot project import/parse validation on pushes and pull requests. It is not yet an Android APK export. Android signing, export templates, minimum API level and Windows export will be configured and tested in a later integrated milestone.
