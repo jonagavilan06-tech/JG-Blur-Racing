@@ -1,1 +1,36 @@
-# JG-Blur-Racing
+# JG Blur Racing
+
+Original arcade racing game project for Android, Android TV and Windows.
+
+Development is organized into integrated milestones. The initial foundation now includes a Godot project, a procedural test circuit, an original placeholder car, arcade driving physics, chase camera, speed HUD, touch controls, and keyboard/gamepad action mappings.
+
+## Open the project
+1. Install Godot 4.x (standard build).
+2. Import this repository folder in Godot Project Manager.
+3. Open and run `project.godot`.
+
+## Current controls
+- W / Up: accelerate
+- S / Down: brake / reverse
+- A / Left: steer left
+- D / Right: steer right
+- Space: boost
+- Escape: pause
+- Touchscreen: steering, brake, throttle and boost buttons
+- Gamepad: default common axis/button mappings; device-specific layouts will be refined during controller testing.
+
+## Current playable greybox
+- Procedural asphalt road, ground, barriers, lane markers and start line.
+- Original primitive placeholder vehicle with collision.
+- Arcade acceleration, braking, reverse, steering and temporary boost.
+- Chase camera and speed readout.
+- Touch overlay and keyboard/gamepad input actions.
+
+## Build validation
+GitHub Actions runs a headless Godot project import/parse validation on pushes and pull requests. It is not yet an Android APK export. Android signing, export templates, minimum API level and Windows export will be configured and tested in a later integrated milestone.
+
+## Compatibility policy
+The project uses the GL Compatibility renderer to broaden support, but this alone does not guarantee support on every GPU or Android release. Android 5.0 remains a requested compatibility target and must be validated against the chosen Godot version, Android export templates, SDK and real devices before it can be claimed as supported.
+
+## Assets and licensing
+All code and placeholder geometry in this repository are original. No Blur game assets, tracks, models, music, branding or proprietary materials are included. Added third-party assets must have documented licenses.
