@@ -177,7 +177,7 @@ func _apply_weather_profile() -> void:
 	var base_grip := float(track_data.get("grip", 1.0))
 	var grip_factors := {"clear": 1.0, "mist": 0.96, "rain": 0.78, "snow": 0.68, "sandstorm": 0.84, "ion_storm": 0.9, "low_gravity": 0.94, "night": 0.98}
 	track_data["grip"] = clampf(base_grip * float(grip_factors.get(current_weather_id, 1.0)), 0.55, 1.1)
-	var fog_values := {"clear": float(track_data.get("fog", 0.0)), "mist": 0.04, "rain": 0.018, "snow": 0.026, "sandstorm": 0.032, "ion_storm": 0.02, "low_gravity": 0.0, "night": 0.012}
+	var fog_values := {"clear": float(track_data.get("fog", 0.0)), "mist": 0.04, "rain": 0.018, "snow": 0.026, "sandstorm": 0.032, "ion_storm": 0.02, "low_gravity": 0.0, "night": 0.008}
 	track_data["fog"] = float(fog_values.get(current_weather_id, 0.0))
 	if current_weather_id == "night":
 		track_data["sky"] = Color("#10182e")
@@ -193,7 +193,8 @@ func _build_environment() -> void:
 	var fog_density: float = track_data.get("fog", 0.0)
 	if fog_density > 0.0:
 		environment.fog_enabled = true
-		environment.fog_light_color = track_data.get("sky", Color("#72bde8"))
+		environment.fog_light_color = Color("#192536") if current_weather_id == "night" else track_data.get("sky", Color("#72bde8"))
+		environment.fog_aerial_perspective = 0.5
 		environment.fog_density = fog_density
 	world.environment = environment
 	add_child(world)
