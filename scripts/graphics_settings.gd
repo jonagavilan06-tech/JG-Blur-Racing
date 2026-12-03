@@ -28,7 +28,7 @@ func _ready() -> void:
 	layer = 10
 	add_to_group("graphics_settings")
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	selected_preset = get_default_profile(OS.has_feature("android"), DisplayServer.is_touchscreen_available())
+	selected_preset = get_default_profile(OS.has_feature("android"), OS.has_feature("android") or DisplayServer.is_touchscreen_available())
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) == OK:
 		selected_preset = str(config.get_value("graphics", "preset", selected_preset))
