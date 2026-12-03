@@ -49,7 +49,7 @@ func _run_all_tests() -> void:
 	await _test_garage_responsive_layout()
 	await _test_graphics_panel_responsive()
 	_test_track_catalog()
-	_test_track_surface_visuals()
+	await _test_track_surface_visuals()
 	_test_track_hazard_effects()
 	_test_surface_hazard_profiles()
 	_test_mobile_touch_controls()
