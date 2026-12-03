@@ -330,7 +330,7 @@ func _test_android_graphics_defaults() -> void:
 		return
 	if GraphicsSettings.get_default_profile(false, false) != "tv":
 		_fail("Non-touch display fallback should use the TV performance profile")
-	if GraphicsSettings.get_default_render_scale("tv") < 0.75:
+	if GraphicsSettings.get_default_render_scale("tv") < 0.82:
 		_fail("TV graphics default resolution is too low for a clean image")
 
 func _test_virtual_car_input() -> void:
