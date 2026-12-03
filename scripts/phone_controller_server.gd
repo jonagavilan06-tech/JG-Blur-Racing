@@ -232,7 +232,7 @@ func get_player_assignments() -> Array[Dictionary]:
 
 func _respond(peer: StreamPeerTCP, status: int, reason: String, body: String, content_type: String = "text/plain; charset=utf-8") -> void:
 	var body_bytes := body.to_utf8_buffer()
-	var header := "HTTP/1.1 %d %s\r\nContent-Type: %s\r\nContent-Length: %d\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n" % [status, reason, content_type, body_bytes.size()]
+	var header := "HTTP/1.1 %d %s\r\nContent-Type: %s\r\nContent-Length: %d\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'\r\nConnection: close\r\n\r\n" % [status, reason, content_type, body_bytes.size()]
 	peer.put_data(header.to_utf8_buffer())
 	peer.put_data(body_bytes)
 	peer.poll()
