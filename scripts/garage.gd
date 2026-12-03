@@ -2,11 +2,16 @@ extends CanvasLayer
 ## In-race vehicle customization with persistent local selections.
 
 const Customization = preload("res://scripts/vehicle_customization.gd")
+const CareerProgression = preload("res://scripts/career_progression.gd")
+const CareerShopCatalog = preload("res://scripts/career_shop_catalog.gd")
 const SAVE_PATH := "user://jg_blur_garage.cfg"
 
 var target_car: Node
 var settings
+var career
 var panel: PanelContainer
+var career_balance_label: Label
+var garage_notice_label: Label
 var paint_index := 0
 var wheel_index := 0
 var ride_index := 1
@@ -55,6 +60,7 @@ var vinyl_label: Label
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	settings = Customization.new()
+	career = CareerProgression.new()
 	_load_settings()
 	_build_ui()
 	_apply()
@@ -95,6 +101,13 @@ func _build_ui() -> void:
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_font_size_override("font_size", 20)
 	column.add_child(heading)
+	career_balance_label = Label.new()
+	career_balance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(career_balance_label)
+	garage_notice_label = Label.new()
+	garage_notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	garage_notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(garage_notice_label)
 
 	paint_label = _add_option(column, "PINTURA", "Cambiar pintura")
 	wheel_label = _add_option(column, "RUEDAS", "Cambiar color")
@@ -169,10 +182,57 @@ func _cycle(option: String) -> void:
 			neon_index = (neon_index + 1) % (neon_colors.size() + 1)
 		"VINILOS":
 			vinyl_index = (vinyl_index + 1) % vinyl_styles.size()
+	if not _ensure_selected_item_unlocked(option):
+		_update_labels()
+		return
 	_update_settings_from_indices()
 	_update_labels()
 	_apply()
 	_save_settings()
+
+func _ensure_selected_item_unlocked(option: String) -> bool:
+	var part := ""
+	var selected_style := -1
+	match option:
+		"ALERÓN":
+			part = "spoiler"
+			selected_style = spoiler_index
+		"PARACHOQUES":
+			part = "bumper"
+			selected_style = bumper_index
+		"FALDONES":
+			part = "skirt"
+			selected_style = skirt_index
+		"CAPÓ":
+			part = "hood"
+			selected_style = hood_index
+	if part.is_empty():
+		return true
+	var unlock := CareerShopCatalog.get_unlock(part, selected_style)
+	if unlock.is_empty():
+		return true
+	career.load_profile()
+	var item_id := str(unlock["id"])
+	if career.has_item(item_id):
+		garage_notice_label.text = "DESBLOQUEADO: %s" % str(unlock["name"])
+		return true
+	var purchase := career.purchase_item(item_id, int(unlock["price"]), int(unlock["level"]))
+	if bool(purchase.get("ok", false)):
+		garage_notice_label.text = "COMPRADO: %s" % str(unlock["name"])
+		return true
+	match str(purchase.get("reason", "")):
+		"level":
+			garage_notice_label.text = "REQUIERE NIVEL %d: %s" % [int(unlock["level"]), str(unlock["name"])]
+		"credits":
+			garage_notice_label.text = "FALTAN CRÉDITOS: %s — COSTO %d" % [str(unlock["name"]), int(unlock["price"])]
+		_:
+			garage_notice_label.text = "NO SE PUDO DESBLOQUEAR: %s" % str(unlock["name"])
+	match option:
+		"ALERÓN": spoiler_index = 1
+		"PARACHOQUES": bumper_index = 1
+		"FALDONES": skirt_index = 1
+		"CAPÓ": hood_index = 1
+	return false
 
 func _update_settings_from_indices() -> void:
 	settings.paint_color = paint_colors[paint_index]
@@ -207,6 +267,9 @@ func _update_labels() -> void:
 	tint_label.text = tint_styles[tint_index]
 	neon_label.text = "Desactivado" if neon_index == 0 else neon_colors[neon_index - 1].to_html(false)
 	vinyl_label.text = vinyl_styles[vinyl_index]
+	if is_instance_valid(career_balance_label):
+		career.load_profile()
+		career_balance_label.text = "CRÉDITOS DISPONIBLES: %d" % career.credits
 
 func _apply() -> void:
 	_update_settings_from_indices()
