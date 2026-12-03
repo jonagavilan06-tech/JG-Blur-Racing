@@ -65,3 +65,9 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 - Arcade controller includes basic acceleration/braking/reverse, steering, boost and low-grip lateral sliding. Handling and AI still need playtesting and tuning.
 - A first phone-controller prototype is integrated: the game can host a token-protected HTTP controller page over the local network, display its URL in the HUD, and map phone touch buttons to the same gameplay input actions. This is a URL-based prototype only; QR generation, multiple phones, robust reconnection, Android network permission/export configuration and physical device testing remain outstanding.
 - GitHub Actions validates project import/parse only. Android APK export, real-device testing, detailed final vehicle art, multiplayer and full championship progression are not complete. No finished or device-tested game build is claimed.
+
+
+## Offline QR for phone controller
+- The game encodes its current local HTTP session URL into a QR image in-process using the MIT-licensed Kenyoni QR Code GDScript encoder under `addons/kenyoni/qr_code/`.
+- The QR is generated offline and changes with the current local IP/session token; no external image/QR API is called.
+- The phone and TV must still be on the same local Wi-Fi network. Runtime scanning, Android network permission/export settings, and real-device input remain unverified.
