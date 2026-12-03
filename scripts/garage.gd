@@ -2,7 +2,6 @@ extends CanvasLayer
 ## In-race vehicle customization with persistent local selections.
 
 const Customization = preload("res://scripts/vehicle_customization.gd")
-const VehicleCatalog = preload("res://scripts/vehicle_catalog.gd")
 const SAVE_PATH := "user://jg_blur_garage.cfg"
 
 var target_car: Node
@@ -162,6 +161,8 @@ func _cycle(option: String) -> void:
 			hood_index = (hood_index + 1) % body_styles.size()
 		"CARROCERÍA":
 			vehicle_index = (vehicle_index + 1) % vehicle_styles.size()
+		"CLASE DE VEHÍCULO":
+			vehicle_class_index = (vehicle_class_index + 1) % vehicle_classes.size()
 		"CRISTALES":
 			tint_index = (tint_index + 1) % tint_styles.size()
 		"NEONES":
