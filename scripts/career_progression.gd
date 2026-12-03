@@ -54,9 +54,21 @@ func sanitize_event_wins(value: Variant) -> Dictionary:
 			sanitized[key] = wins
 	return sanitized
 
+static func sanitize_event_id(value: String) -> String:
+	var safe_id := value.strip_edges()
+	if safe_id.is_empty() or safe_id.length() > 64:
+		return ""
+	for character in safe_id:
+		var code := character.unicode_at(0)
+		var valid := (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or (code >= 48 and code <= 57) or character in ["_", "-", "."]
+		if not valid:
+			return ""
+	return safe_id
+
 func record_race(position: int, total_racers: int, event_id: String) -> Dictionary:
 	var safe_total := maxi(1, total_racers)
 	var safe_position := clampi(position, 1, safe_total)
+	var safe_event_id := sanitize_event_id(event_id)
 	var reward_table := {
 		1: {"credits": 500, "xp": 140},
 		2: {"credits": 350, "xp": 105},
@@ -73,9 +85,9 @@ func record_race(position: int, total_racers: int, event_id: String) -> Dictiona
 		podiums += 1
 	if best_position == 0 or safe_position < best_position:
 		best_position = safe_position
-	last_event = event_id
-	if safe_position == 1 and not event_id.is_empty():
-		event_wins[event_id] = int(event_wins.get(event_id, 0)) + 1
+	last_event = safe_event_id
+	if safe_position == 1 and not safe_event_id.is_empty():
+		event_wins[safe_event_id] = int(event_wins.get(safe_event_id, 0)) + 1
 	while experience >= level * XP_PER_LEVEL:
 		experience -= level * XP_PER_LEVEL
 		level += 1
