@@ -178,3 +178,11 @@ The Android TV version remains 3D, with a clean image and rounded vehicle silhou
 - Procedural track construction now validates biome identifiers and visual color values before using them to create road, ground, barriers and landmarks. Invalid metadata falls back to safe coast visuals instead of reaching typed rendering properties.
 - The garage panel now uses proportional screen anchors and a flexible scroll area instead of a fixed 490-pixel width. This is intended to avoid clipping on narrow Android phones while retaining a large TV layout.
 - Automated logic tests cover phone-input release during slot reassignment, duplicate gamepad identifiers, malformed track visuals and the garage's responsive layout. These are headless code checks; real controller reconnection, phone screen behavior and TV layout still need physical-device testing.
+
+
+## Graphics and track validation improvements
+- Procedural track visual sanitization now supplies a default barrier color even when the incoming track data omits the barrier field. This prevents a missing-key access while preserving explicitly supplied valid colors.
+- Graphics settings now accept saved shadow toggles only when the stored value is actually boolean; malformed values fall back to the active preset instead of being truthily coerced.
+- The graphics settings panel now fills a proportional area of the screen and places its controls inside a scroll container, improving access on narrow phone screens and smaller displays.
+- Graphics configuration save failures are surfaced in the settings panel instead of being silently ignored.
+- Automated tests cover missing barrier metadata, strict boolean restoration and the responsive scrollable graphics panel. Device-specific readability and actual GPU performance still require testing on the target TV and phones.
