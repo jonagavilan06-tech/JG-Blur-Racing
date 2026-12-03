@@ -190,6 +190,11 @@ func _handle_request(peer: StreamPeerTCP, method: String, path: String, body: St
 	if client_id.is_empty() or client_id.length() > 64:
 		_respond(peer, 400, "Bad Request", "Identificador de teléfono no válido")
 		return
+	var input_result := parse_controller_states(parsed)
+	if not bool(input_result.get("ok", false)):
+		_respond(peer, 400, "Bad Request", "Estado de control no válido")
+		return
+	var states: Dictionary = input_result["states"]
 	var client_data: Dictionary = phone_clients.get(client_id, {})
 	var player_number := int(client_data.get("player", -1))
 	var now := Time.get_ticks_msec()
@@ -208,11 +213,6 @@ func _handle_request(peer: StreamPeerTCP, method: String, path: String, body: St
 	phone_clients[client_id] = client_data
 	if is_new_phone:
 		phone_slots_changed.emit(get_player_assignments())
-	var input_result := parse_controller_states(parsed)
-	if not bool(input_result.get("ok", false)):
-		_respond(peer, 400, "Bad Request", "Estado de control no válido")
-		return
-	var states: Dictionary = input_result["states"]
 	phone_input_received.emit(client_id, player_number, states)
 	_respond(peer, 200, "OK", JSON.stringify({"connected": true, "player": player_number, "client_key": str(client_data.get("client_key", ""))}), "application/json")
 
