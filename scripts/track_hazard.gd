@@ -6,7 +6,12 @@ class_name TrackHazard
 const REENTRY_COOLDOWN_MS := 2600
 var last_trigger_by_car: Dictionary = {}
 
+static func sanitize_hazard_type(value: String) -> String:
+	var candidate := value.strip_edges().to_lower()
+	return candidate if candidate in ["oil", "boost", "mud", "ice"] else "oil"
+
 func _ready() -> void:
+	hazard_type = sanitize_hazard_type(hazard_type)
 	monitoring = true
 	monitorable = false
 	collision_layer = 0
@@ -64,7 +69,7 @@ func _on_body_entered(body: Node3D) -> void:
 		body.apply_surface_effect(float(effect["duration"]), float(effect["multiplier"]), float(effect["grip_multiplier"]))
 
 static func get_effect_profile(type: String) -> Dictionary:
-	match type:
+	match sanitize_hazard_type(type):
 		"oil":
 			return {"duration": 1.5, "multiplier": 0.72, "grip_multiplier": 0.62}
 		"boost":
@@ -73,4 +78,4 @@ static func get_effect_profile(type: String) -> Dictionary:
 			return {"duration": 1.8, "multiplier": 0.82, "grip_multiplier": 0.76}
 		"ice":
 			return {"duration": 2.2, "multiplier": 0.9, "grip_multiplier": 0.48}
-	return {}
+	return {"duration": 1.5, "multiplier": 0.72, "grip_multiplier": 0.62}
