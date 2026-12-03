@@ -51,6 +51,8 @@ var held_powerup := ""
 var shield_time := 0.0
 var slow_time := 0.0
 var slow_multiplier := 1.0
+var oil_grip_time := 0.0
+var oil_grip_multiplier := 1.0
 var emp_time := 0.0
 var active_power_time := 0.0
 var powerup_label: Label
@@ -98,6 +100,9 @@ func _physics_process(delta: float) -> void:
 	slow_time = maxf(0.0, slow_time - delta)
 	if slow_time <= 0.0:
 		slow_multiplier = 1.0
+	oil_grip_time = maxf(0.0, oil_grip_time - delta)
+	if oil_grip_time <= 0.0:
+		oil_grip_multiplier = 1.0
 	if active_power_time > 0.0:
 		active_power_time = maxf(0.0, active_power_time - delta)
 	if not ai_controlled and _player_action_just_pressed("use_powerup"):
@@ -125,7 +130,7 @@ func _physics_process(delta: float) -> void:
 		current_speed = move_toward(current_speed, 0.0, DRAG * delta)
 
 	var steering_factor := clampf(absf(current_speed) / 10.0, 0.0, 1.0)
-	var base_grip := clampf(surface_grip * vehicle_grip, 0.55, 1.15)
+	var base_grip := clampf(calculate_effective_grip(surface_grip, vehicle_grip, oil_grip_multiplier), 0.55, 1.15)
 	var drift_target := calculate_drift_intensity(current_speed, steering_input, base_grip)
 	drift_intensity = move_toward(drift_intensity, drift_target, delta * 2.8)
 	var steering_grip := lerpf(1.0, 0.78, drift_intensity)
@@ -296,6 +301,9 @@ static func calculate_collision_bounce(normal_velocity: float, impact: float) ->
 static func calculate_brake_light_energy(throttle: float) -> float:
 	return 2.7 if throttle < -0.05 else 1.6
 
+static func calculate_effective_grip(surface_value: float, vehicle_value: float, oil_multiplier: float) -> float:
+	return surface_value * vehicle_value * clampf(oil_multiplier, 0.35, 1.0)
+
 static func calculate_ai_corner_speed_factor(corner_angle: float, grip: float, skill: float = 0.88) -> float:
 	var severity := clampf((corner_angle - 0.12) / 1.35, 0.0, 1.0)
 	var grip_factor := clampf(grip, 0.55, 1.1)
@@ -394,6 +402,19 @@ func apply_slow(duration: float, multiplier: float) -> void:
 		return
 	slow_time = maxf(slow_time, duration)
 	slow_multiplier = minf(slow_multiplier, clampf(multiplier, 0.2, 1.0))
+
+func apply_oil_effect(duration: float, speed_multiplier: float, grip_multiplier: float) -> void:
+	if shield_time > 0.0:
+		return
+	apply_slow(duration, speed_multiplier)
+	oil_grip_time = maxf(oil_grip_time, duration)
+	oil_grip_multiplier = minf(oil_grip_multiplier, clampf(grip_multiplier, 0.35, 1.0))
+
+func grant_track_boost(duration: float) -> bool:
+	if emp_time > 0.0 or duration <= 0.0:
+		return false
+	boost_time = maxf(boost_time, duration)
+	return true
 
 func apply_customization(config) -> void:
 	var vehicle_profile: Dictionary = VehicleCatalog.get_vehicle(int(config.vehicle_class))
