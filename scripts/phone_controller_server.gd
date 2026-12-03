@@ -140,6 +140,15 @@ func _process(_delta: float) -> void:
 		clients.remove_at(index)
 	_expire_phone_clients()
 
+static func parse_controller_states(payload: Dictionary) -> Dictionary:
+	var states: Dictionary = {}
+	for action in ACTIONS:
+		var value: Variant = payload.get(action, false)
+		if typeof(value) != TYPE_BOOL:
+			return {"ok": false, "reason": "invalid_action_type", "action": action}
+		states[action] = value
+	return {"ok": true, "states": states}
+
 static func parse_content_length(headers: PackedStringArray) -> Dictionary:
 	var content_length := -1
 	for header in headers:
@@ -199,9 +208,11 @@ func _handle_request(peer: StreamPeerTCP, method: String, path: String, body: St
 	phone_clients[client_id] = client_data
 	if is_new_phone:
 		phone_slots_changed.emit(get_player_assignments())
-	var states: Dictionary = {}
-	for action in ACTIONS:
-		states[action] = bool(parsed.get(action, false))
+	var input_result := parse_controller_states(parsed)
+	if not bool(input_result.get("ok", false)):
+		_respond(peer, 400, "Bad Request", "Estado de control no válido")
+		return
+	var states: Dictionary = input_result["states"]
 	phone_input_received.emit(client_id, player_number, states)
 	_respond(peer, 200, "OK", JSON.stringify({"connected": true, "player": player_number, "client_key": str(client_data.get("client_key", ""))}), "application/json")
 
