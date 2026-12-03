@@ -415,7 +415,7 @@ func _refresh_split_screen() -> void:
 			players.append(car)
 	for client_id in phone_player_cars.keys():
 		var phone_car: Node3D = phone_player_cars[client_id]
-		if is_instance_valid(phone_car):
+		if is_instance_valid(phone_car) and phone_car != player:
 			players.append(phone_car)
 	players.sort_custom(func(a: Node3D, b: Node3D) -> bool:
 		return int(a.get("local_player_number")) < int(b.get("local_player_number"))
@@ -582,7 +582,7 @@ func _sync_local_players() -> void:
 		_refresh_split_screen()
 
 func _get_reserved_player_numbers() -> Array:
-	var reserved: Array = [1]
+	var reserved: Array = []
 	if is_instance_valid(controller_manager):
 		for slot in controller_manager.get("slots"):
 			reserved.append(int(slot["player"]))
@@ -594,11 +594,20 @@ func _sync_phone_players(_assignments: Array[Dictionary] = []) -> void:
 		assignments = phone_controller.call("get_player_assignments")
 	var previous_cars: Dictionary = phone_player_cars.duplicate()
 	var next_cars: Dictionary = {}
+	var main_phone_assigned := false
 	for assignment in assignments:
 		var client_id := str(assignment["client_id"])
 		var player_number := int(assignment["player"])
+		if player_number == 1:
+			if previous_cars.has(client_id) and previous_cars[client_id] != player and is_instance_valid(previous_cars[client_id]):
+				_copy_local_car_state(previous_cars[client_id] as ArcadeCar, player)
+			player.external_input_enabled = true
+			player.local_player_number = 1
+			main_phone_assigned = true
+			next_cars[client_id] = player
+			continue
 		var phone_car: ArcadeCar
-		if previous_cars.has(client_id) and is_instance_valid(previous_cars[client_id]):
+		if previous_cars.has(client_id) and previous_cars[client_id] != player and is_instance_valid(previous_cars[client_id]):
 			phone_car = previous_cars[client_id] as ArcadeCar
 			phone_car.local_player_number = player_number
 		else:
@@ -611,27 +620,34 @@ func _sync_phone_players(_assignments: Array[Dictionary] = []) -> void:
 			phone_car.race_waypoint_index = 1
 			phone_car.camera_change_requested.connect(_on_player_camera_requested)
 			phone_car.pause_requested.connect(_on_player_pause_requested)
-			var spawn_position := route[0] + Vector3(float(player_number - 1) * 2.4, 0.1, -5.0)
-			if player.current_speed > 2.0:
-				spawn_position = player.global_position + player.global_basis * Vector3(float(player_number - 1) * 2.4, 0.1, 4.0)
-				phone_car.race_laps = player.race_laps
-				phone_car.race_waypoint_index = _nearest_route_index(spawn_position)
-			phone_car.position = spawn_position
-			phone_car.rotation.y = player.rotation.y
+			if previous_cars.has(client_id) and previous_cars[client_id] == player:
+				_copy_local_car_state(player, phone_car)
+			else:
+				var spawn_position := route[0] + Vector3(float(player_number - 1) * 2.4, 0.1, -5.0)
+				if player.current_speed > 2.0:
+					spawn_position = player.global_position + player.global_basis * Vector3(float(player_number - 1) * 2.4, 0.1, 4.0)
+					phone_car.race_laps = player.race_laps
+					phone_car.race_waypoint_index = _nearest_route_index(spawn_position)
+				phone_car.position = spawn_position
+				phone_car.rotation.y = player.rotation.y
 			add_child(phone_car)
 			var phone_appearance = VehicleCustomization.new()
 			var phone_colors := [Color("#ff6b35"), Color("#a8e063"), Color("#bd7cff")]
 			var phone_accents := [Color("#ffd166"), Color("#d9ff70"), Color("#f5a3ff")]
 			var color_index := clampi(player_number - 2, 0, phone_colors.size() - 1)
+			if previous_cars.has(client_id) and previous_cars[client_id] == player:
+				color_index = clampi(player_number - 2, 0, phone_colors.size() - 1)
 			phone_appearance.paint_color = phone_colors[color_index]
 			phone_appearance.accent_color = phone_accents[color_index]
 			phone_appearance.neon_enabled = true
 			phone_appearance.neon_color = phone_appearance.accent_color
 			phone_car.apply_customization(phone_appearance)
 		next_cars[client_id] = phone_car
+	player.external_input_enabled = main_phone_assigned
 	for old_id in previous_cars.keys():
 		var old_car: Node = previous_cars[old_id]
-		if not next_cars.has(old_id) and is_instance_valid(old_car):
+		var next_car: Node = next_cars.get(old_id)
+		if old_car != next_car and old_car != player and is_instance_valid(old_car):
 			old_car.remove_from_group("race_cars")
 			old_car.queue_free()
 	phone_player_cars = next_cars
@@ -641,12 +657,25 @@ func _sync_phone_players(_assignments: Array[Dictionary] = []) -> void:
 			for assignment in assignments:
 				connected_slots.append("J%d" % int(assignment["player"]))
 			if connected_slots.is_empty():
-				phone_controller_label.text = "Mando móvil activo · esperando teléfonos (hasta 3 plazas libres)"
+				phone_controller_label.text = "Mando móvil activo · esperando teléfonos (hasta 4 plazas libres)"
 			else:
-				phone_controller_label.text = "Teléfonos conectados: %s (%d/3)" % [", ".join(connected_slots), connected_slots.size()]
+				phone_controller_label.text = "Teléfonos conectados: %s (%d/4)" % [", ".join(connected_slots), connected_slots.size()]
 		else:
 			phone_controller_label.text = "Celular como mando: desactivado"
 	_refresh_split_screen()
+
+func _copy_local_car_state(source: ArcadeCar, target: ArcadeCar) -> void:
+	target.global_position = source.global_position
+	target.global_rotation = source.global_rotation
+	target.current_speed = source.current_speed
+	target.velocity = source.velocity
+	target.race_laps = source.race_laps
+	target.race_waypoint_index = source.race_waypoint_index
+	target.held_powerup = source.held_powerup
+	target.boost_time = source.boost_time
+	target.shield_time = source.shield_time
+	target.slow_time = source.slow_time
+	target.slow_multiplier = source.slow_multiplier
 
 func _on_phone_input_received(client_id: String, _player_number: int, states: Dictionary) -> void:
 	if phone_player_cars.has(client_id):
