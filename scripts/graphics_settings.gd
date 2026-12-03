@@ -35,12 +35,23 @@ func _ready() -> void:
 	if not PRESETS.has(selected_preset):
 		selected_preset = "tv"
 	var profile: Dictionary = PRESETS[selected_preset]
-	render_scale = clampf(float(config.get_value("graphics", "scale", profile["scale"])), 0.85, 1.0)
-	fps_limit = int(config.get_value("graphics", "fps", profile["fps"]))
+	render_scale = sanitize_render_scale(float(config.get_value("graphics", "scale", profile["scale"])))
+	fps_limit = sanitize_fps_limit(int(config.get_value("graphics", "fps", profile["fps"])))
 	shadows_enabled = bool(config.get_value("graphics", "shadows", profile["shadows"]))
-	msaa_level = int(config.get_value("graphics", "msaa", profile["msaa"]))
+	msaa_level = sanitize_msaa_level(int(config.get_value("graphics", "msaa", profile["msaa"])))
 	_build_panel()
 	_apply_settings()
+
+static func sanitize_render_scale(value: float) -> float:
+	if not is_finite(value):
+		return 0.85
+	return clampf(value, 0.85, 1.0)
+
+static func sanitize_fps_limit(value: int) -> int:
+	return value if value in [30, 45, 60] else 30
+
+static func sanitize_msaa_level(value: int) -> int:
+	return clampi(value, Viewport.MSAA_DISABLED, Viewport.MSAA_4X)
 
 static func get_default_profile(is_android: bool, has_touchscreen: bool) -> String:
 	return "balanced" if is_android and has_touchscreen else "tv"
