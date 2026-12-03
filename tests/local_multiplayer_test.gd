@@ -5,6 +5,7 @@ const ArcadeCar = preload("res://scripts/arcade_car.gd")
 const CareerProgression = preload("res://scripts/career_progression.gd")
 const VehicleCatalog = preload("res://scripts/vehicle_catalog.gd")
 const VehicleCustomization = preload("res://scripts/vehicle_customization.gd")
+const TrackCatalog = preload("res://scripts/track_catalog.gd")
 
 var test_failed := false
 
@@ -13,6 +14,7 @@ func _initialize() -> void:
 	_test_phone_session_identity()
 	_test_career_progression()
 	_test_vehicle_performance_profiles()
+	_test_track_catalog()
 	_test_virtual_car_input()
 	if test_failed:
 		quit(1)
@@ -117,6 +119,24 @@ func _test_vehicle_performance_profiles() -> void:
 	car.apply_customization(customization)
 	if not is_equal_approx(car.max_forward_speed, 46.0) or not is_equal_approx(car.acceleration_force, 27.0):
 		_fail("Sprint class speed or acceleration was not applied")
+
+func _test_track_catalog() -> void:
+	var ids := TrackCatalog.get_ids()
+	if ids.size() != 9:
+		_fail("The track catalog should contain nine environments")
+		return
+	for track_id in ["coast", "forest", "metro", "desert", "alien", "galaxy", "mountain", "volcano", "canyon"]:
+		if not ids.has(track_id):
+			_fail("Missing track preset: %s" % track_id)
+			return
+	if str(TrackCatalog.get_track("mountain").get("weather")) != "snow":
+		_fail("Mountain track does not start with snow weather")
+		return
+	if str(TrackCatalog.get_track("volcano").get("layout")) != "volcanic":
+		_fail("Volcano track does not use its unique route layout")
+		return
+	if str(TrackCatalog.get_track("canyon").get("biome")) != "canyon":
+		_fail("Canyon biome metadata is missing")
 
 func _test_virtual_car_input() -> void:
 	var car := ArcadeCar.new()
