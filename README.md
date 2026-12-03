@@ -107,3 +107,7 @@ The Android-only export preset is checked automatically by `tests/android_export
 - The Android preset uses landscape orientation, ARMv7/ARM64, minimum API 23 and target API 35. The actual APK still requires Godot export templates, a configured Android SDK/JDK and a successful export build.
 
 - The game now chooses a default graphics profile by device type: Android phones with touchscreens start at EQUILIBRADO, while Android TV/non-touch displays start at TV - RENDIMIENTO. The player can still change the profile manually; this is a default policy, not an automatic FPS benchmark.
+
+## Visual quality and gameplay iteration
+
+The Android TV version remains 3D, with a clean image and rounded vehicle silhouettes; it is not converted to 2D or a block/voxel style. The TV profile now starts at 75% 3D render scale and 30 FPS, while keeping expensive effects conservative. Recent gameplay work adds progressive drift, tire smoke, impact-based speed loss, lower-frequency AI traffic scans and a fourth EMP combat pickup. See [Visual quality and gameplay](docs/VISUAL_QUALITY_AND_GAMEPLAY.md) for current implementation and validation limits. Procedural vehicle meshes are still intermediate placeholders, and no physical-device performance or TV GLES2 compatibility is claimed.
