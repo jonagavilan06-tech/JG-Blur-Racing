@@ -428,5 +428,5 @@ function send(){if(busy)return;busy=true;const payload=Object.assign({client_id:
 document.querySelectorAll('[data-a]').forEach(b=>{const a=b.dataset.a;const down=e=>{e.preventDefault();state[a]=true;b.classList.add('active');send()};const up=e=>{e.preventDefault();state[a]=false;b.classList.remove('active');send()};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up))});
 function releaseAll(){let changed=false;for(const k in state){if(state[k])changed=true;state[k]=false}document.querySelectorAll('[data-a]').forEach(b=>b.classList.remove('active'));if(changed)send()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAll()});window.addEventListener('blur',releaseAll);
-setInterval(send,120);window.addEventListener('pagehide',releaseAll);
+setInterval(send,250);window.addEventListener('pagehide',releaseAll);
 </script></body></html>"""
