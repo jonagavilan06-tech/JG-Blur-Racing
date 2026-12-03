@@ -81,11 +81,19 @@ func _test_career_progression() -> void:
 	if career.races_completed != 1 or career.victories != 1 or career.podiums != 1:
 		_fail("Career race, victory or podium statistics were not updated")
 		return
+	var second_win := career.record_race(1, 4, "forest")
+	if not bool(second_win["level_up"]) or career.level != 2 or career.experience != 30:
+		_fail("Career level did not increase after reaching the XP threshold")
+		return
+	var second_place := career.record_race(2, 4, "metro")
+	if int(second_place["credits"]) != 350 or career.credits != 1350:
+		_fail("Second-place reward calculation is incorrect")
+		return
 	var loaded := CareerProgression.new()
 	loaded.save_path = career.save_path
 	loaded.load_profile()
-	if loaded.credits != 500 or loaded.last_event != "coast":
-		_fail("Career profile did not persist to local storage")
+	if loaded.credits != 1350 or loaded.last_event != "metro" or loaded.victories != 2:
+		_fail("Career profile did not persist all updated statistics")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
 
 func _test_virtual_car_input() -> void:
