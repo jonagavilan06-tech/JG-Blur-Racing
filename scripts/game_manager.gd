@@ -500,7 +500,7 @@ func _refresh_split_screen() -> void:
 		return
 	var columns := 2
 	var rows := 1 if players.size() == 2 else 2
-	var viewport_size := get_viewport_rect().size
+	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
 	var cell_size := Vector2i(
 		maxi(1, int(viewport_size.x / float(columns))),
 		maxi(1, int(viewport_size.y / float(rows)))
@@ -533,9 +533,9 @@ func _refresh_split_screen() -> void:
 		if is_instance_valid(graphics_ui):
 			split_render_scale = minf(float(graphics_ui.get("render_scale")), 0.85)
 		container.add_child(sub_viewport)
-		RenderingServer.viewport_set_scaling_3d_mode(sub_viewport.get_viewport_rid(), Viewport.SCALING_3D_MODE_BILINEAR)
-		RenderingServer.viewport_set_scaling_3d_scale(sub_viewport.get_viewport_rid(), split_render_scale)
-		RenderingServer.viewport_set_msaa_3d(sub_viewport.get_viewport_rid(), Viewport.MSAA_DISABLED)
+		sub_viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+		sub_viewport.scaling_3d_scale = split_render_scale
+		sub_viewport.msaa_3d = Viewport.MSAA_DISABLED
 		var split_camera := Camera3D.new()
 		split_camera.name = "PlayerCamera%d" % (index + 1)
 		split_camera.set_script(SplitScreenCamera)
@@ -875,7 +875,7 @@ func _add_oriented_box(label: String, at: Vector3, dimensions: Vector3, yaw: flo
 	add_child(body)
 
 func _process(_delta: float) -> void:
-	var primary_uses_gamepad := is_instance_valid(player) and player.local_player_controlled
+	var primary_uses_gamepad: bool = is_instance_valid(player) and bool(player.get("local_player_controlled"))
 	if not primary_uses_gamepad:
 		if Input.is_action_just_pressed("pause_game"):
 			_toggle_pause()
@@ -883,8 +883,8 @@ func _process(_delta: float) -> void:
 			_toggle_camera()
 	if not is_instance_valid(player):
 		return
-	speed_label.text = "%03d km/h" % roundi(player.current_speed * 3.6)
-	var player_progress := player.race_laps * route.size() + player.race_waypoint_index
+	speed_label.text = "%03d km/h" % roundi(float(player.get("current_speed")) * 3.6)
+	var player_progress: int = int(player.get("race_laps")) * route.size() + int(player.get("race_waypoint_index"))
 	var place := 1
 	var racers := get_tree().get_nodes_in_group("race_cars")
 	for racer in racers:
@@ -893,9 +893,9 @@ func _process(_delta: float) -> void:
 		var racer_progress := int(racer.get("race_laps")) * route.size() + int(racer.get("race_waypoint_index"))
 		if racer_progress > player_progress:
 			place += 1
-	position_label.text = "VUELTA: %d / %d  |  POSICIÓN: %d / %d" % [mini(player.race_laps + 1, race_lap_target), race_lap_target, place, racers.size()]
+	position_label.text = "VUELTA: %d / %d  |  POSICIÓN: %d / %d" % [mini(int(player.get("race_laps")) + 1, race_lap_target), race_lap_target, place, racers.size()]
 	var power_name := "VACÍO"
-	match player.held_powerup:
+	match str(player.get("held_powerup")):
 		"pulse": power_name = "PULSO"
 		"shield": power_name = "ESCUDO"
 		"surge": power_name = "SOBRECARGA"
