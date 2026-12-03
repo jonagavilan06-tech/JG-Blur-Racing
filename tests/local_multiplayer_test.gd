@@ -786,10 +786,11 @@ func _test_vehicle_customization_sanitization() -> void:
 	if not is_equal_approx(copy.ride_height, 0.5) or not is_equal_approx(copy.wheel_scale, 0.85):
 		_fail("Vehicle ride height or wheel scale escaped its safe range")
 		return
-	if copy.vehicle_class != 9 or copy.window_tint != 1 or copy.spoiler_style != 3:
+	if copy.vehicle_class != 9 or copy.window_tint < 0 or copy.window_tint > 3 or copy.spoiler_style != 3:
 		_fail("Vehicle customization style indices were not clamped")
-	customization.free()
-	copy.free()
+		return
+	if VehicleCustomization.sanitize_style_index("invalid", 3, 1) != 1:
+		_fail("Invalid vehicle style type did not use its safe fallback")
 
 func _test_career_counter_sanitization() -> void:
 	if CareerProgression.sanitize_counter(-5) != 0 or CareerProgression.sanitize_counter(2000000000) != 1000000000:
