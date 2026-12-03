@@ -22,6 +22,7 @@ func _initialize() -> void:
 func _run_all_tests() -> void:
 	_test_phone_slot_allocation()
 	_test_phone_session_identity()
+	_test_http_content_length_validation()
 	_test_controller_slot_stability()
 	_test_career_progression()
 	_test_career_events_and_economy()
@@ -94,6 +95,27 @@ func _test_phone_session_identity() -> void:
 		_fail("A phone session without its private client key was accepted")
 		return
 	server.free()
+
+func _test_http_content_length_validation() -> void:
+	var valid := PhoneControllerServer.parse_content_length(PackedStringArray(["POST / HTTP/1.1", "Content-Length: 128"]))
+	if not bool(valid.get("ok", false)) or int(valid.get("length", -1)) != 128:
+		_fail("Valid HTTP Content-Length was not parsed correctly")
+		return
+	var absent := PhoneControllerServer.parse_content_length(PackedStringArray(["GET / HTTP/1.1", "Host: local"]))
+	if not bool(absent.get("ok", false)) or int(absent.get("length", -1)) != 0:
+		_fail("A request without a body did not default to zero length")
+		return
+	for invalid_headers in [
+		PackedStringArray(["Content-Length: 12", "content-length: 12"]),
+		PackedStringArray(["Content-Length: -1"]),
+		PackedStringArray(["Content-Length: abc"]),
+		PackedStringArray(["Transfer-Encoding: chunked"]),
+		PackedStringArray(["Content-Length: 2049"])
+	]:
+		var invalid := PhoneControllerServer.parse_content_length(invalid_headers)
+		if bool(invalid.get("ok", false)):
+			_fail("Malformed, ambiguous or oversized HTTP body headers were accepted")
+			return
 
 func _test_controller_slot_stability() -> void:
 	var initial := ControllerManager.reconcile_slots([], [4, 7], {4: "DualSense", 7: "Xbox"})
