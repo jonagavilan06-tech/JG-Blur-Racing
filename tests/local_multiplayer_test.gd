@@ -848,6 +848,17 @@ func _test_mobile_touch_controls() -> void:
 			_fail("Mobile touch layer is missing hit detection for: %s" % required_action)
 			controls.free()
 			return
+	controls.set_powerup_type("shield")
+	var power_button_label := controls.control_labels.get("use_powerup") as Label
+	if not is_instance_valid(power_button_label) or power_button_label.text != "ESCUDO":
+		_fail("Touch power button did not display the collected power-up type")
+		controls.free()
+		return
+	controls.set_powerup_type("")
+	if power_button_label.text != "PODER":
+		_fail("Touch power button did not return to its empty state")
+		controls.free()
+		return
 	var viewport_rect := get_root().get_visible_rect()
 	for action in controls.control_hitboxes.keys():
 		var bounds: Rect2 = controls.control_hitboxes[action]
