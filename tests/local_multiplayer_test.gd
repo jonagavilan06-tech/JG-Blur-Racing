@@ -33,6 +33,7 @@ func _run_all_tests() -> void:
 	await _test_vehicle_visual_meshes()
 	_test_track_catalog()
 	_test_track_hazard_effects()
+	_test_surface_hazard_profiles()
 	_test_mobile_touch_controls()
 	_test_android_graphics_defaults()
 	_test_virtual_car_input()
@@ -444,6 +445,24 @@ func _test_track_hazard_effects() -> void:
 	car.emp_time = 0.0
 	if not car.grant_track_boost(float(boost["boost_seconds"])) or car.boost_time <= 0.0:
 		_fail("Boost strip failed to grant its temporary speed boost")
+	car.free()
+
+func _test_surface_hazard_profiles() -> void:
+	var mud := TrackHazard.get_effect_profile("mud")
+	var ice := TrackHazard.get_effect_profile("ice")
+	if float(mud.get("grip_multiplier", 1.0)) >= 1.0 or float(ice.get("grip_multiplier", 1.0)) >= float(mud.get("grip_multiplier", 1.0)):
+		_fail("Mud and ice surface hazards do not have distinct traction penalties")
+		return
+	if GameManager.resolve_surface_hazard("mountain", "clear") != "ice":
+		_fail("Mountain tracks should use ice surface hazards")
+		return
+	if GameManager.resolve_surface_hazard("forest", "clear") != "mud" or GameManager.resolve_surface_hazard("coast", "rain") != "mud":
+		_fail("Forest and rainy tracks should use mud surface hazards")
+		return
+	var car := ArcadeCar.new()
+	car.apply_surface_effect(float(ice["duration"]), float(ice["multiplier"]), float(ice["grip_multiplier"]))
+	if car.oil_grip_time <= 0.0 or car.oil_grip_multiplier >= 0.5:
+		_fail("Ice surface hazard did not apply its stronger temporary traction loss")
 	car.free()
 
 func _test_mobile_touch_controls() -> void:
