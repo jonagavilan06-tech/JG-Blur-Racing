@@ -716,6 +716,73 @@ func _build_placeholder_car() -> void:
 	cabin.position = Vector3(0, 1.0, -0.15)
 	add_child(cabin)
 
+	# Distinct body panels and angled glazing give the original car a clearer racing silhouette.
+	var roof_panel := MeshInstance3D.new()
+	roof_panel.name = "RoofPanel"
+	var roof_mesh := BoxMesh.new()
+	roof_mesh.size = Vector3(1.08, 0.12, 0.88)
+	roof_panel.mesh = roof_mesh
+	roof_panel.position = Vector3(0.0, 1.285, -0.15)
+	roof_panel.material_override = paint
+	add_child(roof_panel)
+
+	var windshield_material := StandardMaterial3D.new()
+	windshield_material.albedo_color = Color("#071923")
+	windshield_material.metallic = 0.32
+	windshield_material.roughness = 0.16
+	windshield_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	windshield_material.albedo_color.a = 0.88
+	for glass_side in [-1.0, 1.0]:
+		var window_panel := MeshInstance3D.new()
+		window_panel.name = "FrontGlass" if glass_side < 0.0 else "RearGlass"
+		var window_mesh := BoxMesh.new()
+		window_mesh.size = Vector3(1.12, 0.34, 0.055)
+		window_panel.mesh = window_mesh
+		window_panel.position = Vector3(0.0, 1.04, -0.66 if glass_side < 0.0 else 0.43)
+		window_panel.rotation.x = -0.48 if glass_side < 0.0 else 0.48
+		window_panel.material_override = windshield_material
+		add_child(window_panel)
+
+	var hood_panel := MeshInstance3D.new()
+	hood_panel.name = "HoodPanel"
+	var hood_panel_mesh := BoxMesh.new()
+	hood_panel_mesh.size = Vector3(1.38, 0.10, 0.88)
+	hood_panel.mesh = hood_panel_mesh
+	hood_panel.position = Vector3(0.0, 0.73, -1.04)
+	hood_panel.material_override = paint
+	add_child(hood_panel)
+
+	var rear_deck := MeshInstance3D.new()
+	rear_deck.name = "RearDeckPanel"
+	var rear_deck_mesh := BoxMesh.new()
+	rear_deck_mesh.size = Vector3(1.38, 0.10, 0.72)
+	rear_deck.mesh = rear_deck_mesh
+	rear_deck.position = Vector3(0.0, 0.72, 1.18)
+	rear_deck.material_override = paint
+	add_child(rear_deck)
+
+	var grille_material := StandardMaterial3D.new()
+	grille_material.albedo_color = Color("#101820")
+	grille_material.metallic = 0.42
+	for side in [-1.0, 1.0]:
+		var door_trim := MeshInstance3D.new()
+		door_trim.name = "DoorTrim"
+		var trim_mesh := BoxMesh.new()
+		trim_mesh.size = Vector3(0.035, 0.28, 0.82)
+		door_trim.mesh = trim_mesh
+		door_trim.position = Vector3(side * 0.945, 0.56, 0.08)
+		door_trim.material_override = grille_material
+		add_child(door_trim)
+
+	var front_grille := MeshInstance3D.new()
+	front_grille.name = "FrontGrille"
+	var grille_mesh := BoxMesh.new()
+	grille_mesh.size = Vector3(0.66, 0.12, 0.035)
+	front_grille.mesh = grille_mesh
+	front_grille.position = Vector3(0.0, 0.34, -2.005)
+	front_grille.material_override = grille_material
+	add_child(front_grille)
+
 	for x in [-1.0, 1.0]:
 		for z in [-1.2, 1.2]:
 			var wheel := MeshInstance3D.new()
@@ -766,11 +833,9 @@ func _build_placeholder_car() -> void:
 
 	var front_fascia := MeshInstance3D.new()
 	front_fascia.name = "FrontFascia"
-	var fascia_mesh := SphereMesh.new()
-	fascia_mesh.radial_segments = 16
-	fascia_mesh.rings = 8
+	var fascia_mesh := BoxMesh.new()
+	fascia_mesh.size = Vector3(1.42, 0.15, 0.08)
 	front_fascia.mesh = fascia_mesh
-	front_fascia.scale = Vector3(0.72, 0.075, 0.12)
 	front_fascia.position = Vector3(0.0, 0.25, -1.94)
 	var fascia_material := StandardMaterial3D.new()
 	fascia_material.albedo_color = Color("#17232d")
@@ -809,11 +874,9 @@ func _build_placeholder_car() -> void:
 		kit.add_child(neon)
 	var hood := MeshInstance3D.new()
 	hood.name = "Hood"
-	var hood_mesh := SphereMesh.new()
-	hood_mesh.radial_segments = 16
-	hood_mesh.rings = 8
+	var hood_mesh := BoxMesh.new()
+	hood_mesh.size = Vector3(1.12, 0.07, 1.0)
 	hood.mesh = hood_mesh
-	hood.scale = Vector3(0.56, 0.035, 0.5)
 	hood.position = Vector3(0, 0.77, -0.95)
 	hood.material_override = accent
 	kit.add_child(hood)
@@ -911,11 +974,9 @@ func _add_light_strip(parent: Node3D, label: String, at: Vector3, dimensions: Ve
 func _add_kit_box(parent: Node3D, label: String, at: Vector3, dimensions: Vector3, material: StandardMaterial3D) -> void:
 	var part := MeshInstance3D.new()
 	part.name = label
-	var rounded_part := SphereMesh.new()
-	rounded_part.radial_segments = 16
-	rounded_part.rings = 8
-	part.mesh = rounded_part
-	part.scale = dimensions * 0.5
+	var solid_part := BoxMesh.new()
+	solid_part.size = dimensions
+	part.mesh = solid_part
 	part.position = at
 	part.material_override = material
 	parent.add_child(part)
