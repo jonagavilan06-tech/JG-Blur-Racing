@@ -45,6 +45,7 @@ var controller_manager: Node
 var controller_status_panel: PanelContainer
 var controller_status_label: Label
 var local_player_cars: Dictionary = {}
+var phone_player_cars: Dictionary = {}
 var split_screen_root: Control
 var split_cameras: Array[Camera3D] = []
 var split_player_cars: Array[Node3D] = []
@@ -412,6 +413,10 @@ func _refresh_split_screen() -> void:
 		var car: Node3D = local_player_cars[device_id]
 		if is_instance_valid(car) and car != player:
 			players.append(car)
+	for client_id in phone_player_cars.keys():
+		var phone_car: Node3D = phone_player_cars[client_id]
+		if is_instance_valid(phone_car):
+			players.append(phone_car)
 	players.sort_custom(func(a: Node3D, b: Node3D) -> bool:
 		return int(a.get("local_player_number")) < int(b.get("local_player_number"))
 	)
@@ -561,7 +566,66 @@ func _sync_local_players() -> void:
 		local_player_cars[device_id] = extra_car
 	if is_instance_valid(controller_status_label):
 		controller_status_label.text = controller_manager.call("get_status_text")
+	if is_instance_valid(phone_controller):
+		phone_controller.call("set_reserved_players", _get_reserved_player_numbers())
+	else:
+		_refresh_split_screen()
+
+func _get_reserved_player_numbers() -> Array:
+	var reserved: Array = [1]
+	if is_instance_valid(controller_manager):
+		for slot in controller_manager.get("slots"):
+			reserved.append(int(slot["player"]))
+	return reserved
+
+func _sync_phone_players(_assignments: Array[Dictionary] = []) -> void:
+	for client_id in phone_player_cars.keys():
+		var old_car: Node = phone_player_cars[client_id]
+		if is_instance_valid(old_car):
+			old_car.remove_from_group("race_cars")
+			old_car.queue_free()
+	phone_player_cars.clear()
+	if not is_instance_valid(phone_controller) or not bool(phone_controller.get("active")):
+		_refresh_split_screen()
+		return
+	var assignments: Array = phone_controller.call("get_player_assignments")
+	for assignment in assignments:
+		var client_id := str(assignment["client_id"])
+		var player_number := int(assignment["player"])
+		var phone_car := ArcadeCar.new()
+		phone_car.name = "PhonePlayer%d" % player_number
+		phone_car.external_input_enabled = true
+		phone_car.local_player_number = player_number
+		phone_car.ai_waypoints = route
+		phone_car.surface_grip = float(track_data.get("grip", 1.0))
+		phone_car.race_waypoint_index = 1
+		phone_car.camera_change_requested.connect(_on_player_camera_requested)
+		phone_car.pause_requested.connect(_on_player_pause_requested)
+		var spawn_position := route[0] + Vector3(float(player_number - 1) * 2.4, 0.1, -5.0)
+		if player.current_speed > 2.0:
+			spawn_position = player.global_position + player.global_basis * Vector3(float(player_number - 1) * 2.4, 0.1, 4.0)
+			phone_car.race_laps = player.race_laps
+			phone_car.race_waypoint_index = _nearest_route_index(spawn_position)
+		phone_car.position = spawn_position
+		phone_car.rotation.y = player.rotation.y
+		add_child(phone_car)
+		var phone_appearance = VehicleCustomization.new()
+		var phone_colors := [Color("#ff6b35"), Color("#a8e063"), Color("#bd7cff")]
+		var phone_accents := [Color("#ffd166"), Color("#d9ff70"), Color("#f5a3ff")]
+		var color_index := clampi(player_number - 2, 0, phone_colors.size() - 1)
+		phone_appearance.paint_color = phone_colors[color_index]
+		phone_appearance.accent_color = phone_accents[color_index]
+		phone_appearance.neon_enabled = true
+		phone_appearance.neon_color = phone_appearance.accent_color
+		phone_car.apply_customization(phone_appearance)
+		phone_player_cars[client_id] = phone_car
 	_refresh_split_screen()
+
+func _on_phone_input_received(client_id: String, _player_number: int, states: Dictionary) -> void:
+	if phone_player_cars.has(client_id):
+		var phone_car: Node = phone_player_cars[client_id]
+		if is_instance_valid(phone_car):
+			phone_car.call("set_external_input", states)
 
 func _on_player_camera_requested(player_number: int) -> void:
 	if split_cameras.is_empty():
@@ -595,6 +659,9 @@ func _toggle_phone_controller() -> void:
 		phone_controller.name = "PhoneControllerServer"
 		phone_controller.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(phone_controller)
+		phone_controller.phone_slots_changed.connect(_sync_phone_players)
+		phone_controller.phone_input_received.connect(_on_phone_input_received)
+	phone_controller.call("set_reserved_players", _get_reserved_player_numbers())
 	if bool(phone_controller.get("active")):
 		phone_controller.call("stop_server")
 		phone_controller_button.text = "MANDO MÓVIL"
@@ -604,7 +671,7 @@ func _toggle_phone_controller() -> void:
 		var result: String = phone_controller.call("start_server")
 		if result.begins_with("http://"):
 			phone_controller_button.text = "CERRAR MANDO"
-			phone_controller_label.text = "Conecta el celular al mismo Wi-Fi"
+			phone_controller_label.text = "Conecta hasta tres teléfonos a la misma Wi-Fi; cada uno ocupa una plaza libre"
 			phone_qr_url_label.text = result
 			var qr := QRCode.new(QRCode.ErrorCorrection.MEDIUM)
 			qr.put_byte(result.to_utf8_buffer())
