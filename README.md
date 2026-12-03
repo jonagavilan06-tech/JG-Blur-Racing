@@ -212,3 +212,10 @@ Los ejes de aceleración y dirección se normalizan al rango -1..1 y los valores
 
 ### Distribución de poderes en pista
 Los seis puntos de recogida de poderes ahora alternan entre carriles izquierdo, derecho y central siguiendo la tangente local del circuito. Mantienen la altura prevista sobre la calzada y reutilizan la validación geométrica de las posiciones de pista.
+
+
+## Multijugador: llegada a meta
+- La carrera ya no se pausa automáticamente cuando termina el jugador principal si hay otros jugadores humanos locales o conectados por teléfono.
+- Cada participante humano que completa las vueltas queda bloqueado en meta: deja de recibir aceleración, dirección y acciones de carrera, mientras los demás siguen compitiendo.
+- La pantalla de resultados aparece cuando todos los jugadores humanos terminan o al cumplirse una espera máxima de 45 segundos desde la primera llegada humana. Los rivales IA no bloquean indefinidamente el cierre.
+- Las pruebas automáticas cubren carrera individual, llegada de todos los humanos, espera restante, límite de espera y contadores malformados. La sincronización real con mandos y teléfonos sigue pendiente de pruebas en dispositivos.
