@@ -1066,13 +1066,12 @@ func _process(delta: float) -> void:
 		return
 	speed_label.text = "%03d km/h" % roundi(float(player.get("current_speed")) * 3.6)
 	var racers := get_tree().get_nodes_in_group("race_cars")
-	var player_progress: int = int(player.get("race_laps")) * route.size() + int(player.get("race_waypoint_index"))
+	var player_progress := _get_race_progress_score(player)
 	var place := 1
 	for racer in racers:
 		if racer == player or not is_instance_valid(racer):
 			continue
-		var racer_progress := int(racer.get("race_laps")) * route.size() + int(racer.get("race_waypoint_index"))
-		if racer_progress > player_progress:
+		if _get_race_progress_score(racer) > player_progress:
 			place += 1
 	position_label.text = "VUELTA: %d / %d  |  POSICIÓN: %d / %d" % [mini(int(player.get("race_laps")) + 1, race_lap_target), race_lap_target, place, racers.size()]
 	var power_name := "VACÍO"
@@ -1085,14 +1084,13 @@ func _process(delta: float) -> void:
 	for index in range(mini(split_player_cars.size(), split_hud_labels.size())):
 		var split_car := split_player_cars[index]
 		if is_instance_valid(split_car):
-			var split_progress := int(split_car.get("race_laps")) * route.size() + int(split_car.get("race_waypoint_index"))
+			var split_progress := _get_race_progress_score(split_car)
 			var split_place := 1
 			var all_racers := racers
 			for other_car in all_racers:
 				if other_car == split_car or not is_instance_valid(other_car):
 					continue
-				var other_progress := int(other_car.get("race_laps")) * route.size() + int(other_car.get("race_waypoint_index"))
-				if other_progress > split_progress:
+				if _get_race_progress_score(other_car) > split_progress:
 					split_place += 1
 			var held_power := str(split_car.get("held_powerup")).to_upper()
 			if held_power.is_empty():
@@ -1155,15 +1153,37 @@ func _toggle_camera() -> void:
 		chase_camera.fov = 72.0
 
 
+static func calculate_race_progress_score(laps: int, waypoint_index: int, waypoint_count: int, distance_to_waypoint: float, segment_length: float) -> float:
+	if waypoint_count <= 0 or not is_finite(distance_to_waypoint) or not is_finite(segment_length) or segment_length <= 0.001:
+		return 0.0
+	var safe_laps := maxi(0, laps)
+	var safe_index := clampi(waypoint_index, 0, waypoint_count - 1)
+	var segment_fraction := clampf(distance_to_waypoint / segment_length, 0.0, 1.0)
+	return float(safe_laps * waypoint_count + safe_index) - segment_fraction
+
+func _get_race_progress_score(racer: Node3D) -> float:
+	if route.size() < 2 or not is_instance_valid(racer):
+		return 0.0
+	var waypoint_index := clampi(int(racer.get("race_waypoint_index")), 0, route.size() - 1)
+	var previous_index := (waypoint_index - 1 + route.size()) % route.size()
+	var segment_length := route[previous_index].distance_to(route[waypoint_index])
+	var distance_to_waypoint := racer.global_position.distance_to(route[waypoint_index])
+	return calculate_race_progress_score(
+		int(racer.get("race_laps")),
+		waypoint_index,
+		route.size(),
+		distance_to_waypoint,
+		segment_length
+	)
+
 func _calculate_race_position(target_car: Node3D) -> int:
-	var target_progress := int(target_car.get("race_laps")) * route.size() + int(target_car.get("race_waypoint_index"))
+	var target_progress := _get_race_progress_score(target_car)
 	var place := 1
 	var racers := get_tree().get_nodes_in_group("race_cars")
 	for racer in racers:
 		if racer == target_car or not is_instance_valid(racer):
 			continue
-		var racer_progress := int(racer.get("race_laps")) * route.size() + int(racer.get("race_waypoint_index"))
-		if racer_progress > target_progress:
+		if _get_race_progress_score(racer) > target_progress:
 			place += 1
 	return place
 
