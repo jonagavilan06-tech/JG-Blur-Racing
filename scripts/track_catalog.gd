@@ -5,7 +5,7 @@ class_name TrackCatalog
 const TRACKS := {
 	"coast": {
 		"name": "Costa Azul",
-		"biome": "coast",
+		"biome": "coast", "layout": "coastal",
 		"weather": "clear",
 		"radius_x": 36.0, "radius_z": 48.0, "width": 18.0,
 		"ground": Color("#c7b58a"), "road": Color("#343b43"),
@@ -14,7 +14,7 @@ const TRACKS := {
 	},
 	"forest": {
 		"name": "Bosque Profundo",
-		"biome": "forest",
+		"biome": "forest", "layout": "forest",
 		"weather": "mist",
 		"radius_x": 39.0, "radius_z": 51.0, "width": 18.0,
 		"ground": Color("#244b2b"), "road": Color("#30383a"),
@@ -23,7 +23,7 @@ const TRACKS := {
 	},
 	"metro": {
 		"name": "Distrito Neón",
-		"biome": "city",
+		"biome": "city", "layout": "metro",
 		"weather": "rain",
 		"radius_x": 34.0, "radius_z": 46.0, "width": 19.0,
 		"ground": Color("#343943"), "road": Color("#202a35"),
@@ -32,7 +32,7 @@ const TRACKS := {
 	},
 	"desert": {
 		"name": "Desierto Solar",
-		"biome": "desert",
+		"biome": "desert", "layout": "desert",
 		"weather": "sandstorm",
 		"radius_x": 42.0, "radius_z": 54.0, "width": 18.0,
 		"ground": Color("#c58a45"), "road": Color("#51463a"),
@@ -41,7 +41,7 @@ const TRACKS := {
 	},
 	"alien": {
 		"name": "Planeta Violeta",
-		"biome": "alien",
+		"biome": "alien", "layout": "alien",
 		"weather": "ion_storm",
 		"radius_x": 37.0, "radius_z": 49.0, "width": 18.0,
 		"ground": Color("#43265e"), "road": Color("#292333"),
@@ -50,7 +50,7 @@ const TRACKS := {
 	},
 	"galaxy": {
 		"name": "Órbita Estelar",
-		"biome": "space",
+		"biome": "space", "layout": "orbital",
 		"weather": "low_gravity",
 		"radius_x": 40.0, "radius_z": 52.0, "width": 18.0,
 		"ground": Color("#11172e"), "road": Color("#30364d"),
