@@ -30,6 +30,15 @@ static func sanitize_level(value: Variant) -> int:
 		return 1
 	return clampi(int(value), 1, 1000000)
 
+func _add_experience(amount: int) -> bool:
+	var safe_amount := clampi(amount, 0, 1000000000)
+	experience = mini(experience + safe_amount, 1000000000)
+	var old_level := level
+	while level < 1000000 and experience >= level * XP_PER_LEVEL:
+		experience -= level * XP_PER_LEVEL
+		level += 1
+	return level > old_level
+
 func load_profile() -> void:
 	var config := ConfigFile.new()
 	if config.load(save_path) != OK:
@@ -89,7 +98,7 @@ static func sanitize_unlock_ids(value: Variant) -> Array[String]:
 	return sanitized
 
 func record_race(position: int, total_racers: int, event_id: String) -> Dictionary:
-	var safe_total := maxi(1, total_racers)
+	var safe_total := clampi(total_racers, 1, 64)
 	var safe_position := clampi(position, 1, safe_total)
 	var safe_event_id := sanitize_event_id(event_id)
 	var reward_table := {
@@ -98,9 +107,8 @@ func record_race(position: int, total_racers: int, event_id: String) -> Dictiona
 		3: {"credits": 250, "xp": 80}
 	}
 	var reward: Dictionary = reward_table.get(safe_position, {"credits": 120, "xp": 45})
-	var old_level := level
 	credits = mini(credits + int(reward["credits"]), 1000000000)
-	experience = mini(experience + int(reward["xp"]), 1000000000)
+	var level_up := _add_experience(int(reward["xp"]))
 	races_completed = mini(races_completed + 1, 1000000000)
 	if safe_position == 1:
 		victories = mini(victories + 1, 1000000000)
@@ -111,16 +119,13 @@ func record_race(position: int, total_racers: int, event_id: String) -> Dictiona
 	last_event = safe_event_id
 	if safe_position == 1 and not safe_event_id.is_empty():
 		event_wins[safe_event_id] = mini(int(event_wins.get(safe_event_id, 0)) + 1, 1000000000)
-	while experience >= level * XP_PER_LEVEL:
-		experience -= level * XP_PER_LEVEL
-		level += 1
 	save_profile()
 	return {
 		"position": safe_position,
 		"total": safe_total,
 		"credits": int(reward["credits"]),
 		"xp": int(reward["xp"]),
-		"level_up": level > old_level,
+		"level_up": level_up,
 		"level": level
 	}
 
@@ -150,17 +155,13 @@ func record_event_race(event_id: String, position: int, total_racers: int) -> Di
 	var bonus_credits := int(round(float(event["credits"]) * payout_factor))
 	var bonus_xp := int(round(float(event["xp"]) * payout_factor))
 	credits = mini(credits + bonus_credits, 1000000000)
-	experience = mini(experience + bonus_xp, 1000000000)
-	var old_level := level
-	while experience >= level * XP_PER_LEVEL:
-		experience -= level * XP_PER_LEVEL
-		level += 1
+	var bonus_level_up := _add_experience(bonus_xp)
 	save_profile()
 	result["event_bonus_credits"] = bonus_credits
 	result["event_bonus_xp"] = bonus_xp
 	result["credits"] = int(result["credits"]) + bonus_credits
 	result["xp"] = int(result["xp"]) + bonus_xp
-	result["level_up"] = bool(result["level_up"]) or level > old_level
+	result["level_up"] = bool(result["level_up"]) or bonus_level_up
 	result["level"] = level
 	result["ok"] = true
 	return result
@@ -203,7 +204,7 @@ func get_event_win_count(event_id: String) -> int:
 func get_total_event_wins() -> int:
 	var total := 0
 	for count in event_wins.values():
-		total += maxi(0, int(count))
+		total = mini(total + maxi(0, int(count)), 1000000000)
 	return total
 
 func get_summary() -> String:
