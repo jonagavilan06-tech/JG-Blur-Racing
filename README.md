@@ -128,3 +128,10 @@ The Android TV version remains 3D, with a clean image and rounded vehicle silhou
 - Automated tests cover these career-save and circuit-generation boundaries. Hardware performance and real Wi-Fi behavior still require device testing.
 
 - Saved graphics preferences are normalized on load: 3D scale is restricted to 85–100%, FPS to supported 30/45/60 limits, and MSAA to the available disabled/2x/4x range.
+
+
+## Identificadores y parámetros de conducción
+- Los identificadores de circuitos se normalizan y los desconocidos regresan al circuito Costa Azul sin acceder a claves arbitrarias.
+- El servidor de mandos acepta IDs de cliente limitados a caracteres alfanuméricos, guion y guion bajo, con longitud máxima de 64.
+- Los cálculos de agarre normalizan valores no finitos y limitan los multiplicadores de superficie, vehículo y aceite para evitar parámetros extremos.
+- Las pruebas automatizadas cubren identificadores válidos/inválidos y límites de agarre.
