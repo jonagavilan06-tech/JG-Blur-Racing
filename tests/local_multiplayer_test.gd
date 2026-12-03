@@ -86,7 +86,7 @@ func _test_phone_session_identity() -> void:
 		return
 	if not server._is_new_phone_session({"player": -1}):
 		_fail("A phone with an invalid player slot was not detected as new")
-	if server._is_new_phone_session({"player": 1, "last_seen_ms": 100}):
+	if not server._is_new_phone_session({"player": 1, "last_seen_ms": 100}):
 		_fail("A phone session without its private client key was accepted")
 		return
 	server.free()
@@ -267,9 +267,15 @@ func _test_vehicle_visual_meshes() -> void:
 		car.queue_free()
 		await process_frame
 		return
-	var front_wheel := car.get_node_or_null("Wheel_-1.0_-1.2") as MeshInstance3D
-	var rear_wheel := car.get_node_or_null("Wheel_-1.0_1.2") as MeshInstance3D
-	if front_wheel == null or rear_wheel == null or front_wheel.position.z >= 0.0 or rear_wheel.position.z <= 0.0:
+	var front_wheels := 0
+	var rear_wheels := 0
+	for wheel in car.get_children():
+		if wheel is MeshInstance3D and wheel.name.begins_with("Wheel_"):
+			if wheel.position.z < 0.0:
+				front_wheels += 1
+			elif wheel.position.z > 0.0:
+				rear_wheels += 1
+	if front_wheels != 2 or rear_wheels != 2:
 		_fail("Vehicle class sizing moved front and rear wheels to the wrong ends")
 	car.queue_free()
 	await process_frame
@@ -330,7 +336,7 @@ func _test_android_graphics_defaults() -> void:
 		return
 	if GraphicsSettings.get_default_profile(false, false) != "tv":
 		_fail("Non-touch display fallback should use the TV performance profile")
-	if GraphicsSettings.get_default_render_scale("tv") < 0.82:
+	if GraphicsSettings.get_default_render_scale("tv") < 0.85:
 		_fail("TV graphics default resolution is too low for a clean image")
 	var tv_particles := GraphicsSettings.get_scaled_particle_amount(16, "tv")
 	var ultra_particles := GraphicsSettings.get_scaled_particle_amount(16, "ultra")
