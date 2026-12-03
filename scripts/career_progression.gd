@@ -20,17 +20,27 @@ var event_wins: Dictionary = {}
 func _init() -> void:
 	load_profile()
 
+static func sanitize_counter(value: Variant, fallback: int = 0, maximum: int = 1000000000) -> int:
+	if typeof(value) != TYPE_INT:
+		return fallback
+	return clampi(int(value), 0, maximum)
+
+static func sanitize_level(value: Variant) -> int:
+	if typeof(value) != TYPE_INT:
+		return 1
+	return clampi(int(value), 1, 1000000)
+
 func load_profile() -> void:
 	var config := ConfigFile.new()
 	if config.load(save_path) != OK:
 		return
-	credits = maxi(0, int(config.get_value("career", "credits", 0)))
-	experience = maxi(0, int(config.get_value("career", "experience", 0)))
-	level = maxi(1, int(config.get_value("career", "level", 1)))
+	credits = sanitize_counter(config.get_value("career", "credits", 0))
+	experience = sanitize_counter(config.get_value("career", "experience", 0))
+	level = sanitize_level(config.get_value("career", "level", 1))
 	races_completed = maxi(0, int(config.get_value("career", "races_completed", 0)))
-	victories = maxi(0, int(config.get_value("career", "victories", 0)))
-	podiums = maxi(0, int(config.get_value("career", "podiums", 0)))
-	best_position = maxi(0, int(config.get_value("career", "best_position", 0)))
+	victories = sanitize_counter(config.get_value("career", "victories", 0))
+	podiums = sanitize_counter(config.get_value("career", "podiums", 0))
+	best_position = sanitize_counter(config.get_value("career", "best_position", 0), 0, 1000)
 	last_event = sanitize_event_id(str(config.get_value("career", "last_event", "")))
 	event_wins = sanitize_event_wins(config.get_value("career", "event_wins", {}))
 	unlocked_items = sanitize_unlock_ids(config.get_value("career", "unlocked_items", ["body_street", "body_coupe", "paint_solid", "wheel_basic"]))
@@ -89,13 +99,13 @@ func record_race(position: int, total_racers: int, event_id: String) -> Dictiona
 	}
 	var reward: Dictionary = reward_table.get(safe_position, {"credits": 120, "xp": 45})
 	var old_level := level
-	credits += int(reward["credits"])
-	experience += int(reward["xp"])
-	races_completed += 1
+	credits = mini(credits + int(reward["credits"]), 1000000000)
+	experience = mini(experience + int(reward["xp"]), 1000000000)
+	races_completed = mini(races_completed + 1, 1000000000)
 	if safe_position == 1:
-		victories += 1
+		victories = mini(victories + 1, 1000000000)
 	if safe_position <= 3:
-		podiums += 1
+		podiums = mini(podiums + 1, 1000000000)
 	if best_position == 0 or safe_position < best_position:
 		best_position = safe_position
 	last_event = safe_event_id
@@ -139,8 +149,8 @@ func record_event_race(event_id: String, position: int, total_racers: int) -> Di
 	var payout_factor := 1.0 if safe_position == 1 else (0.7 if safe_position == 2 else (0.5 if safe_position == 3 else 0.25))
 	var bonus_credits := int(round(float(event["credits"]) * payout_factor))
 	var bonus_xp := int(round(float(event["xp"]) * payout_factor))
-	credits += bonus_credits
-	experience += bonus_xp
+	credits = mini(credits + bonus_credits, 1000000000)
+	experience = mini(experience + bonus_xp, 1000000000)
 	var old_level := level
 	while experience >= level * XP_PER_LEVEL:
 		experience -= level * XP_PER_LEVEL
