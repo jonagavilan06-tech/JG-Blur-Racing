@@ -9,9 +9,31 @@ func build(track: Dictionary) -> PackedVector3Array:
 	var radius_x: float = track.get("radius_x", 36.0)
 	var radius_z: float = track.get("radius_z", 48.0)
 	var width: float = track.get("width", 18.0)
+	var layout: String = str(track.get("layout", "coastal"))
 	for i in range(POINT_COUNT):
 		var angle := TAU * float(i) / float(POINT_COUNT)
-		route.append(Vector3(sin(angle) * radius_x, 0.0, cos(angle) * radius_z))
+		var x := sin(angle) * radius_x
+		var z := cos(angle) * radius_z
+		match layout:
+			"coastal":
+				x += sin(angle * 3.0) * radius_x * 0.075
+				z += sin(angle * 2.0) * radius_z * 0.035
+			"forest":
+				x += sin(angle * 4.0) * radius_x * 0.105
+				z += cos(angle * 3.0) * radius_z * 0.065
+			"metro":
+				x = signf(sin(angle)) * pow(absf(sin(angle)), 0.72) * radius_x
+				z = signf(cos(angle)) * pow(absf(cos(angle)), 0.72) * radius_z
+			"desert":
+				x *= 1.0 + 0.12 * cos(angle * 2.0)
+				z *= 1.0 + 0.045 * sin(angle * 3.0)
+			"alien":
+				x *= 0.86 + 0.14 * cos(angle * 3.0)
+				z *= 0.84 + 0.16 * cos(angle * 4.0)
+			"orbital":
+				x += sin(angle * 5.0) * radius_x * 0.045
+				z += cos(angle * 3.0) * radius_z * 0.045
+		route.append(Vector3(x, 0.0, z))
 	_add_box("Ground", Vector3(0, -0.72, 0), Vector3(170, 0.5, 170), track.get("ground", Color.GREEN))
 	for i in range(route.size()):
 		var a := route[i]
@@ -20,7 +42,20 @@ func build(track: Dictionary) -> PackedVector3Array:
 		var midpoint := (a + b) * 0.5
 		var yaw := atan2(-direction.x, -direction.z)
 		var length := a.distance_to(b) + 1.5
-		_add_box("Road_%02d" % i, midpoint + Vector3.UP * -0.32, Vector3(width, 0.18, length), track.get("road", Color.DARK_GRAY), yaw)
+		var weather: String = str(track.get("weather", "clear"))
+		var road_roughness := 0.72
+		var road_metallic := 0.0
+		if weather == "rain":
+			road_roughness = 0.24
+			road_metallic = 0.32
+		elif weather == "sandstorm":
+			road_roughness = 0.88
+		elif weather == "ion_storm":
+			road_roughness = 0.38
+			road_metallic = 0.22
+		_add_box("Road_%02d" % i, midpoint + Vector3.UP * -0.32, Vector3(width, 0.18, length), track.get("road", Color.DARK_GRAY), yaw, road_roughness, road_metallic)
+		if i % 3 == 0:
+			_add_visual_box("LaneMark_%02d" % i, midpoint + Vector3.UP * -0.205, Vector3(0.16, 0.025, length * 0.34), Color("#d7dce2"), yaw)
 		var side := Vector3(-direction.z, 0.0, direction.x)
 		_add_box("BarrierOuter_%02d" % i, midpoint + side * (width * 0.56) + Vector3.UP * 0.15, Vector3(0.65, 1.1, length), track.get("barrier", Color.RED), yaw)
 		_add_box("BarrierInner_%02d" % i, midpoint - side * (width * 0.56) + Vector3.UP * 0.15, Vector3(0.65, 1.1, length), track.get("barrier", Color.RED), yaw)
@@ -68,7 +103,21 @@ func _add_crystal(at: Vector3, height: float) -> void:
 func _add_star_pylon(at: Vector3, height: float) -> void:
 	_add_cylinder(at + Vector3.UP * (height * 0.5), 0.3, height, Color("#5bbcff"))
 
-func _add_box(label: String, at: Vector3, dimensions: Vector3, color: Color, yaw: float = 0.0) -> void:
+func _add_visual_box(label: String, at: Vector3, dimensions: Vector3, color: Color, yaw: float = 0.0) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = label
+	mesh_instance.position = at
+	mesh_instance.rotation.y = yaw
+	var box := BoxMesh.new()
+	box.size = dimensions
+	mesh_instance.mesh = box
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.82
+	mesh_instance.material_override = material
+	add_child(mesh_instance)
+
+func _add_box(label: String, at: Vector3, dimensions: Vector3, color: Color, yaw: float = 0.0, roughness: float = 0.9, metallic: float = 0.0) -> void:
 	var body := StaticBody3D.new()
 	body.name = label
 	body.position = at
@@ -79,7 +128,8 @@ func _add_box(label: String, at: Vector3, dimensions: Vector3, color: Color, yaw
 	mesh.mesh = shape_mesh
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
-	material.roughness = 0.9
+	material.roughness = roughness
+	material.metallic = metallic
 	mesh.material_override = material
 	body.add_child(mesh)
 	var collision := CollisionShape3D.new()
