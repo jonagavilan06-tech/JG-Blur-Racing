@@ -1,0 +1,103 @@
+extends CharacterBody3D
+class_name ArcadeCar
+
+## Lightweight arcade handling baseline. Tune after profiling on real devices.
+const MAX_FORWARD_SPEED := 42.0
+const MAX_REVERSE_SPEED := 12.0
+const ACCELERATION := 24.0
+const BRAKE_FORCE := 38.0
+const DRAG := 8.0
+const STEERING_RATE := 1.85
+const BOOST_MULTIPLIER := 1.45
+const BOOST_DURATION := 1.1
+
+var current_speed := 0.0
+var boost_time := 0.0
+var steering_input := 0.0
+var throttle_input := 0.0
+
+func _ready() -> void:
+	name = "ArcadeCar"
+	_build_placeholder_car()
+	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+	floor_snap_length = 0.4
+
+func _physics_process(delta: float) -> void:
+	if get_tree().paused:
+		return
+	throttle_input = Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
+	steering_input = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
+	if Input.is_action_just_pressed("boost") and boost_time <= 0.0 and current_speed > 5.0:
+		boost_time = BOOST_DURATION
+	if boost_time > 0.0:
+		boost_time = maxf(0.0, boost_time - delta)
+
+	var speed_limit := MAX_FORWARD_SPEED
+	if boost_time > 0.0:
+		speed_limit *= BOOST_MULTIPLIER
+	if throttle_input > 0.0:
+		current_speed = move_toward(current_speed, speed_limit, ACCELERATION * delta)
+	elif throttle_input < 0.0:
+		if current_speed > 1.0:
+			current_speed = move_toward(current_speed, 0.0, BRAKE_FORCE * delta)
+		else:
+			current_speed = move_toward(current_speed, -MAX_REVERSE_SPEED, ACCELERATION * 0.55 * delta)
+	else:
+		current_speed = move_toward(current_speed, 0.0, DRAG * delta)
+
+	var steering_factor := clampf(absf(current_speed) / 10.0, 0.0, 1.0)
+	rotate_y(-steering_input * STEERING_RATE * steering_factor * delta)
+	var forward := -global_transform.basis.z
+	velocity.x = forward.x * current_speed
+	velocity.z = forward.z * current_speed
+	velocity.y -= 22.0 * delta
+	move_and_slide()
+	if is_on_floor():
+		velocity.y = -0.5
+
+func _build_placeholder_car() -> void:
+	var chassis := MeshInstance3D.new()
+	chassis.name = "OriginalPlaceholderBody"
+	var body_mesh := BoxMesh.new()
+	body_mesh.size = Vector3(1.9, 0.65, 3.8)
+	chassis.mesh = body_mesh
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.04, 0.48, 0.88)
+	paint.metallic = 0.45
+	paint.roughness = 0.32
+	chassis.material_override = paint
+	chassis.position.y = 0.45
+	add_child(chassis)
+
+	var cabin := MeshInstance3D.new()
+	var cabin_mesh := BoxMesh.new()
+	cabin_mesh.size = Vector3(1.45, 0.55, 1.65)
+	cabin.mesh = cabin_mesh
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.035, 0.12, 0.17)
+	glass.metallic = 0.2
+	cabin.material_override = glass
+	cabin.position = Vector3(0, 1.0, -0.15)
+	add_child(cabin)
+
+	for x in [-1.0, 1.0]:
+		for z in [-1.2, 1.2]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.43
+			wheel_mesh.bottom_radius = 0.43
+			wheel_mesh.height = 0.28
+			wheel.mesh = wheel_mesh
+			wheel.rotation_degrees.z = 90
+			wheel.position = Vector3(x, 0.25, z)
+			var rubber := StandardMaterial3D.new()
+			rubber.albedo_color = Color(0.025, 0.025, 0.03)
+			wheel.material_override = rubber
+			add_child(wheel)
+
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.9, 1.1, 3.8)
+	collision.shape = shape
+	collision.position.y = 0.5
+	add_child(collision)
