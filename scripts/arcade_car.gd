@@ -54,6 +54,7 @@ var drift_intensity := 0.0
 var collision_recovery_time := 0.0
 var race_waypoint_index := 1
 var race_laps := 0
+var race_finish_locked := false
 var held_powerup := ""
 var shield_time := 0.0
 var slow_time := 0.0
@@ -81,7 +82,10 @@ func _physics_process(delta: float) -> void:
 	if get_tree().paused:
 		return
 
-	if ai_controlled:
+	if race_finish_locked:
+		throttle_input = 0.0
+		steering_input = 0.0
+	elif ai_controlled:
 		_update_ai_inputs()
 		_update_ai_powerup_usage(delta)
 	else:
@@ -98,10 +102,10 @@ func _physics_process(delta: float) -> void:
 		current_speed = 0.0
 	if not is_finite(velocity.x) or not is_finite(velocity.y) or not is_finite(velocity.z):
 		velocity = Vector3.ZERO
-	if not ai_controlled:
+	if not ai_controlled and not race_finish_locked:
 		_update_player_race_progress()
 
-	if not ai_controlled and emp_time <= 0.0 and _player_action_just_pressed("boost") and boost_time <= 0.0 and current_speed > 5.0:
+	if not race_finish_locked and not ai_controlled and emp_time <= 0.0 and _player_action_just_pressed("boost") and boost_time <= 0.0 and current_speed > 5.0:
 		boost_time = BOOST_DURATION
 	if boost_time > 0.0:
 		boost_time = maxf(0.0, boost_time - delta)
@@ -119,11 +123,11 @@ func _physics_process(delta: float) -> void:
 		oil_grip_multiplier = 1.0
 	if active_power_time > 0.0:
 		active_power_time = maxf(0.0, active_power_time - delta)
-	if not ai_controlled and _player_action_just_pressed("use_powerup"):
+	if not race_finish_locked and not ai_controlled and _player_action_just_pressed("use_powerup"):
 		activate_powerup()
-	if (local_player_controlled or external_input_enabled) and _player_action_just_pressed("change_camera"):
+	if not race_finish_locked and (local_player_controlled or external_input_enabled) and _player_action_just_pressed("change_camera"):
 		camera_change_requested.emit(local_player_number)
-	if (local_player_controlled or external_input_enabled) and _player_action_just_pressed("pause_game"):
+	if not race_finish_locked and (local_player_controlled or external_input_enabled) and _player_action_just_pressed("pause_game"):
 		pause_requested.emit(local_player_number)
 
 	var speed_limit := ai_cruise_speed if ai_controlled else max_forward_speed
