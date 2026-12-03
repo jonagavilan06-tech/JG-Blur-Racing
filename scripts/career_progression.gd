@@ -31,21 +31,19 @@ func load_profile() -> void:
 	victories = maxi(0, int(config.get_value("career", "victories", 0)))
 	podiums = maxi(0, int(config.get_value("career", "podiums", 0)))
 	best_position = maxi(0, int(config.get_value("career", "best_position", 0)))
-	last_event = str(config.get_value("career", "last_event", ""))
+	last_event = sanitize_event_id(str(config.get_value("career", "last_event", "")))
 	event_wins = sanitize_event_wins(config.get_value("career", "event_wins", {}))
-	var saved_unlocks: Array = config.get_value("career", "unlocked_items", ["body_street", "body_coupe", "paint_solid", "wheel_basic"])
-	unlocked_items.clear()
-	for item_id in saved_unlocks:
-		if not unlocked_items.has(str(item_id)):
-			unlocked_items.append(str(item_id))
+	unlocked_items = sanitize_unlock_ids(config.get_value("career", "unlocked_items", ["body_street", "body_coupe", "paint_solid", "wheel_basic"]))
 
 func sanitize_event_wins(value: Variant) -> Dictionary:
 	var sanitized: Dictionary = {}
 	if typeof(value) != TYPE_DICTIONARY:
 		return sanitized
 	for event_id in value.keys():
-		var key := str(event_id).strip_edges()
-		if key.is_empty() or key.length() > 64 or typeof(event_id) != TYPE_STRING:
+		if typeof(event_id) != TYPE_STRING:
+			continue
+		var key := sanitize_event_id(str(event_id))
+		if key.is_empty():
 			continue
 		if typeof(value[event_id]) != TYPE_INT:
 			continue
@@ -64,6 +62,21 @@ static func sanitize_event_id(value: String) -> String:
 		if not valid:
 			return ""
 	return safe_id
+
+static func sanitize_unlock_ids(value: Variant) -> Array[String]:
+	var sanitized: Array[String] = ["body_street", "body_coupe", "paint_solid", "wheel_basic"]
+	if typeof(value) != TYPE_ARRAY:
+		return sanitized
+	for raw_id in value:
+		if typeof(raw_id) != TYPE_STRING:
+			continue
+		var item_id := sanitize_event_id(str(raw_id))
+		if item_id.is_empty() or sanitized.has(item_id):
+			continue
+		if sanitized.size() >= 128:
+			break
+		sanitized.append(item_id)
+	return sanitized
 
 func record_race(position: int, total_racers: int, event_id: String) -> Dictionary:
 	var safe_total := maxi(1, total_racers)
@@ -146,7 +159,8 @@ func has_item(item_id: String) -> bool:
 	return unlocked_items.has(item_id)
 
 func purchase_item(item_id: String, price: int, required_level: int = 1) -> Dictionary:
-	if item_id.strip_edges().is_empty() or price < 0 or required_level < 1:
+	item_id = sanitize_event_id(item_id)
+	if item_id.is_empty() or price < 0 or required_level < 1:
 		return {"ok": false, "reason": "invalid"}
 	if has_item(item_id):
 		return {"ok": false, "reason": "owned"}
@@ -160,7 +174,8 @@ func purchase_item(item_id: String, price: int, required_level: int = 1) -> Dict
 	return {"ok": true, "item_id": item_id, "remaining_credits": credits}
 
 func grant_item(item_id: String) -> void:
-	if item_id.strip_edges().is_empty() or has_item(item_id):
+	item_id = sanitize_event_id(item_id)
+	if item_id.is_empty() or has_item(item_id) or unlocked_items.size() >= 128:
 		return
 	unlocked_items.append(item_id)
 	save_profile()
@@ -172,7 +187,8 @@ func get_unlocked_items() -> PackedStringArray:
 	return result
 
 func get_event_win_count(event_id: String) -> int:
-	return maxi(0, int(event_wins.get(event_id, 0)))
+	var safe_event_id := sanitize_event_id(event_id)
+	return maxi(0, int(event_wins.get(safe_event_id, 0)))
 
 func get_total_event_wins() -> int:
 	var total := 0
