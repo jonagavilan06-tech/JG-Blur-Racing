@@ -206,3 +206,6 @@ El servidor Wi-Fi comprueba el esquema completo de cada paquete antes de procesa
 
 ### Seguridad de geometría de pista
 La colocación lateral de obstáculos valida los tres puntos de ruta usados para calcular la tangente. Coordenadas no finitas producen una posición segura de reserva, y los desplazamientos laterales permanecen limitados para evitar propagar valores inválidos al escenario.
+
+### Conducción y física defensiva
+Los ejes de aceleración y dirección se normalizan al rango -1..1 y los valores no finitos se convierten en entrada neutral antes de la simulación. Los cálculos de derrape y velocidad de curva de la IA también validan sus parámetros y usan valores de respaldo seguros ante datos inválidos.
