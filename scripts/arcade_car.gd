@@ -2,12 +2,12 @@ extends CharacterBody3D
 class_name ArcadeCar
 
 ## Lightweight arcade handling baseline. Tune after profiling on real devices.
-const MAX_FORWARD_SPEED := 42.0
-const MAX_REVERSE_SPEED := 12.0
-const ACCELERATION := 24.0
-const BRAKE_FORCE := 38.0
-const DRAG := 8.0
-const STEERING_RATE := 1.85
+const MAX_FORWARD_SPEED := 77.78
+const MAX_REVERSE_SPEED := 16.0
+const ACCELERATION := 45.0
+const BRAKE_FORCE := 60.0
+const DRAG := 1.5
+const STEERING_RATE := 1.5708
 const BOOST_MULTIPLIER := 1.45
 const BOOST_DURATION := 1.1
 const POWERUP_DURATION := 3.0
@@ -68,6 +68,7 @@ var powerup_label: Label
 var boost_particles: CPUParticles3D
 var drift_particles: CPUParticles3D
 var rear_light_material: StandardMaterial3D
+var headlight_lights: Array[SpotLight3D] = []
 
 func _ready() -> void:
 	name = "ArcadeCar"
@@ -114,6 +115,7 @@ func _physics_process(delta: float) -> void:
 		boost_particles.emitting = boost_time > 0.0
 	if is_instance_valid(rear_light_material):
 		rear_light_material.emission_energy_multiplier = calculate_brake_light_energy(throttle_input)
+	_update_headlight_intensity()
 	shield_time = maxf(0.0, shield_time - delta)
 	emp_time = maxf(0.0, emp_time - delta)
 	slow_time = maxf(0.0, slow_time - delta)
@@ -158,10 +160,10 @@ func _physics_process(delta: float) -> void:
 	var forward := -global_transform.basis.z
 	var right := global_transform.basis.x
 	var lateral_velocity := right * velocity.dot(right)
-	var drift_push := right * steering_input * drift_intensity * minf(absf(current_speed), 32.0) * 0.22 * delta
+	var drift_push := right * steering_input * drift_intensity * minf(absf(current_speed), 32.0) * 0.30 * delta
 	lateral_velocity += drift_push
 	var traction := base_grip * lerpf(1.0, 0.48, drift_intensity)
-	lateral_velocity = lateral_velocity.move_toward(Vector3.ZERO, 5.5 * traction * delta)
+	lateral_velocity = lateral_velocity.move_toward(Vector3.ZERO, 4.2 * traction * delta)
 	velocity.x = forward.x * current_speed + lateral_velocity.x
 	velocity.z = forward.z * current_speed + lateral_velocity.z
 	velocity.y -= 22.0 * sanitize_weather_gravity_multiplier(weather_gravity_multiplier) * delta
@@ -695,6 +697,19 @@ func _build_placeholder_car() -> void:
 	for side in [-1.0, 1.0]:
 		_add_light_strip(chassis, "Headlight", Vector3(side * 0.58, 0.08, -1.92), Vector3(0.42, 0.12, 0.04), headlight_material)
 		_add_light_strip(chassis, "Taillight", Vector3(side * 0.58, 0.08, 1.92), Vector3(0.42, 0.12, 0.04), rear_light_material)
+		# Focos reales para iluminar la carretera; solo el coche del jugador los usa.
+		if not ai_controlled:
+			var beam := SpotLight3D.new()
+			beam.name = "HeadlightBeam"
+			beam.position = Vector3(side * 0.55, 0.58, -1.88)
+			beam.rotation_degrees = Vector3(-3.0, 0.0, 0.0)
+			beam.light_color = Color("#dceeff")
+			beam.light_energy = 3.2
+			beam.spot_range = 42.0
+			beam.spot_angle = 34.0
+			beam.shadow_enabled = false
+			add_child(beam)
+			headlight_lights.append(beam)
 	for side in [-1.0, 1.0]:
 		var stripe := MeshInstance3D.new()
 		stripe.name = "VinylStripeLeft" if side < 0.0 else "VinylStripeRight"
@@ -986,6 +1001,15 @@ func _build_drift_effect() -> void:
 	var graphics_manager := get_tree().get_first_node_in_group("graphics_settings")
 	if is_instance_valid(graphics_manager) and graphics_manager.has_method("register_weather_particles"):
 		graphics_manager.register_weather_particles(drift_particles)
+
+func _update_headlight_intensity() -> void:
+	if headlight_lights.is_empty():
+		return
+	var speed_ratio := clampf(absf(current_speed) / maxf(max_forward_speed, 1.0), 0.0, 1.0)
+	var energy := 4.0 * (0.8 + speed_ratio * 0.5)
+	for lamp in headlight_lights:
+		if is_instance_valid(lamp):
+			lamp.light_energy = energy
 
 func _make_emissive_material(color: Color, energy: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
