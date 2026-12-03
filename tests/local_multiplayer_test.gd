@@ -369,6 +369,16 @@ func _test_track_hazard_effects() -> void:
 		car.free()
 		return
 	car.shield_time = 0.0
+	car.apply_slow(2.0, 0.5)
+	car.oil_grip_time = 2.0
+	car.oil_grip_multiplier = 0.4
+	car.emp_time = 1.0
+	car.activate_shield(2.5)
+	if car.shield_time <= 0.0 or car.slow_time != 0.0 or car.oil_grip_time != 0.0 or car.emp_time != 0.0 or not is_equal_approx(car.slow_multiplier, 1.0) or not is_equal_approx(car.oil_grip_multiplier, 1.0):
+		_fail("Shield activation did not cleanse existing speed, oil and EMP debuffs")
+		car.free()
+		return
+	car.shield_time = 0.0
 	car.emp_time = 1.0
 	if car.grant_track_boost(float(boost["boost_seconds"])) or car.boost_time > 0.0:
 		_fail("EMP did not block a track boost strip")
@@ -498,6 +508,11 @@ func _test_drift_and_collision_physics() -> void:
 	var hard_bounce := ArcadeCar.calculate_collision_bounce(-35.0, 1.0)
 	if no_bounce != 0.0 or hard_bounce <= 0.0 or hard_bounce > 7.5:
 		_fail("Collision rebound impulse is missing or exceeds its safety cap")
+		return
+	var no_collision_retention := ArcadeCar.calculate_collision_tangent_retention(0.0)
+	var hard_collision_retention := ArcadeCar.calculate_collision_tangent_retention(1.0)
+	if not is_equal_approx(no_collision_retention, 1.0) or hard_collision_retention >= no_collision_retention or hard_collision_retention < 0.35:
+		_fail("Collision response did not damp lateral movement within its safe range")
 		return
 
 func _test_race_time_formatting() -> void:
