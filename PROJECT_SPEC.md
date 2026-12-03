@@ -71,3 +71,7 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 - The game encodes its current local HTTP session URL into a QR image in-process using the MIT-licensed Kenyoni QR Code GDScript encoder under `addons/kenyoni/qr_code/`.
 - The QR is generated offline and changes with the current local IP/session token; no external image/QR API is called.
 - The phone and TV must still be on the same local Wi-Fi network. Runtime scanning, Android network permission/export settings, and real-device input remain unverified.
+
+
+## Detección de mandos y asignación inicial
+El juego detecta mandos físicos Bluetooth/USB conectados y muestra hasta cuatro dispositivos en ranuras J1–J4, usando los identificadores que expone Godot. Los dispositivos adicionales se indican como no asignados. Esta capa es preparación para multijugador local: todavía no implementa vehículos independientes, pantalla dividida ni asignación de acciones por jugador, y requiere pruebas con mandos reales.
