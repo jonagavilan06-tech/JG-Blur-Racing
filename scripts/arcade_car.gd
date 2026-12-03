@@ -633,6 +633,14 @@ func apply_customization(config) -> void:
 		paint.metallic = config.paint_metallic
 		paint.roughness = config.paint_roughness
 		chassis.material_override = paint
+	for panel_name in ["RoofPanel", "HoodPanel", "RearDeckPanel"]:
+		var paint_panel := get_node_or_null(panel_name) as MeshInstance3D
+		if paint_panel and paint_panel.material_override is StandardMaterial3D:
+			var panel_paint := (paint_panel.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+			panel_paint.albedo_color = config.paint_color
+			panel_paint.metallic = config.paint_metallic
+			panel_paint.roughness = config.paint_roughness
+			paint_panel.material_override = panel_paint
 	var spoiler := get_node_or_null("BodyKit/Spoiler") as Node3D
 	var front_bumper := get_node_or_null("BodyKit/FrontBumper") as Node3D
 	var rear_bumper := get_node_or_null("BodyKit/RearBumper") as Node3D
