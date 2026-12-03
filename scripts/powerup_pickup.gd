@@ -20,7 +20,7 @@ const POWER_COLORS := {
 const POWER_MARKS := {
 	"pulse": "P",
 	"shield": "S",
-	"surge": "⚡",
+	"surge": "T",
 	"emp": "EMP"
 }
 const POWER_NAMES := {
