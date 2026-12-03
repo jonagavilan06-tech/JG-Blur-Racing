@@ -29,6 +29,7 @@ func _run_all_tests() -> void:
 	_test_vehicle_performance_profiles()
 	await _test_vehicle_visual_meshes()
 	_test_track_catalog()
+	_test_track_hazard_effects()
 	_test_mobile_touch_controls()
 	_test_android_graphics_defaults()
 	_test_virtual_car_input()
@@ -345,6 +346,37 @@ func _test_track_catalog() -> void:
 		return
 	if float(boost_effect.get("boost_seconds", 0.0)) <= 0.0:
 		_fail("Boost strip does not provide a temporary boost")
+
+func _test_track_hazard_effects() -> void:
+	var oil := TrackHazard.get_effect_profile("oil")
+	var boost := TrackHazard.get_effect_profile("boost")
+	if float(oil.get("grip_multiplier", 1.0)) >= 1.0 or float(oil.get("multiplier", 1.0)) >= 1.0:
+		_fail("Oil hazard must reduce both traction and speed")
+		return
+	var car := ArcadeCar.new()
+	car.surface_grip = 1.0
+	car.vehicle_grip = 1.0
+	car.apply_oil_effect(float(oil["duration"]), float(oil["multiplier"]), float(oil["grip_multiplier"]))
+	if car.oil_grip_time <= 0.0 or ArcadeCar.calculate_effective_grip(1.0, 1.0, car.oil_grip_multiplier) >= 1.0:
+		_fail("Oil patch did not apply a temporary traction penalty")
+		car.free()
+		return
+	car.shield_time = 2.0
+	car.apply_oil_effect(2.0, 0.5, 0.4)
+	if not is_equal_approx(car.oil_grip_multiplier, float(oil["grip_multiplier"])):
+		_fail("Shield did not protect the racer from oil traction effects")
+		car.free()
+		return
+	car.shield_time = 0.0
+	car.emp_time = 1.0
+	if car.grant_track_boost(float(boost["boost_seconds"])) or car.boost_time > 0.0:
+		_fail("EMP did not block a track boost strip")
+		car.free()
+		return
+	car.emp_time = 0.0
+	if not car.grant_track_boost(float(boost["boost_seconds"])) or car.boost_time <= 0.0:
+		_fail("Boost strip failed to grant its temporary speed boost")
+	car.free()
 
 func _test_mobile_touch_controls() -> void:
 	var controls := TouchControls.new()
