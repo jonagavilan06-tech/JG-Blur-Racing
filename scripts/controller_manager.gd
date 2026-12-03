@@ -30,8 +30,9 @@ func refresh_devices() -> void:
 			"device_id": device_id,
 			"device_name": Input.get_joy_name(device_id)
 		})
-	slots = next_slots
-	assignments_changed.emit(slots)
+	if next_slots != slots:
+		slots = next_slots
+		assignments_changed.emit(slots)
 
 func get_status_text() -> String:
 	if slots.is_empty():
