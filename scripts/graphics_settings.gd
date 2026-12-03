@@ -3,7 +3,7 @@ extends CanvasLayer
 
 const SAVE_PATH := "user://jg_blur_graphics.cfg"
 const PRESETS := {
-	"tv": {"name": "TV - RENDIMIENTO", "scale": 0.82, "fps": 30, "shadows": false, "msaa": Viewport.MSAA_DISABLED},
+	"tv": {"name": "TV - RENDIMIENTO", "scale": 0.85, "fps": 30, "shadows": false, "msaa": Viewport.MSAA_DISABLED},
 	"balanced": {"name": "EQUILIBRADO", "scale": 0.82, "fps": 60, "shadows": false, "msaa": Viewport.MSAA_DISABLED},
 	"realistic": {"name": "REALISTA", "scale": 1.0, "fps": 60, "shadows": true, "msaa": Viewport.MSAA_2X},
 	"ultra": {"name": "ULTRA - ANDROID POTENTE", "scale": 1.0, "fps": 60, "shadows": true, "msaa": Viewport.MSAA_4X}
@@ -35,7 +35,7 @@ func _ready() -> void:
 	if not PRESETS.has(selected_preset):
 		selected_preset = "tv"
 	var profile: Dictionary = PRESETS[selected_preset]
-	render_scale = clampf(float(config.get_value("graphics", "scale", profile["scale"])), 0.80, 1.0)
+	render_scale = clampf(float(config.get_value("graphics", "scale", profile["scale"])), 0.85, 1.0)
 	fps_limit = int(config.get_value("graphics", "fps", profile["fps"]))
 	shadows_enabled = bool(config.get_value("graphics", "shadows", profile["shadows"]))
 	msaa_level = int(config.get_value("graphics", "msaa", profile["msaa"]))
@@ -116,7 +116,7 @@ func _build_panel() -> void:
 	scale_label.custom_minimum_size.x = 145
 	scale_row.add_child(scale_label)
 	scale_slider = HSlider.new()
-	scale_slider.min_value = 80
+	scale_slider.min_value = 85
 	scale_slider.max_value = 100
 	scale_slider.step = 5
 	scale_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -209,7 +209,7 @@ func _apply_settings() -> void:
 	Engine.max_fps = fps_limit
 	var viewport := get_viewport()
 	if viewport:
-		viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+		viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 		viewport.scaling_3d_scale = render_scale
 		viewport.msaa_3d = msaa_level
 	if is_instance_valid(key_light):
