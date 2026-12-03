@@ -109,8 +109,13 @@ func build(track: Dictionary) -> PackedVector3Array:
 			road_roughness = 0.38
 			road_metallic = 0.22
 		_add_box("Road_%02d" % i, midpoint + Vector3.UP * -0.32, Vector3(width, 0.18, length), road_color, yaw, road_roughness, road_metallic)
+		# Continuous-looking edge guides make the racing surface easier to read.
+		var edge_color := Color("#f4f2e8") if i % 2 == 0 else Color("#e44a43")
+		var edge_offset := width * 0.47
+		_add_visual_box("RoadEdgeLeft_%02d" % i, midpoint + side * edge_offset + Vector3.UP * -0.205, Vector3(0.22, 0.028, length * 0.92), edge_color, yaw)
+		_add_visual_box("RoadEdgeRight_%02d" % i, midpoint - side * edge_offset + Vector3.UP * -0.205, Vector3(0.22, 0.028, length * 0.92), edge_color, yaw)
 		if i % 3 == 0:
-			_add_visual_box("LaneMark_%02d" % i, midpoint + Vector3.UP * -0.205, Vector3(0.16, 0.025, length * 0.34), Color("#d7dce2"), yaw)
+			_add_visual_box("LaneMark_%02d" % i, midpoint + Vector3.UP * -0.202, Vector3(0.16, 0.025, length * 0.34), Color("#e9edf2"), yaw)
 		var side := Vector3(-direction.z, 0.0, direction.x)
 		_add_barrier("BarrierOuter_%02d" % i, midpoint + side * (width * 0.56) + Vector3.UP * 0.15, length, safe_track["barrier"], yaw)
 		_add_barrier("BarrierInner_%02d" % i, midpoint - side * (width * 0.56) + Vector3.UP * 0.15, length, safe_track["barrier"], yaw)
