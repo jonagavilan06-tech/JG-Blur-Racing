@@ -13,15 +13,15 @@ El proyecto incluye el preset **Android - APK universal** en `export_presets.cfg
 - Permisos de red `INTERNET`, `ACCESS_NETWORK_STATE` y `ACCESS_WIFI_STATE` para el servidor local del mando móvil y la detección de conectividad.
 - Vibración habilitada para futuras respuestas hápticas compatibles.
 
-El preset no contiene claves privadas, contraseñas ni rutas locales de exportación.
+El preset no contiene claves privadas, contraseñas ni rutas locales de exportación. La automatización de GitHub Actions instala OpenJDK 17, Android SDK y las plantillas exactas de Godot 4.4.1 para producir una APK de depuración.
 
 ## Requisitos para generar el APK
 
 1. Abrir el proyecto con Godot 4.4.1 (o la versión exacta de validación del proyecto).
 2. Instalar las plantillas de exportación Android correspondientes a esa misma versión.
 3. Configurar OpenJDK 17 y Android SDK desde Editor > Editor Settings > Android.
-4. Abrir Proyecto > Exportar, seleccionar **Android - APK universal** y exportar como APK de depuración para las primeras pruebas.
-5. Instalar primero en un teléfono Android y después en el Android TV; comprobar controles, resolución, red local y rendimiento.
+4. En GitHub, abrir Actions y entrar en la ejecución más reciente de **Android game project validation and APK**. Si todos los pasos terminan correctamente, descargar el artefacto **JG-Blur-Racing-Android-debug**; dentro estará `JG-Blur-Racing-debug.apk`.
+5. Instalar esa APK de depuración en un teléfono Android para las primeras pruebas. La compilación automática no instala ni prueba el juego en el dispositivo.
 6. En teléfonos, comprobar que los controles táctiles se adapten a la orientación y al tamaño de pantalla; el juego se configura en horizontal.
 
 La documentación de Godot 4.4 especifica OpenJDK 17, Android SDK y plantillas de exportación coincidentes. El preset por sí solo no instala esos componentes ni demuestra que el APK se haya generado.
@@ -32,7 +32,7 @@ La documentación de Godot 4.4 especifica OpenJDK 17, Android SDK y plantillas d
 - Android 7.0 (API 24) cumple el mínimo de sistema operativo de Godot 4.4 Compatibility. Sin embargo, el televisor informado usa una GPU Mali-450 y OpenGL ES 2.0; Godot 4 Compatibility necesita OpenGL ES 3.0. Por ello, el sistema operativo del TV no es el único obstáculo: el soporte gráfico actual hace probable que esta versión no pueda ejecutarse en ese televisor sin cambiar de motor/renderizador o probar una ruta compatible distinta.
 - El modo de renderizado sigue siendo GL Compatibility. No garantiza soporte para todas las GPU antiguas.
 - La conexión de teléfonos usa la red Wi-Fi local; el televisor y los teléfonos deben estar en la misma red. No requiere un servidor externo.
-- La exportación todavía debe ejecutarse con las plantillas y SDK instalados. No se afirma que exista un APK hasta que una compilación de exportación lo produzca y se compruebe su artefacto.
+- GitHub Actions ahora ejecuta la exportación real después de las pruebas automatizadas y publica la APK como artefacto descargable durante 14 días. Solo se considera generada cuando el paso **Export debug APK for Android phones** termina correctamente y el artefacto aparece en esa ejecución.
 
 ## Referencias
 
