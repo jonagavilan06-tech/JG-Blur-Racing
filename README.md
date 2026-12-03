@@ -170,3 +170,11 @@ The Android TV version remains 3D, with a clean image and rounded vehicle silhou
 - Cuando una sesión de teléfono supera el tiempo límite, el servidor envía un estado neutral al coche antes de liberar su plaza.
 - Al cerrar el servidor también se liberan acelerador, freno, dirección, boost, poder, pausa y cambio de cámara para todos los teléfonos conectados.
 - La prueba automatizada comprueba que el estado neutral incluya todas las acciones de control y que ninguna quede pulsada.
+
+
+## Recent multiplayer, track and mobile UI safeguards
+- When a physical controller reserves a slot previously used by a phone, the phone server now sends neutral input for the old slot before moving that phone or removing its session. This prevents the previous vehicle from keeping throttle, steering, boost or another control pressed after reassignment.
+- Physical gamepad hotplug reconciliation now normalizes connected device IDs, rejects malformed values and removes duplicate IDs before preserving or assigning player slots.
+- Procedural track construction now validates biome identifiers and visual color values before using them to create road, ground, barriers and landmarks. Invalid metadata falls back to safe coast visuals instead of reaching typed rendering properties.
+- The garage panel now uses proportional screen anchors and a flexible scroll area instead of a fixed 490-pixel width. This is intended to avoid clipping on narrow Android phones while retaining a large TV layout.
+- Automated logic tests cover phone-input release during slot reassignment, duplicate gamepad identifiers, malformed track visuals and the garage's responsive layout. These are headless code checks; real controller reconnection, phone screen behavior and TV layout still need physical-device testing.
