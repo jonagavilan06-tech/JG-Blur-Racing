@@ -96,3 +96,5 @@ The Android-only export preset is checked automatically by `tests/android_export
 - Phone touch controls now scale to the available screen size and include steering, throttle, brake, boost, power-up, camera and pause buttons. The layout rebuilds when the display size or orientation changes.
 - The graphics settings panel adapts to smaller Android screens, and its high-end preset is labeled for powerful Android devices.
 - The Android preset uses landscape orientation, ARMv7/ARM64, minimum API 23 and target API 35. The actual APK still requires Godot export templates, a configured Android SDK/JDK and a successful export build.
+
+- The game now chooses a default graphics profile by device type: Android phones with touchscreens start at EQUILIBRADO, while Android TV/non-touch displays start at TV - RENDIMIENTO. The player can still change the profile manually; this is a default policy, not an automatic FPS benchmark.
