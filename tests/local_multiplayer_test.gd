@@ -32,9 +32,11 @@ func _run_all_tests() -> void:
 	_test_phone_input_type_validation()
 	_test_phone_payload_schema_validation()
 	_test_career_save_data_validation()
+	_test_career_event_win_limits()
 	_test_controller_slot_stability()
 	_test_controller_identifier_validation()
 	_test_vehicle_customization_sanitization()
+	_test_hazard_retrigger_limits()
 	_test_career_counter_sanitization()
 	_test_game_configuration_sanitization()
 	_test_garage_saved_index_validation()
@@ -699,6 +701,16 @@ func _test_track_catalog() -> void:
 	if float(boost_effect.get("boost_seconds", 0.0)) <= 0.0:
 		_fail("Boost strip does not provide a temporary boost")
 
+func _test_hazard_retrigger_limits() -> void:
+	if not TrackHazard.is_retrigger_blocked(1000, 2000, 2600):
+		_fail("Hazard re-entry cooldown did not block an early retrigger")
+		return
+	if TrackHazard.is_retrigger_blocked(1000, 3600, 2600) or TrackHazard.is_retrigger_blocked(-1, 1500) or TrackHazard.is_retrigger_blocked(2000, 1500):
+		_fail("Hazard re-entry cooldown did not handle expiry or invalid timestamps safely")
+		return
+	if TrackHazard.is_retrigger_blocked("1000", 1500):
+		_fail("Hazard cooldown accepted a malformed saved timestamp")
+
 func _test_track_hazard_effects() -> void:
 	var oil := TrackHazard.get_effect_profile("oil")
 	var boost := TrackHazard.get_effect_profile("boost")
@@ -1274,6 +1286,31 @@ func _test_controller_identifier_validation() -> void:
 		_fail("Controller reconciliation did not discard malformed saved slot assignments")
 
 func _test_vehicle_customization_sanitization() -> void:
+	var config := VehicleCustomization.new()
+	config.paint_color = Color(INF, -4.0, 2.0, NAN)
+	config.wheel_color = Color(-2.0, 0.5, 4.0, 1.5)
+	config.accent_color = Color(2.0, -1.0, 0.4, 1.0)
+	config.neon_color = Color(NAN, 0.0, 0.0, 1.0)
+	config.vinyl_color = Color(0.1, 0.2, 0.3, INF)
+	config.paint_metallic = INF
+	config.ride_height = -5.0
+	config.wheel_scale = 8.0
+	config.vehicle_class = 99
+	config.window_tint = -5
+	config.sanitize()
+	if config.paint_color != Color(0.04, 0.48, 0.88) or config.neon_color != Color("#20d8ff"):
+		_fail("Non-finite customization colors did not use safe defaults")
+		return
+	if config.wheel_color != Color(0.0, 0.5, 1.0, 1.0) or config.accent_color != Color(1.0, 0.0, 0.4, 1.0):
+		_fail("Customization color channels were not clamped to valid ranges")
+		return
+	if not is_equal_approx(config.paint_metallic, 0.45) or not is_equal_approx(config.ride_height, -0.1) or not is_equal_approx(config.wheel_scale, 1.2):
+		_fail("Customization numeric settings were not safely bounded")
+		return
+	if config.vehicle_class != 9 or config.window_tint != 0:
+		_fail("Customization style indices were not clamped")
+		return
+
 	var customization := VehicleCustomization.new()
 	customization.paint_metallic = INF
 	customization.paint_roughness = -5.0
@@ -1294,6 +1331,19 @@ func _test_vehicle_customization_sanitization() -> void:
 		return
 	if VehicleCustomization.sanitize_style_index("invalid", 3, 1) != 1:
 		_fail("Invalid vehicle style type did not use its safe fallback")
+
+func _test_career_event_win_limits() -> void:
+	if CareerProgression.sanitize_counter("20", 7, 10) != 7 or CareerProgression.sanitize_counter(99, -5, 10) != 10:
+		_fail("Career counters did not safely normalize malformed fallbacks and upper bounds")
+		return
+	var oversized: Dictionary = {}
+	for index in range(140):
+		oversized["event_%03d" % index] = 1
+	var safe_wins := CareerProgression.new()
+	var sanitized := safe_wins.sanitize_event_wins(oversized)
+	if sanitized.size() != 128:
+		_fail("Career event win history was not bounded to a safe number of entries")
+	safe_wins.free()
 
 func _test_career_counter_sanitization() -> void:
 	if CareerProgression.sanitize_counter(-5) != 0 or CareerProgression.sanitize_counter(2000000000) != 1000000000:
