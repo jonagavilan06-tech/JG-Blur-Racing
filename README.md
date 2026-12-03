@@ -87,3 +87,5 @@ The Android export preset is checked automatically by `tests/android_export_conf
 - Estas clases son perfiles de manejo aplicados al vehículo placeholder actual; no equivalen todavía a seis modelos 3D terminados ni a un concesionario con desbloqueos.
 
 - Nuevos circuitos: Cumbres Heladas (nieve), Caldera de Fuego (tormenta iónica) y Cañón Rojo (tormenta de arena), con geometrías de ruta y elementos ambientales diferenciados.
+
+- `tests/project_validation_test.gd` makes CI fail if a script cannot load or the main scene cannot instantiate; this was added after log review found parse errors that the previous smoke-test exit code did not expose.
