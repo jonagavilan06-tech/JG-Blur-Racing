@@ -39,7 +39,7 @@ func load_profile() -> void:
 		if not unlocked_items.has(str(item_id)):
 			unlocked_items.append(str(item_id))
 
-static func sanitize_event_wins(value: Variant) -> Dictionary:
+func sanitize_event_wins(value: Variant) -> Dictionary:
 	var sanitized: Dictionary = {}
 	if typeof(value) != TYPE_DICTIONARY:
 		return sanitized
