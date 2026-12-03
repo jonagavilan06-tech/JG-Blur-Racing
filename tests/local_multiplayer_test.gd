@@ -180,6 +180,18 @@ func _test_career_save_data_validation() -> void:
 	var malformed := career.sanitize_event_wins({"float": 2.5, "numeric_string": "4", "huge": 1000000001})
 	if not malformed.is_empty():
 		_fail("Non-integer or excessive career win counters were accepted")
+		return
+	var unsafe_keys := career.sanitize_event_wins({"../outside": 5, "bad key": 3, " coast_02 ": 2})
+	if unsafe_keys.size() != 1 or int(unsafe_keys.get("coast_02", 0)) != 2:
+		_fail("Career event-win keys were not restricted to safe identifiers")
+		return
+	var safe_unlocks := CareerProgression.sanitize_unlock_ids(["spoiler_carbon", "../outside", "bad key", 7, "spoiler_carbon"])
+	if safe_unlocks.size() != 5 or not safe_unlocks.has("spoiler_carbon") or safe_unlocks.has("../outside") or safe_unlocks.has("bad key"):
+		_fail("Saved career unlock identifiers were not sanitized safely")
+		return
+	var invalid_purchase := career.purchase_item("../outside", 0)
+	if bool(invalid_purchase.get("ok", false)):
+		_fail("Career shop accepted an unsafe item identifier")
 
 func _test_controller_slot_stability() -> void:
 	var initial := ControllerManager.reconcile_slots([], [4, 7], {4: "DualSense", 7: "Xbox"})
