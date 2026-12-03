@@ -987,7 +987,15 @@ static func calculate_track_hazard_position(track_route: PackedVector3Array, rou
 	return position if is_finite_vector3(position) else Vector3.ZERO
 
 static func calculate_powerup_pickup_position(track_route: PackedVector3Array, route_index: int, lane_offset: float) -> Vector3:
-	var road_position := calculate_track_hazard_position(track_route, route_index, lane_offset)
+	if track_route.size() < 3 or not is_finite(lane_offset):
+		return Vector3.ZERO
+	var safe_index := posmod(route_index, track_route.size())
+	var previous := track_route[(safe_index - 1 + track_route.size()) % track_route.size()]
+	var center := track_route[safe_index]
+	var next := track_route[(safe_index + 1) % track_route.size()]
+	if not is_finite_vector3(previous) or not is_finite_vector3(center) or not is_finite_vector3(next):
+		return Vector3.ZERO
+	var road_position := calculate_track_hazard_position(track_route, safe_index, lane_offset)
 	if not is_finite_vector3(road_position):
 		return Vector3.ZERO
 	return road_position + Vector3.UP * 1.32
