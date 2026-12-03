@@ -1,0 +1,73 @@
+extends SceneTree
+
+const PhoneControllerServer = preload("res://scripts/phone_controller_server.gd")
+const ArcadeCar = preload("res://scripts/arcade_car.gd")
+
+func _initialize() -> void:
+	_test_phone_slot_allocation()
+	_test_virtual_car_input()
+	print("JG Blur Racing local multiplayer tests: PASS")
+	quit(0)
+
+func _test_phone_slot_allocation() -> void:
+	var server := PhoneControllerServer.new()
+	server.phone_clients = {
+		"phone-a": {"player": 1, "last_seen_ms": 100},
+		"phone-b": {"player": 2, "last_seen_ms": 100},
+		"phone-c": {"player": 3, "last_seen_ms": 100}
+	}
+	server.set_reserved_players([1, 2])
+	var assignments := server.get_player_assignments()
+	if assignments.size() != 2:
+		_fail("Phone allocation did not respect two reserved physical player slots")
+		return
+	if int(assignments[0]["player"]) != 3 or int(assignments[1]["player"]) != 4:
+		_fail("Phone sessions were not moved into free J3/J4 slots")
+		return
+	server.set_reserved_players([])
+	assignments = server.get_player_assignments()
+	if assignments.size() != 2 or int(assignments[0]["player"]) != 1 or int(assignments[1]["player"]) != 2:
+		_fail("Phone slots did not compact to J1/J2 after physical controllers disconnected")
+		return
+	server.phone_clients["phone-c"] = {"player": 3, "last_seen_ms": 100}
+	server.phone_clients["phone-d"] = {"player": 4, "last_seen_ms": 100}
+	server.set_reserved_players([])
+	assignments = server.get_player_assignments()
+	if assignments.size() != 4:
+		_fail("Four independent phone sessions were not retained")
+		return
+	server.set_reserved_players([1, 2, 3, 4])
+	if not server.get_player_assignments().is_empty():
+		_fail("Phone sessions were not removed when all four physical slots were reserved")
+		return
+	server.stop_server()
+
+func _test_virtual_car_input() -> void:
+	var car := ArcadeCar.new()
+	car.external_input_enabled = true
+	car.set_external_input({
+		"accelerate": true,
+		"brake": false,
+		"steer_left": false,
+		"steer_right": true,
+		"boost": true
+	})
+	car._read_external_inputs()
+	if not is_equal_approx(car.throttle_input, 1.0) or not is_equal_approx(car.steering_input, 1.0):
+		_fail("Phone controls did not produce independent throttle and steering values")
+		return
+	if not car._player_action_just_pressed("boost"):
+		_fail("Phone boost press was not detected")
+		return
+	if car._player_action_just_pressed("boost"):
+		_fail("Held phone boost was incorrectly repeated as a new press")
+		return
+	car.set_external_input({"boost": false})
+	car._player_action_just_pressed("boost")
+	car.set_external_input({"boost": true})
+	if not car._player_action_just_pressed("boost"):
+		_fail("Phone boost did not re-arm after release")
+
+func _fail(message: String) -> void:
+	push_error(message)
+	quit(1)
