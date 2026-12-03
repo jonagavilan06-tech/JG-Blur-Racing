@@ -7,7 +7,7 @@ const TRACKS := {
 		"name": "Costa Azul",
 		"biome": "coast", "layout": "coastal",
 		"weather": "clear",
-		"radius_x": 72.0, "radius_z": 98.0, "width": 18.0,
+		"radius_x": 220.0, "radius_z": 350.0, "width": 18.0,
 		"ground": Color("#c7b58a"), "road": Color("#343b43"),
 		"barrier": Color("#e85b42"), "grip": 1.0,
 		"sky": Color("#72bde8"), "fog": 0.0
@@ -16,7 +16,7 @@ const TRACKS := {
 		"name": "Bosque Profundo",
 		"biome": "forest", "layout": "forest",
 		"weather": "mist",
-		"radius_x": 78.0, "radius_z": 105.0, "width": 18.0,
+		"radius_x": 230.0, "radius_z": 370.0, "width": 18.0,
 		"ground": Color("#244b2b"), "road": Color("#30383a"),
 		"barrier": Color("#d6c18b"), "grip": 0.96,
 		"sky": Color("#849b9a"), "fog": 0.035
@@ -25,7 +25,7 @@ const TRACKS := {
 		"name": "Distrito Neón",
 		"biome": "city", "layout": "metro",
 		"weather": "rain",
-		"radius_x": 68.0, "radius_z": 92.0, "width": 19.0,
+		"radius_x": 210.0, "radius_z": 330.0, "width": 19.0,
 		"ground": Color("#343943"), "road": Color("#202a35"),
 		"barrier": Color("#23b9d4"), "grip": 0.82,
 		"sky": Color("#53677f"), "fog": 0.012
@@ -34,7 +34,7 @@ const TRACKS := {
 		"name": "Desierto Solar",
 		"biome": "desert", "layout": "desert",
 		"weather": "sandstorm",
-		"radius_x": 82.0, "radius_z": 112.0, "width": 18.0,
+		"radius_x": 240.0, "radius_z": 390.0, "width": 18.0,
 		"ground": Color("#c58a45"), "road": Color("#51463a"),
 		"barrier": Color("#e6a64d"), "grip": 0.88,
 		"sky": Color("#d99c62"), "fog": 0.025
@@ -43,7 +43,7 @@ const TRACKS := {
 		"name": "Planeta Violeta",
 		"biome": "alien", "layout": "alien",
 		"weather": "ion_storm",
-		"radius_x": 74.0, "radius_z": 100.0, "width": 18.0,
+		"radius_x": 225.0, "radius_z": 360.0, "width": 18.0,
 		"ground": Color("#43265e"), "road": Color("#292333"),
 		"barrier": Color("#c14de0"), "grip": 0.91,
 		"sky": Color("#382c68"), "fog": 0.018
@@ -52,7 +52,7 @@ const TRACKS := {
 		"name": "Órbita Estelar",
 		"biome": "space", "layout": "orbital",
 		"weather": "low_gravity",
-		"radius_x": 80.0, "radius_z": 108.0, "width": 18.0,
+		"radius_x": 235.0, "radius_z": 380.0, "width": 18.0,
 		"ground": Color("#11172e"), "road": Color("#30364d"),
 		"barrier": Color("#63b7ff"), "grip": 0.94,
 		"sky": Color("#080d20"), "fog": 0.0
@@ -61,7 +61,7 @@ const TRACKS := {
 		"name": "Cumbres Heladas",
 		"biome": "mountain", "layout": "mountain",
 		"weather": "snow",
-		"radius_x": 84.0, "radius_z": 116.0, "width": 18.5,
+		"radius_x": 245.0, "radius_z": 400.0, "width": 18.5,
 		"ground": Color("#a9bac8"), "road": Color("#424e5b"),
 		"barrier": Color("#dce8f0"), "grip": 0.86,
 		"sky": Color("#91a9bf"), "fog": 0.028
@@ -70,7 +70,7 @@ const TRACKS := {
 		"name": "Caldera de Fuego",
 		"biome": "volcano", "layout": "volcanic",
 		"weather": "ion_storm",
-		"radius_x": 76.0, "radius_z": 102.0, "width": 19.0,
+		"radius_x": 225.0, "radius_z": 365.0, "width": 19.0,
 		"ground": Color("#382a2b"), "road": Color("#272326"),
 		"barrier": Color("#d34b2f"), "grip": 0.88,
 		"sky": Color("#4c2529"), "fog": 0.032
@@ -79,7 +79,7 @@ const TRACKS := {
 		"name": "Cañón Rojo",
 		"biome": "canyon", "layout": "canyon",
 		"weather": "sandstorm",
-		"radius_x": 88.0, "radius_z": 120.0, "width": 18.0,
+		"radius_x": 250.0, "radius_z": 410.0, "width": 18.0,
 		"ground": Color("#a95f3d"), "road": Color("#403b38"),
 		"barrier": Color("#d18a56"), "grip": 0.91,
 		"sky": Color("#c78a66"), "fog": 0.018
