@@ -668,8 +668,9 @@ func _test_track_catalog() -> void:
 	var generated_route := builder.build({"radius_x": 36.0, "radius_z": 48.0, "width": 18.0, "ground": "invalid", "road": INF, "barrier": null, "biome": "../invalid"})
 	if generated_route.size() != TrackBuilder.POINT_COUNT or builder.get_node_or_null("BarrierOuter_00") == null or builder.get_node_or_null("ReflectorLens") == null:
 		_fail("Track build passed unsanitized barrier colors into generated geometry")
-	builder.free()
+		builder.free()
 		return
+	builder.free()
 	var valid_visuals := TrackBuilder.sanitize_visuals({"ground": Color.BLUE, "road": Color.GRAY, "barrier": Color.WHITE, "biome": "canyon"})
 	if valid_visuals["ground"] != Color.BLUE or str(valid_visuals["biome"]) != "canyon":
 		_fail("Track visual sanitizer changed valid biome or color values")
@@ -716,6 +717,10 @@ func _test_hazard_retrigger_limits() -> void:
 		return
 	if TrackHazard.is_retrigger_blocked("1000", 1500):
 		_fail("Hazard cooldown accepted a malformed saved timestamp")
+		return
+	var history := {1: 100, 2: 200, 3: 300}
+	if TrackHazard.get_oldest_trigger_id(history) != 1 or TrackHazard.get_oldest_trigger_id({}) != -1:
+		_fail("Hazard cooldown registry did not identify its oldest entry safely")
 
 func _test_track_hazard_effects() -> void:
 	var oil := TrackHazard.get_effect_profile("oil")
