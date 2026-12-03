@@ -3,9 +3,14 @@ extends SceneTree
 const PhoneControllerServer = preload("res://scripts/phone_controller_server.gd")
 const ArcadeCar = preload("res://scripts/arcade_car.gd")
 
+var test_failed := false
+
 func _initialize() -> void:
 	_test_phone_slot_allocation()
 	_test_virtual_car_input()
+	if test_failed:
+		quit(1)
+		return
 	print("JG Blur Racing local multiplayer tests: PASS")
 	quit(0)
 
@@ -69,5 +74,5 @@ func _test_virtual_car_input() -> void:
 		_fail("Phone boost did not re-arm after release")
 
 func _fail(message: String) -> void:
+	test_failed = true
 	push_error(message)
-	quit(1)
