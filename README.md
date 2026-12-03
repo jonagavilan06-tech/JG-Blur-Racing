@@ -40,3 +40,6 @@ The project uses the GL Compatibility renderer to broaden support, but this alon
 
 ## Assets and licensing
 All code and placeholder geometry in this repository are original. No Blur game assets, tracks, models, music, branding or proprietary materials are included. Added third-party assets must have documented licenses.
+
+
+The phone controller now generates an offline QR code inside the game from the local session URL; no external QR service or cloud account is used. The QR encoder is included under `addons/kenyoni/qr_code/` with its MIT license. The QR/session flow still requires runtime testing on the target TV and phone.
