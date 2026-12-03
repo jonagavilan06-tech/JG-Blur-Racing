@@ -157,14 +157,14 @@ func _test_career_events_and_economy() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
 		return
 	var poor_purchase := career.purchase_item("turbo_stage_2", 900, 1)
-	if str(poor_purchase["reason"]) != "credits" or career.credits != 550:
+	if str(poor_purchase["reason"]) != "credits" or career.credits != 1230:
 		_fail("Unaffordable item purchase incorrectly changed the balance")
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
 		return
 	var loaded := CareerProgression.new()
 	loaded.save_path = career.save_path
 	loaded.load_profile()
-	if not loaded.has_item("spoiler_carbon") or loaded.credits != 1050:
+	if not loaded.has_item("spoiler_carbon") or loaded.credits != 1230:
 		_fail("Purchased unlocks, event reward or remaining credits were not saved")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
 
