@@ -89,6 +89,8 @@ func _build_hud() -> void:
 	canvas.add_child(pause_button)
 
 func _build_touch_controls() -> void:
+	if not DisplayServer.is_touchscreen_available():
+		return
 	var controls := TouchControls.new()
 	controls.name = "TouchControls"
 	add_child(controls)
