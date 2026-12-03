@@ -199,8 +199,8 @@ func _build_landmarks(route: PackedVector3Array, track: Dictionary) -> void:
 		var outward := Vector3(p.x, 0.0, p.z).normalized()
 		var lateral := Vector3(-outward.z, 0.0, outward.x)
 		for side in [-1.0, 1.0]:
-			var offset := outward * 18.0 + lateral * side * 6.5
-			var landmark_position := p + offset
+			var offset: Vector3 = outward * 18.0 + lateral * side * 6.5
+			var landmark_position: Vector3 = p + offset
 			var height_variant := 3.0 + float(posmod(i + int(side * 2.0), 3))
 			match biome:
 				"forest":
