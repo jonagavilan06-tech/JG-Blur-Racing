@@ -111,6 +111,10 @@ func build(track: Dictionary) -> PackedVector3Array:
 			road_metallic = 0.22
 		_add_box("Road_%02d" % i, midpoint + Vector3.UP * -0.32, Vector3(width, 0.18, length), road_color, yaw, road_roughness, road_metallic)
 		# Continuous-looking edge guides make the racing surface easier to read.
+		var shoulder_offset := width * 0.515
+		var shoulder_color := Color("#737d85") if weather != "snow" else Color("#c4d0d9")
+		_add_visual_box("RoadShoulderLeft_%02d" % i, midpoint + side * shoulder_offset + Vector3.UP * -0.215, Vector3(0.72, 0.035, length * 0.94), shoulder_color, yaw)
+		_add_visual_box("RoadShoulderRight_%02d" % i, midpoint - side * shoulder_offset + Vector3.UP * -0.215, Vector3(0.72, 0.035, length * 0.94), shoulder_color, yaw)
 		var edge_color := Color("#f4f2e8") if i % 2 == 0 else Color("#e44a43")
 		var edge_offset := width * 0.47
 		_add_visual_box("RoadEdgeLeft_%02d" % i, midpoint + side * edge_offset + Vector3.UP * -0.205, Vector3(0.22, 0.028, length * 0.92), edge_color, yaw)
