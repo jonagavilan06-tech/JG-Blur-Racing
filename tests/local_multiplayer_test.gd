@@ -257,6 +257,20 @@ func _test_vehicle_visual_meshes() -> void:
 	car.apply_customization(customization)
 	if is_equal_approx(chassis.scale.x, street_scale.x):
 		_fail("Off-road class did not receive its wider visual silhouette")
+		car.queue_free()
+		await process_frame
+		return
+	var first_class_scale := chassis.scale
+	car.apply_customization(customization)
+	if not chassis.scale.is_equal_approx(first_class_scale):
+		_fail("Applying the same vehicle customization twice changed its dimensions cumulatively")
+		car.queue_free()
+		await process_frame
+		return
+	var front_wheel := car.get_node_or_null("Wheel_-1.0_-1.2") as MeshInstance3D
+	var rear_wheel := car.get_node_or_null("Wheel_-1.0_1.2") as MeshInstance3D
+	if front_wheel == null or rear_wheel == null or front_wheel.position.z >= 0.0 or rear_wheel.position.z <= 0.0:
+		_fail("Vehicle class sizing moved front and rear wheels to the wrong ends")
 	car.queue_free()
 	await process_frame
 
