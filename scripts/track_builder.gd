@@ -34,7 +34,11 @@ func build(track: Dictionary) -> PackedVector3Array:
 				x += sin(angle * 5.0) * radius_x * 0.045
 				z += cos(angle * 3.0) * radius_z * 0.045
 		route.append(Vector3(x, 0.0, z))
-	_add_box("Ground", Vector3(0, -0.72, 0), Vector3(170, 0.5, 170), track.get("ground", Color.GREEN))
+	var weather: String = str(track.get("weather", "clear"))
+	var ground_color: Color = track.get("ground", Color.GREEN)
+	if weather == "snow":
+		ground_color = Color("#dce7ef")
+	_add_box("Ground", Vector3(0, -0.72, 0), Vector3(170, 0.5, 170), ground_color)
 	for i in range(route.size()):
 		var a := route[i]
 		var b := route[(i + 1) % route.size()]
@@ -42,9 +46,13 @@ func build(track: Dictionary) -> PackedVector3Array:
 		var midpoint := (a + b) * 0.5
 		var yaw := atan2(-direction.x, -direction.z)
 		var length := a.distance_to(b) + 1.5
-		var weather: String = str(track.get("weather", "clear"))
 		var road_roughness := 0.72
 		var road_metallic := 0.0
+		var road_color: Color = track.get("road", Color.DARK_GRAY)
+		if weather == "snow":
+			road_color = Color("#9eabb6")
+			road_roughness = 0.42
+			road_metallic = 0.12
 		if weather == "rain":
 			road_roughness = 0.24
 			road_metallic = 0.32
@@ -53,7 +61,7 @@ func build(track: Dictionary) -> PackedVector3Array:
 		elif weather == "ion_storm":
 			road_roughness = 0.38
 			road_metallic = 0.22
-		_add_box("Road_%02d" % i, midpoint + Vector3.UP * -0.32, Vector3(width, 0.18, length), track.get("road", Color.DARK_GRAY), yaw, road_roughness, road_metallic)
+		_add_box("Road_%02d" % i, midpoint + Vector3.UP * -0.32, Vector3(width, 0.18, length), road_color, yaw, road_roughness, road_metallic)
 		if i % 3 == 0:
 			_add_visual_box("LaneMark_%02d" % i, midpoint + Vector3.UP * -0.205, Vector3(0.16, 0.025, length * 0.34), Color("#d7dce2"), yaw)
 		var side := Vector3(-direction.z, 0.0, direction.x)
