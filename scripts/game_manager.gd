@@ -34,8 +34,12 @@ var graphics_ui: CanvasLayer
 var phone_controller: Node
 var phone_controller_label: Label
 var phone_controller_button: Button
+var camera_rig: Node3D
+var chase_camera: Camera3D
+var camera_mode := 0
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	var track_config := ConfigFile.new()
 	if track_config.load("user://jg_blur_track.cfg") == OK:
 		current_track_id = str(track_config.get_value("track", "selected", "coast"))
@@ -113,16 +117,16 @@ func _build_player() -> void:
 	player.rotation.y = -PI * 0.5
 	add_child(player)
 
-	var camera_rig := Node3D.new()
+	camera_rig = Node3D.new()
 	camera_rig.name = "ChaseCameraRig"
 	camera_rig.position = Vector3(0, 3.8, 8.5)
 	player.add_child(camera_rig)
-	var camera := Camera3D.new()
-	camera.position = Vector3(0, 1.2, 5.5)
-	camera.rotation_degrees = Vector3(-12, 0, 0)
-	camera.current = true
-	camera.fov = 72
-	camera_rig.add_child(camera)
+	chase_camera = Camera3D.new()
+	chase_camera.position = Vector3(0, 1.2, 5.5)
+	chase_camera.rotation_degrees = Vector3(-12, 0, 0)
+	chase_camera.current = true
+	chase_camera.fov = 72
+	camera_rig.add_child(chase_camera)
 	_build_weather_effects(camera_rig)
 
 func _build_weather_effects(parent: Node3D) -> void:
@@ -329,6 +333,7 @@ func _toggle_phone_controller() -> void:
 	if not is_instance_valid(phone_controller):
 		phone_controller = PhoneControllerServer.new()
 		phone_controller.name = "PhoneControllerServer"
+		phone_controller.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(phone_controller)
 	if bool(phone_controller.get("active")):
 		phone_controller.call("stop_server")
@@ -414,6 +419,10 @@ func _add_oriented_box(label: String, at: Vector3, dimensions: Vector3, yaw: flo
 	add_child(body)
 
 func _process(_delta: float) -> void:
+	if Input.is_action_just_pressed("pause_game"):
+		_toggle_pause()
+	if Input.is_action_just_pressed("change_camera"):
+		_toggle_camera()
 	if not is_instance_valid(player):
 		return
 	speed_label.text = "%03d km/h" % roundi(player.current_speed * 3.6)
@@ -449,3 +458,18 @@ func _toggle_graphics() -> void:
 func _toggle_pause() -> void:
 	paused = not paused
 	get_tree().paused = paused
+
+func _toggle_camera() -> void:
+	if not is_instance_valid(camera_rig) or not is_instance_valid(chase_camera):
+		return
+	camera_mode = (camera_mode + 1) % 2
+	if camera_mode == 1:
+		camera_rig.position = Vector3(0.0, 1.45, 0.35)
+		chase_camera.position = Vector3(0.0, 0.55, -0.25)
+		chase_camera.rotation_degrees = Vector3(-3.0, 0.0, 0.0)
+		chase_camera.fov = 88.0
+	else:
+		camera_rig.position = Vector3(0.0, 3.8, 8.5)
+		chase_camera.position = Vector3(0.0, 1.2, 5.5)
+		chase_camera.rotation_degrees = Vector3(-12.0, 0.0, 0.0)
+		chase_camera.fov = 72.0
