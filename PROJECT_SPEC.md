@@ -75,3 +75,7 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 
 ## Detección de mandos y asignación inicial
 El juego detecta mandos físicos Bluetooth/USB conectados y muestra hasta cuatro dispositivos en ranuras J1–J4, usando los identificadores que expone Godot. Los dispositivos adicionales se indican como no asignados. Esta capa es preparación para multijugador local: todavía no implementa vehículos independientes, pantalla dividida ni asignación de acciones por jugador, y requiere pruebas con mandos reales.
+
+
+## Base de conducción local para varios jugadores
+Los vehículos humanos ahora pueden leer de forma independiente el stick izquierdo y gatillos de cada mando físico asignado por identificador de dispositivo. Al conectar hasta cuatro mandos, se asignan a vehículos locales separados; si no hay mandos, el vehículo principal conserva teclado/táctil. Esto es una base de control y aparición de vehículos, no una implementación final de pantalla dividida: la cámara sigue siendo compartida y la interfaz de multijugador, balance de salida y pruebas con mandos concretos siguen pendientes.
