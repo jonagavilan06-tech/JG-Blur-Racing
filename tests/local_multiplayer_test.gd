@@ -23,6 +23,7 @@ func _initialize() -> void:
 func _run_all_tests() -> void:
 	_test_phone_slot_allocation()
 	_test_phone_session_identity()
+	_test_http_request_line_validation()
 	_test_http_content_length_validation()
 	_test_phone_input_type_validation()
 	_test_career_save_data_validation()
@@ -101,6 +102,23 @@ func _test_phone_session_identity() -> void:
 		_fail("A phone session without its private client key was accepted")
 		return
 	server.free()
+
+func _test_http_request_line_validation() -> void:
+	var valid := PhoneControllerServer.parse_request_line("POST /12345678/input HTTP/1.1")
+	if not bool(valid.get("ok", false)) or str(valid.get("method", "")) != "POST" or str(valid.get("path", "")) != "/12345678/input":
+		_fail("Valid phone controller HTTP request line was rejected")
+		return
+	for malformed_line in [
+		"POST /input",
+		"POST  /input HTTP/1.1",
+		"POST /input HTTP/2.0",
+		"POST input HTTP/1.1",
+		"PO ST /input HTTP/1.1",
+		"GET /input HTTP/1.1 extra"
+	]:
+		if bool(PhoneControllerServer.parse_request_line(malformed_line).get("ok", false)):
+			_fail("Malformed HTTP request line was accepted: %s" % malformed_line)
+			return
 
 func _test_http_content_length_validation() -> void:
 	var valid := PhoneControllerServer.parse_content_length(PackedStringArray(["POST / HTTP/1.1", "Content-Length: 128"]))
