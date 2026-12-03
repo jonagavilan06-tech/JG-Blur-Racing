@@ -54,3 +54,10 @@ El proyecto se desarrolla y publica únicamente para teléfonos Android y Androi
 - Los controles táctiles se escalan según el tamaño disponible y se reconstruyen al cambiar la resolución u orientación: dirección, freno, acelerador, boost, poder, cámara y pausa.
 - El panel de gráficos ajusta su tamaño a pantallas Android pequeñas.
 - La configuración de exportación no sustituye la prueba de instalación ni la comprobación de controles en teléfonos reales.
+
+
+## Perfiles gráficos según dispositivo
+
+- En un teléfono Android con pantalla táctil, el perfil inicial es EQUILIBRADO.
+- En Android TV y pantallas sin entrada táctil, el perfil inicial es TV - RENDIMIENTO.
+- El jugador puede modificar escala 3D, límite de FPS, sombras y MSAA. El perfil no mide automáticamente la potencia ni garantiza una tasa concreta de fotogramas.
