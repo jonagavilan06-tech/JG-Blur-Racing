@@ -7,6 +7,7 @@ const VehicleCatalog = preload("res://scripts/vehicle_catalog.gd")
 const VehicleCustomization = preload("res://scripts/vehicle_customization.gd")
 const TrackCatalog = preload("res://scripts/track_catalog.gd")
 const TouchControls = preload("res://scripts/touch_controls.gd")
+const GraphicsSettings = preload("res://scripts/graphics_settings.gd")
 
 var test_failed := false
 
@@ -20,6 +21,7 @@ func _run_all_tests() -> void:
 	_test_vehicle_performance_profiles()
 	_test_track_catalog()
 	_test_mobile_touch_controls()
+	_test_android_graphics_defaults()
 	_test_virtual_car_input()
 	if test_failed:
 		quit(1)
@@ -169,6 +171,16 @@ func _test_mobile_touch_controls() -> void:
 			controls.free()
 			return
 	controls.free()
+
+func _test_android_graphics_defaults() -> void:
+	if GraphicsSettings.get_default_profile(true, true) != "balanced":
+		_fail("Android phone should default to balanced graphics")
+		return
+	if GraphicsSettings.get_default_profile(true, false) != "tv":
+		_fail("Android TV without touchscreen should default to TV performance graphics")
+		return
+	if GraphicsSettings.get_default_profile(false, false) != "tv":
+		_fail("Non-touch display fallback should use the TV performance profile")
 
 func _test_virtual_car_input() -> void:
 	var car := ArcadeCar.new()
