@@ -187,8 +187,8 @@ func _build_environment() -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = track_data.get("sky", Color("#72bde8"))
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.62, 0.66, 0.72)
-	environment.ambient_light_energy = 0.24 if current_weather_id == "night" else 0.7
+	environment.ambient_light_color = Color(0.82, 0.86, 0.94)
+	environment.ambient_light_energy = 0.62 if current_weather_id == "night" else 1.05
 	var fog_density: float = track_data.get("fog", 0.0)
 	if fog_density > 0.0:
 		environment.fog_enabled = true
@@ -199,7 +199,7 @@ func _build_environment() -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -25.0, 0.0)
-	sun.light_energy = 0.28 if track_data.get("weather", "clear") == "night" else (0.72 if track_data.get("weather", "clear") in ["rain", "mist", "snow", "sandstorm", "ion_storm"] else 1.1)
+	sun.light_energy = 0.58 if track_data.get("weather", "clear") == "night" else (1.12 if track_data.get("weather", "clear") in ["rain", "mist", "snow", "sandstorm", "ion_storm"] else 1.35)
 	add_child(sun)
 	graphics_ui = GraphicsSettings.new()
 	graphics_ui.name = "GraphicsSettings"
@@ -1168,7 +1168,9 @@ func _process(delta: float) -> void:
 		"shield": power_name = "ESCUDO"
 		"surge": power_name = "SOBRECARGA"
 		"emp": power_name = "EMP"
-	power_label.text = "PODER: %s  |  E / BOTÓN X" % power_name
+	power_label.text = "PODER: %s  |  TOCAR PODER / X" % power_name
+	var power_colors := {"PULSO": Color("#ff795f"), "ESCUDO": Color("#53d7ff"), "SOBRECARGA": Color("#ffe06a"), "EMP": Color("#d6a0ff"), "VACÍO": Color("#dce7f0")}
+	power_label.add_theme_color_override("font_color", power_colors.get(power_name, Color.WHITE))
 	for index in range(mini(split_player_cars.size(), split_hud_labels.size())):
 		var split_car := split_player_cars[index]
 		if is_instance_valid(split_car):
