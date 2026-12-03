@@ -74,14 +74,42 @@ func build(track: Dictionary) -> PackedVector3Array:
 		if i % 3 == 0:
 			_add_visual_box("LaneMark_%02d" % i, midpoint + Vector3.UP * -0.205, Vector3(0.16, 0.025, length * 0.34), Color("#d7dce2"), yaw)
 		var side := Vector3(-direction.z, 0.0, direction.x)
-		_add_box("BarrierOuter_%02d" % i, midpoint + side * (width * 0.56) + Vector3.UP * 0.15, Vector3(0.65, 1.1, length), track.get("barrier", Color.RED), yaw)
-		_add_box("BarrierInner_%02d" % i, midpoint - side * (width * 0.56) + Vector3.UP * 0.15, Vector3(0.65, 1.1, length), track.get("barrier", Color.RED), yaw)
+		_add_barrier("BarrierOuter_%02d" % i, midpoint + side * (width * 0.56) + Vector3.UP * 0.15, length, track.get("barrier", Color.RED), yaw)
+		_add_barrier("BarrierInner_%02d" % i, midpoint - side * (width * 0.56) + Vector3.UP * 0.15, length, track.get("barrier", Color.RED), yaw)
 		if i % 6 == 0:
 			_add_track_reflector(midpoint + side * (width * 0.56) + Vector3.UP * 0.82, track)
 			_add_track_reflector(midpoint - side * (width * 0.56) + Vector3.UP * 0.82, track)
 	_add_box("StartFinish", route[0] + Vector3.UP * -0.19, Vector3(width - 0.5, 0.035, 0.8), Color("#f4f2e8"), -PI * 0.5)
 	_build_landmarks(route, track)
 	return route
+
+func _add_barrier(label: String, at: Vector3, length: float, color: Color, yaw: float) -> void:
+	var barrier := StaticBody3D.new()
+	barrier.name = label
+	barrier.position = at
+	barrier.rotation.y = yaw
+	var visual := MeshInstance3D.new()
+	visual.name = "RoundedRail"
+	var rail := CapsuleMesh.new()
+	rail.radius = 0.34
+	rail.height = maxf(length, 0.7)
+	rail.radial_segments = 10
+	rail.rings = 4
+	visual.mesh = rail
+	visual.rotation.x = PI * 0.5
+	visual.scale = Vector3(1.0, 1.0, 1.45)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.48
+	material.metallic = 0.12
+	visual.material_override = material
+	barrier.add_child(visual)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.68, 1.1, length)
+	collision.shape = shape
+	barrier.add_child(collision)
+	add_child(barrier)
 
 func _add_track_reflector(at: Vector3, track: Dictionary) -> void:
 	var post := MeshInstance3D.new()
@@ -152,9 +180,21 @@ func _add_lava_spire(at: Vector3, height: float) -> void:
 	_add_emissive_box("LavaVein", at + Vector3(0.0, height * 0.42, 0.0), Vector3(0.18, height * 0.55, 0.22), Color("#ff5529"))
 
 func _add_canyon_arch(at: Vector3, height: float) -> void:
-	_add_box("CanyonArchLeft", at + Vector3(-2.0, height * 0.5, 0.0), Vector3(1.1, height, 1.3), Color("#9c573e"))
-	_add_box("CanyonArchRight", at + Vector3(2.0, height * 0.5, 0.0), Vector3(1.1, height, 1.3), Color("#ad6345"))
-	_add_box("CanyonArchTop", at + Vector3(0.0, height, 0.0), Vector3(5.1, 1.0, 1.5), Color("#b9754f"))
+	_add_cylinder(at + Vector3(-2.0, height * 0.5, 0.0), 0.55, height, Color("#9c573e"))
+	_add_cylinder(at + Vector3(2.0, height * 0.5, 0.0), 0.55, height, Color("#ad6345"))
+	var crown := MeshInstance3D.new()
+	crown.name = "CanyonArchCrown"
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radial_segments = 16
+	crown_mesh.rings = 8
+	crown.mesh = crown_mesh
+	crown.scale = Vector3(2.55, 0.5, 0.75)
+	crown.position = at + Vector3(0.0, height, 0.0)
+	var crown_material := StandardMaterial3D.new()
+	crown_material.albedo_color = Color("#b9754f")
+	crown_material.roughness = 0.86
+	crown.material_override = crown_material
+	add_child(crown)
 
 func _add_tree(at: Vector3, height: float) -> void:
 	_add_cylinder(at + Vector3.UP * (height * 0.35), 0.35, height * 0.7, Color("#765037"))
@@ -195,7 +235,19 @@ func _add_emissive_box(label: String, at: Vector3, dimensions: Vector3, color: C
 	add_child(mesh_instance)
 
 func _add_rock(at: Vector3, height: float) -> void:
-	_add_box("DesertRock", at + Vector3.UP * (height * 0.35), Vector3(3.5, height * 0.7, 2.8), Color("#9c6538"))
+	var rock := MeshInstance3D.new()
+	rock.name = "DesertRock"
+	var rock_mesh := SphereMesh.new()
+	rock_mesh.radial_segments = 14
+	rock_mesh.rings = 8
+	rock.mesh = rock_mesh
+	rock.scale = Vector3(1.75, height * 0.35, 1.4)
+	rock.position = at + Vector3.UP * (height * 0.35)
+	var rock_material := StandardMaterial3D.new()
+	rock_material.albedo_color = Color("#9c6538")
+	rock_material.roughness = 0.94
+	rock.material_override = rock_material
+	add_child(rock)
 
 func _add_crystal(at: Vector3, height: float) -> void:
 	_add_cone(at + Vector3.UP * (height * 0.5), height, Color("#b94bd1"))
