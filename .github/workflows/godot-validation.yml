@@ -31,3 +31,6 @@ jobs:
 
       - name: Run local multiplayer logic tests
         run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --path . --script tests/local_multiplayer_test.gd
+
+      - name: Validate Android export preset
+        run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --path . --script tests/android_export_config_test.gd
