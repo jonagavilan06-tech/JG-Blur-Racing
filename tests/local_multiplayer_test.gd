@@ -145,6 +145,14 @@ func _test_http_content_length_validation() -> void:
 			return
 
 func _test_phone_input_type_validation() -> void:
+	for client_id in ["phone_01", "abc-XYZ-123", "a"]:
+		if not PhoneControllerServer.is_valid_client_id(client_id):
+			_fail("A valid phone client identifier was rejected")
+			return
+	for client_id in ["", "../phone", "phone id", "phone/01", "x".repeat(65), "phone\\\\id"]:
+		if PhoneControllerServer.is_valid_client_id(client_id):
+			_fail("An unsafe phone client identifier was accepted")
+			return
 	var complete_payload := {
 		"accelerate": true, "brake": false, "steer_left": false, "steer_right": true,
 		"boost": true, "use_powerup": false, "pause_game": false, "change_camera": false
@@ -455,6 +463,12 @@ func _test_track_catalog() -> void:
 	if not is_equal_approx(float(safe_dimensions["radius_x"]), 20.0) or not is_equal_approx(float(safe_dimensions["radius_z"]), 80.0) or not is_equal_approx(float(safe_dimensions["width"]), 18.0):
 		_fail("Procedural track dimensions were not safely clamped")
 		return
+	if TrackCatalog.sanitize_track_id("  METRO ") != "metro" or TrackCatalog.sanitize_track_id("../outside") != "coast" or TrackCatalog.has_track("missing"):
+		_fail("Track identifiers were not normalized or safely rejected")
+		return
+	if str(TrackCatalog.get_track("../outside").get("name", "")) != str(TrackCatalog.get_track("coast").get("name", "")):
+		_fail("Unknown track identifiers did not fall back to the default track")
+		return
 	var ids := TrackCatalog.get_ids()
 	if ids.size() != 9:
 		_fail("The track catalog should contain nine environments")
@@ -521,6 +535,12 @@ func _test_track_hazard_effects() -> void:
 	car.free()
 
 func _test_surface_hazard_profiles() -> void:
+	if not is_equal_approx(ArcadeCar.calculate_effective_grip(INF, 1.0, 1.0), 1.0):
+		_fail("Non-finite surface grip did not use its safe fallback")
+		return
+	if ArcadeCar.calculate_effective_grip(-50.0, 50.0, 2.0) > 1.5:
+		_fail("Extreme grip values were not bounded")
+		return
 	var mud := TrackHazard.get_effect_profile("mud")
 	var ice := TrackHazard.get_effect_profile("ice")
 	if float(mud.get("grip_multiplier", 1.0)) >= 1.0 or float(ice.get("grip_multiplier", 1.0)) >= float(mud.get("grip_multiplier", 1.0)):
