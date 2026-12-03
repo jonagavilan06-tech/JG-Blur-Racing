@@ -298,19 +298,19 @@ func _save_settings() -> void:
 func _load_settings() -> void:
 	var file := ConfigFile.new()
 	if file.load(SAVE_PATH) == OK:
-		paint_index = clampi(int(file.get_value("garage", "paint_index", 0)), 0, paint_colors.size() - 1)
-		wheel_index = clampi(int(file.get_value("garage", "wheel_index", 0)), 0, wheel_colors.size() - 1)
-		ride_index = clampi(int(file.get_value("garage", "ride_index", 1)), 0, ride_heights.size() - 1)
-		wheel_size_index = clampi(int(file.get_value("garage", "wheel_size_index", 1)), 0, wheel_scales.size() - 1)
-		spoiler_index = clampi(int(file.get_value("garage", "spoiler_index", 0)), 0, 3)
-		bumper_index = clampi(int(file.get_value("garage", "bumper_index", 0)), 0, 3)
-		skirt_index = clampi(int(file.get_value("garage", "skirt_index", 0)), 0, 3)
-		hood_index = clampi(int(file.get_value("garage", "hood_index", 0)), 0, 3)
-		vehicle_index = clampi(int(file.get_value("garage", "vehicle_index", 0)), 0, vehicle_styles.size() - 1)
-		vehicle_class_index = clampi(int(file.get_value("garage", "vehicle_class_index", 0)), 0, vehicle_classes.size() - 1)
-		tint_index = clampi(int(file.get_value("garage", "tint_index", 1)), 0, tint_styles.size() - 1)
-		neon_index = clampi(int(file.get_value("garage", "neon_index", 0)), 0, neon_colors.size())
-		vinyl_index = clampi(int(file.get_value("garage", "vinyl_index", 0)), 0, vinyl_styles.size() - 1)
+		paint_index = sanitize_index(file.get_value("garage", "paint_index", 0), paint_colors.size() - 1)
+		wheel_index = sanitize_index(file.get_value("garage", "wheel_index", 0), wheel_colors.size() - 1)
+		ride_index = sanitize_index(file.get_value("garage", "ride_index", 1), ride_heights.size() - 1, 1)
+		wheel_size_index = sanitize_index(file.get_value("garage", "wheel_size_index", 1), wheel_scales.size() - 1, 1)
+		spoiler_index = sanitize_index(file.get_value("garage", "spoiler_index", 0), 3)
+		bumper_index = sanitize_index(file.get_value("garage", "bumper_index", 0), 3)
+		skirt_index = sanitize_index(file.get_value("garage", "skirt_index", 0), 3)
+		hood_index = sanitize_index(file.get_value("garage", "hood_index", 0), 3)
+		vehicle_index = sanitize_index(file.get_value("garage", "vehicle_index", 0), vehicle_styles.size() - 1)
+		vehicle_class_index = sanitize_index(file.get_value("garage", "vehicle_class_index", 0), vehicle_classes.size() - 1)
+		tint_index = sanitize_index(file.get_value("garage", "tint_index", 1), tint_styles.size() - 1, 1)
+		neon_index = sanitize_index(file.get_value("garage", "neon_index", 0), neon_colors.size())
+		vinyl_index = sanitize_index(file.get_value("garage", "vinyl_index", 0), vinyl_styles.size() - 1)
 	career.load_profile()
 	if spoiler_index == 2 and not career.has_item("spoiler_carbon"):
 		spoiler_index = 1
@@ -329,3 +329,11 @@ func _load_settings() -> void:
 	elif hood_index == 3 and not career.has_item("hood_carbon"):
 		hood_index = 2 if career.has_item("hood_vented") else 1
 	_update_settings_from_indices()
+
+static func sanitize_index(value: Variant, maximum: int, fallback: int = 0) -> int:
+	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
+		return clampi(fallback, 0, maxi(0, maximum))
+	var numeric_value := float(value)
+	if not is_finite(numeric_value):
+		return clampi(fallback, 0, maxi(0, maximum))
+	return clampi(roundi(numeric_value), 0, maxi(0, maximum))
