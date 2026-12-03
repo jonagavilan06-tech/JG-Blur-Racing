@@ -342,8 +342,8 @@ func _test_career_events_and_economy() -> void:
 	var loaded := CareerProgression.new()
 	loaded.save_path = career.save_path
 	loaded.load_profile()
-	if not loaded.has_item("spoiler_carbon") or loaded.credits != 1230:
-		_fail("Purchased unlocks, event reward or remaining credits were not saved")
+	if not loaded.has_item("spoiler_carbon") or loaded.credits != 1230 or loaded.races_completed != 1:
+		_fail("Purchased unlocks, event reward, race counter or remaining credits were not saved")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
 
 func _test_career_shop_catalog() -> void:
@@ -357,10 +357,16 @@ func _test_career_shop_catalog() -> void:
 		return
 	if not CareerShopCatalog.get_unlock("bumper", 0).is_empty():
 		_fail("Base body-kit styles should remain available without purchase")
+		return
+	if not CareerShopCatalog.get_unlock("../spoiler", 2).is_empty() or not CareerShopCatalog.get_unlock("spoiler", 99).is_empty():
+		_fail("Invalid shop part or style identifiers were accepted")
 
 func _test_vehicle_performance_profiles() -> void:
 	if VehicleCatalog.get_count() != 10 or VehicleCatalog.get_names().size() != 10:
 		_fail("The vehicle catalog does not contain ten handling classes")
+		return
+	if VehicleCatalog.sanitize_vehicle_index(-5) != 0 or VehicleCatalog.sanitize_vehicle_index(99) != 9 or VehicleCatalog.sanitize_vehicle_index("3") != 0:
+		_fail("Vehicle catalog index validation did not use safe bounds")
 		return
 	var customization := VehicleCustomization.new()
 	customization.vehicle_class = 3
@@ -604,7 +610,20 @@ func _test_mobile_touch_controls() -> void:
 			_fail("Mobile touch control is missing: %s" % required_label)
 			controls.free()
 			return
+	controls._press_action("accelerate")
+	if not Input.is_action_pressed("accelerate"):
+		_fail("Touch input did not press its mapped action")
+		controls.free()
+		return
+	controls._rebuild_controls()
+	if Input.is_action_pressed("accelerate"):
+		_fail("Touch input remained stuck after controls were rebuilt")
+		controls.free()
+		return
+	controls._press_action("accelerate")
 	controls.free()
+	if Input.is_action_pressed("accelerate"):
+		_fail("Touch input remained pressed after its control layer was removed")
 
 func _test_android_graphics_defaults() -> void:
 	if not is_equal_approx(GraphicsSettings.sanitize_render_scale(-2.0), 0.85) or not is_equal_approx(GraphicsSettings.sanitize_render_scale(2.0), 1.0) or not is_equal_approx(GraphicsSettings.sanitize_render_scale(INF), 0.85):
@@ -796,6 +815,8 @@ func _test_split_camera_frame_rate_smoothing() -> void:
 	if absf(remaining_30 - remaining_60) > 0.001 or absf(remaining_60 - remaining_120) > 0.001:
 		_fail("Split-screen camera smoothing changed with frame rate")
 
+	if SplitScreenCamera.calculate_follow_blend(INF, 6.5) != 0.0 or SplitScreenCamera.calculate_follow_blend(0.016, INF) <= 0.0:
+		_fail("Non-finite camera frame times or smoothing values were not safely handled")
 
 func _test_controller_identifier_validation() -> void:
 	if ControllerManager.sanitize_player_number(5) != -1 or ControllerManager.sanitize_player_number(2.5) != -1 or ControllerManager.sanitize_player_number(4) != 4:
