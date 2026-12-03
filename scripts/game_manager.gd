@@ -5,6 +5,7 @@ const ArcadeCar = preload("res://scripts/arcade_car.gd")
 const TouchControls = preload("res://scripts/touch_controls.gd")
 const Garage = preload("res://scripts/garage.gd")
 const PowerupPickup = preload("res://scripts/powerup_pickup.gd")
+const TrackHazard = preload("res://scripts/track_hazard.gd")
 const TrackCatalog = preload("res://scripts/track_catalog.gd")
 const TrackBuilder = preload("res://scripts/track_builder.gd")
 const GraphicsSettings = preload("res://scripts/graphics_settings.gd")
@@ -106,6 +107,7 @@ func _ready() -> void:
 	_build_player()
 	_build_rivals()
 	_build_powerups()
+	_build_track_hazards()
 	controller_manager = ControllerManager.new()
 	controller_manager.name = "ControllerManager"
 	add_child(controller_manager)
@@ -889,6 +891,17 @@ func _build_powerups() -> void:
 		var route_index := (i * 7 + 5) % route.size()
 		pickup.position = route[route_index] + Vector3.UP * 1.2
 		add_child(pickup)
+
+func _build_track_hazards() -> void:
+	var hazard_points := [8, 22, 30, 43]
+	var hazard_types := ["boost", "oil", "boost", "oil"]
+	for i in range(hazard_points.size()):
+		var hazard := TrackHazard.new()
+		hazard.name = "TrackHazard_%02d" % i
+		hazard.hazard_type = hazard_types[i]
+		var route_index: int = hazard_points[i] % route.size()
+		hazard.position = route[route_index] + Vector3.UP * -0.12
+		add_child(hazard)
 
 func _build_garage() -> void:
 	garage_ui = Garage.new()
