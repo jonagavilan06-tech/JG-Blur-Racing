@@ -61,12 +61,15 @@ func register_weather_particles(particles: CPUParticles3D) -> void:
 	_apply_weather_quality()
 
 func _apply_weather_quality() -> void:
-	var factors := {"tv": 0.35, "balanced": 0.65, "realistic": 1.0, "ultra": 1.35}
-	var factor: float = float(factors.get(selected_preset, 0.35))
 	for particles in get_tree().get_nodes_in_group("graphics_weather"):
 		if is_instance_valid(particles):
 			var base_amount := int(particles.get_meta("base_amount", particles.amount))
-			particles.amount = clampi(roundi(float(base_amount) * factor), 4, 128)
+			particles.amount = get_scaled_particle_amount(base_amount, selected_preset)
+
+static func get_scaled_particle_amount(base_amount: int, profile_id: String) -> int:
+	var factors := {"tv": 0.35, "balanced": 0.65, "realistic": 1.0, "ultra": 1.35}
+	var factor: float = float(factors.get(profile_id, 0.35))
+	return clampi(roundi(float(maxi(0, base_amount)) * factor), 4, 128)
 
 func _build_panel() -> void:
 	var root := Control.new()
