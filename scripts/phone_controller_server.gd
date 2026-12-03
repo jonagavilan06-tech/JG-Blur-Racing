@@ -211,6 +211,20 @@ static func parse_controller_states(payload: Dictionary) -> Dictionary:
 		states[action] = value
 	return {"ok": true, "states": states}
 
+static func validate_controller_payload(payload: Dictionary) -> Dictionary:
+	if not payload.has("client_id") or typeof(payload["client_id"]) != TYPE_STRING:
+		return {"ok": false, "reason": "invalid_client_id"}
+	if payload.has("client_key") and typeof(payload["client_key"]) != TYPE_STRING:
+		return {"ok": false, "reason": "invalid_client_key"}
+	var allowed_keys := ACTIONS + ["client_id", "client_key"]
+	for key in payload.keys():
+		if typeof(key) != TYPE_STRING or not allowed_keys.has(str(key)):
+			return {"ok": false, "reason": "unknown_field"}
+	var input_result := parse_controller_states(payload)
+	if not bool(input_result.get("ok", false)):
+		return input_result
+	return {"ok": true, "client_id": str(payload["client_id"]), "client_key": str(payload.get("client_key", "")), "states": input_result["states"]}
+
 static func validate_http_headers(headers: PackedStringArray) -> Dictionary:
 	var seen_names: Array[String] = []
 	for index in range(1, headers.size()):
@@ -274,15 +288,15 @@ func _handle_request(peer: StreamPeerTCP, method: String, path: String, body: St
 	if typeof(parsed) != TYPE_DICTIONARY:
 		_respond(peer, 400, "Bad Request", "Datos no válidos")
 		return
-	var client_id := str(parsed.get("client_id", "")).strip_edges()
+	var payload_validation := validate_controller_payload(parsed)
+	if not bool(payload_validation.get("ok", false)):
+		_respond(peer, 400, "Bad Request", "Datos de mando no válidos")
+		return
+	var client_id := str(payload_validation["client_id"]).strip_edges()
 	if not is_valid_client_id(client_id):
 		_respond(peer, 400, "Bad Request", "Identificador de teléfono no válido")
 		return
-	var input_result := parse_controller_states(parsed)
-	if not bool(input_result.get("ok", false)):
-		_respond(peer, 400, "Bad Request", "Estado de control no válido")
-		return
-	var states: Dictionary = input_result["states"]
+	var states: Dictionary = payload_validation["states"]
 	var client_data: Dictionary = phone_clients.get(client_id, {})
 	var player_number := int(client_data.get("player", -1))
 	var now := Time.get_ticks_msec()
@@ -294,7 +308,7 @@ func _handle_request(peer: StreamPeerTCP, method: String, path: String, body: St
 			return
 		client_data = {"player": player_number, "last_seen_ms": now, "client_key": str(randi_range(100000000000, 999999999999))}
 	else:
-		var supplied_key := str(parsed.get("client_key", ""))
+		var supplied_key := str(payload_validation.get("client_key", ""))
 		if not is_valid_client_key(supplied_key) or supplied_key != str(client_data.get("client_key", "")):
 			_respond(peer, 403, "Forbidden", "Clave de sesión no válida")
 			return
