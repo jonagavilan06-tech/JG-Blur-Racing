@@ -46,6 +46,9 @@ var controller_status_label: Label
 var local_player_cars: Dictionary = {}
 var split_screen_root: Control
 var split_cameras: Array[Camera3D] = []
+var split_player_cars: Array[Node3D] = []
+var split_hud_labels: Array[Label] = []
+var hud_info_panel: PanelContainer
 var camera_rig: Node3D
 var chase_camera: Camera3D
 var camera_mode := 0
@@ -255,6 +258,7 @@ func _build_hud() -> void:
 	add_child(canvas)
 	_build_split_screen(canvas)
 	var panel := PanelContainer.new()
+	hud_info_panel = panel
 	panel.position = Vector2(22, 18)
 	panel.custom_minimum_size = Vector2(270, 112)
 	canvas.add_child(panel)
@@ -392,6 +396,8 @@ func _build_split_screen(canvas: CanvasLayer) -> void:
 	split_screen_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	split_screen_root.visible = false
 	canvas.add_child(split_screen_root)
+	get_viewport().size_changed.connect(_refresh_split_screen)
+	_refresh_split_screen()
 
 func _refresh_split_screen() -> void:
 	if not is_instance_valid(split_screen_root):
@@ -409,8 +415,12 @@ func _refresh_split_screen() -> void:
 	for child in split_screen_root.get_children():
 		child.queue_free()
 	split_cameras.clear()
+	split_player_cars.clear()
+	split_hud_labels.clear()
 	var split_active := players.size() > 1
 	split_screen_root.visible = split_active
+	if is_instance_valid(hud_info_panel):
+		hud_info_panel.visible = not split_active
 	if is_instance_valid(chase_camera):
 		chase_camera.current = not split_active
 	if not split_active:
@@ -423,6 +433,7 @@ func _refresh_split_screen() -> void:
 		maxi(1, int(viewport_size.y / float(rows)))
 	)
 	for index in range(players.size()):
+		split_player_cars.append(players[index])
 		var left := float(index % columns) / float(columns)
 		var top := float(index / columns) / float(rows)
 		var container := SubViewportContainer.new()
@@ -454,15 +465,18 @@ func _refresh_split_screen() -> void:
 		split_camera.make_current()
 		split_cameras.append(split_camera)
 		var player_tag := Label.new()
-		player_tag.text = "J%d" % (index + 1)
+		player_tag.text = "J%d  |  000 km/h  |  VUELTA 1" % (index + 1)
 		player_tag.position = Vector2(left * viewport_size.x + 14.0, top * viewport_size.y + 12.0)
-		player_tag.add_theme_font_size_override("font_size", 22)
+		player_tag.add_theme_font_size_override("font_size", 20)
+		player_tag.add_theme_constant_override("outline_size", 4)
+		player_tag.add_theme_color_override("font_outline_color", Color("#101827"))
 		player_tag.add_theme_color_override("font_color", Color("#ffffff"))
 		player_tag.add_theme_color_override("font_shadow_color", Color("#101827"))
 		player_tag.add_theme_constant_override("shadow_offset_x", 2)
 		player_tag.add_theme_constant_override("shadow_offset_y", 2)
 		player_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		split_screen_root.add_child(player_tag)
+		split_hud_labels.append(player_tag)
 
 func _on_controller_assignments_changed(_slots: Array[Dictionary]) -> void:
 	_sync_local_players()
@@ -631,6 +645,14 @@ func _process(_delta: float) -> void:
 		"shield": power_name = "ESCUDO"
 		"surge": power_name = "SOBRECARGA"
 	power_label.text = "PODER: %s  |  E / BOTÓN X" % power_name
+	for index in range(mini(split_player_cars.size(), split_hud_labels.size())):
+		var split_car := split_player_cars[index]
+		if is_instance_valid(split_car):
+			split_hud_labels[index].text = "J%d  |  %03d km/h  |  VUELTA %d" % [
+				int(split_car.get("local_player_number")),
+				roundi(float(split_car.get("current_speed")) * 3.6),
+				int(split_car.get("race_laps")) + 1
+			]
 
 func _nearest_route_index(world_position: Vector3) -> int:
 	var best_index := 0
