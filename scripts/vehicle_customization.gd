@@ -9,9 +9,6 @@ class_name VehicleCustomization
 @export_range(-0.1, 0.5, 0.01) var ride_height: float = 0.0
 @export_range(0.85, 1.2, 0.01) var wheel_scale: float = 1.0
 
-func duplicate_for_editing() -> VehicleCustomization:
-	return duplicate(true) as VehicleCustomization
-
 @export_range(0, 3, 1) var spoiler_style: int = 0
 @export_range(0, 3, 1) var bumper_style: int = 0
 @export_range(0, 3, 1) var skirt_style: int = 0
@@ -24,3 +21,7 @@ func duplicate_for_editing() -> VehicleCustomization:
 @export var neon_color: Color = Color("#20d8ff")
 @export_range(0, 3, 1) var vinyl_style: int = 0
 @export var vinyl_color: Color = Color("#f4f2e8")
+
+func duplicate_for_editing() -> VehicleCustomization:
+	return duplicate(true) as VehicleCustomization
+
