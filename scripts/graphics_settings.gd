@@ -1,43 +1,27 @@
 extends CanvasLayer
-## Runtime graphics presets designed for low-memory Android TV through powerful PCs.
+## Runtime graphics profiles and manual controls for Android TV, phones and PC.
 
 const SAVE_PATH := "user://jg_blur_graphics.cfg"
 const PRESETS := {
-	"tv": {
-		"name": "TV - RENDIMIENTO",
-		"scale": 0.65,
-		"fps": 30,
-		"shadows": false,
-		"msaa": Viewport.MSAA_DISABLED
-	},
-	"balanced": {
-		"name": "EQUILIBRADO",
-		"scale": 0.82,
-		"fps": 60,
-		"shadows": false,
-		"msaa": Viewport.MSAA_DISABLED
-	},
-	"realistic": {
-		"name": "REALISTA",
-		"scale": 1.0,
-		"fps": 60,
-		"shadows": true,
-		"msaa": Viewport.MSAA_2X
-	},
-	"ultra": {
-		"name": "ULTRA - PC POTENTE",
-		"scale": 1.0,
-		"fps": 60,
-		"shadows": true,
-		"msaa": Viewport.MSAA_4X
-	}
+	"tv": {"name": "TV - RENDIMIENTO", "scale": 0.65, "fps": 30, "shadows": false, "msaa": Viewport.MSAA_DISABLED},
+	"balanced": {"name": "EQUILIBRADO", "scale": 0.82, "fps": 60, "shadows": false, "msaa": Viewport.MSAA_DISABLED},
+	"realistic": {"name": "REALISTA", "scale": 1.0, "fps": 60, "shadows": true, "msaa": Viewport.MSAA_2X},
+	"ultra": {"name": "ULTRA - PC POTENTE", "scale": 1.0, "fps": 60, "shadows": true, "msaa": Viewport.MSAA_4X}
 }
 
 var world_environment: WorldEnvironment
 var key_light: DirectionalLight3D
 var selected_preset := "tv"
+var render_scale := 0.65
+var fps_limit := 30
+var shadows_enabled := false
+var msaa_level := Viewport.MSAA_DISABLED
 var panel: PanelContainer
 var preset_picker: OptionButton
+var scale_slider: HSlider
+var fps_picker: OptionButton
+var shadows_toggle: CheckBox
+var msaa_picker: OptionButton
 var info_label: Label
 
 func _ready() -> void:
@@ -48,14 +32,19 @@ func _ready() -> void:
 		selected_preset = str(config.get_value("graphics", "preset", "tv"))
 	if not PRESETS.has(selected_preset):
 		selected_preset = "tv"
+	var profile: Dictionary = PRESETS[selected_preset]
+	render_scale = float(config.get_value("graphics", "scale", profile["scale"]))
+	fps_limit = int(config.get_value("graphics", "fps", profile["fps"]))
+	shadows_enabled = bool(config.get_value("graphics", "shadows", profile["shadows"]))
+	msaa_level = int(config.get_value("graphics", "msaa", profile["msaa"]))
 	_build_panel()
-	_apply_preset(selected_preset)
+	_apply_settings()
 
 func configure(environment_node: WorldEnvironment, light_node: DirectionalLight3D) -> void:
 	world_environment = environment_node
 	key_light = light_node
 	if is_node_ready():
-		_apply_preset(selected_preset)
+		_apply_settings()
 
 func register_weather_particles(particles: CPUParticles3D) -> void:
 	particles.add_to_group("graphics_weather")
@@ -80,15 +69,15 @@ func _build_panel() -> void:
 	panel.anchor_top = 0.5
 	panel.anchor_right = 0.5
 	panel.anchor_bottom = 0.5
-	panel.offset_left = -250
-	panel.offset_top = -145
-	panel.offset_right = 250
-	panel.offset_bottom = 145
+	panel.offset_left = -265
+	panel.offset_top = -205
+	panel.offset_right = 265
+	panel.offset_bottom = 205
 	panel.visible = false
 	root.add_child(panel)
 
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
+	column.add_theme_constant_override("separation", 9)
 	panel.add_child(column)
 
 	var heading := Label.new()
@@ -105,9 +94,54 @@ func _build_panel() -> void:
 	preset_picker.item_selected.connect(_on_preset_selected)
 	column.add_child(preset_picker)
 
+	var scale_row := HBoxContainer.new()
+	column.add_child(scale_row)
+	var scale_label := Label.new()
+	scale_label.text = "Resolución 3D"
+	scale_label.custom_minimum_size.x = 145
+	scale_row.add_child(scale_label)
+	scale_slider = HSlider.new()
+	scale_slider.min_value = 50
+	scale_slider.max_value = 100
+	scale_slider.step = 5
+	scale_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scale_slider.value_changed.connect(_on_scale_changed)
+	scale_row.add_child(scale_slider)
+
+	var fps_row := HBoxContainer.new()
+	column.add_child(fps_row)
+	var fps_label := Label.new()
+	fps_label.text = "Límite de FPS"
+	fps_label.custom_minimum_size.x = 145
+	fps_row.add_child(fps_label)
+	fps_picker = OptionButton.new()
+	fps_picker.add_item("30 FPS", 30)
+	fps_picker.add_item("45 FPS", 45)
+	fps_picker.add_item("60 FPS", 60)
+	fps_picker.item_selected.connect(_on_fps_selected)
+	fps_row.add_child(fps_picker)
+
+	shadows_toggle = CheckBox.new()
+	shadows_toggle.text = "Sombras dinámicas"
+	shadows_toggle.toggled.connect(_on_shadows_toggled)
+	column.add_child(shadows_toggle)
+
+	var msaa_row := HBoxContainer.new()
+	column.add_child(msaa_row)
+	var msaa_label := Label.new()
+	msaa_label.text = "Antialiasing"
+	msaa_label.custom_minimum_size.x = 145
+	msaa_row.add_child(msaa_label)
+	msaa_picker = OptionButton.new()
+	msaa_picker.add_item("Desactivado", 0)
+	msaa_picker.add_item("MSAA 2x", 1)
+	msaa_picker.add_item("MSAA 4x", 2)
+	msaa_picker.item_selected.connect(_on_msaa_selected)
+	msaa_row.add_child(msaa_picker)
+
 	info_label = Label.new()
 	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info_label.custom_minimum_size.y = 72
+	info_label.custom_minimum_size.y = 38
 	column.add_child(info_label)
 
 	var close_button := Button.new()
@@ -127,30 +161,68 @@ func _close_panel() -> void:
 
 func _on_preset_selected(index: int) -> void:
 	var ids := ["tv", "balanced", "realistic", "ultra"]
-	_apply_preset(ids[clampi(index, 0, ids.size() - 1)])
-	var config := ConfigFile.new()
-	config.set_value("graphics", "preset", selected_preset)
-	config.save(SAVE_PATH)
-
-func _apply_preset(preset_id: String) -> void:
-	selected_preset = preset_id
+	selected_preset = ids[clampi(index, 0, ids.size() - 1)]
 	var profile: Dictionary = PRESETS[selected_preset]
-	Engine.max_fps = int(profile["fps"])
+	render_scale = float(profile["scale"])
+	fps_limit = int(profile["fps"])
+	shadows_enabled = bool(profile["shadows"])
+	msaa_level = int(profile["msaa"])
+	_apply_settings()
+	_save_settings()
+
+func _on_scale_changed(value: float) -> void:
+	render_scale = value / 100.0
+	_apply_settings()
+	_save_settings()
+
+func _on_fps_selected(index: int) -> void:
+	fps_limit = [30, 45, 60][clampi(index, 0, 2)]
+	_apply_settings()
+	_save_settings()
+
+func _on_shadows_toggled(enabled: bool) -> void:
+	shadows_enabled = enabled
+	_apply_settings()
+	_save_settings()
+
+func _on_msaa_selected(index: int) -> void:
+	msaa_level = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(index, 0, 2)]
+	_apply_settings()
+	_save_settings()
+
+func _apply_settings() -> void:
+	Engine.max_fps = fps_limit
 	var viewport := get_viewport()
 	if viewport:
 		RenderingServer.viewport_set_scaling_3d_mode(viewport.get_viewport_rid(), Viewport.SCALING_3D_MODE_BILINEAR)
-		RenderingServer.viewport_set_scaling_3d_scale(viewport.get_viewport_rid(), float(profile["scale"]))
-		RenderingServer.viewport_set_msaa_3d(viewport.get_viewport_rid(), int(profile["msaa"]))
+		RenderingServer.viewport_set_scaling_3d_scale(viewport.get_viewport_rid(), render_scale)
+		RenderingServer.viewport_set_msaa_3d(viewport.get_viewport_rid(), msaa_level)
 	if is_instance_valid(key_light):
-		key_light.shadow_enabled = bool(profile["shadows"])
+		key_light.shadow_enabled = shadows_enabled
 	_apply_weather_quality()
 	if is_instance_valid(preset_picker):
 		var ids := ["tv", "balanced", "realistic", "ultra"]
 		preset_picker.select(ids.find(selected_preset))
+	if is_instance_valid(scale_slider):
+		scale_slider.set_value_no_signal(render_scale * 100.0)
+	if is_instance_valid(fps_picker):
+		fps_picker.select([30, 45, 60].find(fps_limit))
+	if is_instance_valid(shadows_toggle):
+		shadows_toggle.set_pressed_no_signal(shadows_enabled)
+	if is_instance_valid(msaa_picker):
+		msaa_picker.select(msaa_level)
 	if is_instance_valid(info_label):
-		info_label.text = "%s\nResolución 3D: %d%%  |  Límite: %d FPS  |  Sombras: %s" % [
-			profile["name"],
-			roundi(float(profile["scale"]) * 100.0),
-			int(profile["fps"]),
-			"SÍ" if bool(profile["shadows"]) else "NO"
+		info_label.text = "%d%% de resolución 3D  |  %d FPS  |  Sombras: %s" % [
+			roundi(render_scale * 100.0),
+			fps_limit,
+			"SÍ" if shadows_enabled else "NO"
 		]
+
+func _save_settings() -> void:
+	var config := ConfigFile.new()
+	config.set_value("graphics", "preset", selected_preset)
+	config.set_value("graphics", "scale", render_scale)
+	config.set_value("graphics", "fps", fps_limit)
+	config.set_value("graphics", "shadows", shadows_enabled)
+	config.set_value("graphics", "msaa", msaa_level)
+	config.save(SAVE_PATH)
