@@ -29,6 +29,7 @@ func _run_all_tests() -> void:
 	_test_android_graphics_defaults()
 	_test_virtual_car_input()
 	_test_ai_driving_profiles()
+	_test_drift_and_collision_physics()
 	_test_race_time_formatting()
 	if test_failed:
 		quit(1)
@@ -329,6 +330,19 @@ func _test_ai_driving_profiles() -> void:
 		return
 	if not ArcadeCar.should_ai_use_powerup("surge", 30.0, 20.0, 27.0, false, false) or ArcadeCar.should_ai_use_powerup("surge", 20.0, 27.0, 27.0, false, true):
 		_fail("AI surge activation conditions are incorrect")
+
+func _test_drift_and_collision_physics() -> void:
+	var straight_grip := ArcadeCar.calculate_drift_intensity(32.0, 0.0, 1.0)
+	var corner_drift := ArcadeCar.calculate_drift_intensity(32.0, 1.0, 1.0)
+	var wet_drift := ArcadeCar.calculate_drift_intensity(32.0, 1.0, 0.7)
+	if straight_grip != 0.0 or corner_drift <= 0.0 or wet_drift <= corner_drift:
+		_fail("Drift intensity did not respond to speed, steering and low-grip surfaces")
+		return
+	var no_impact := ArcadeCar.calculate_collision_speed(35.0, 0.0)
+	var hard_impact := ArcadeCar.calculate_collision_speed(35.0, 1.0)
+	if not is_equal_approx(no_impact, 35.0) or hard_impact >= no_impact or hard_impact < 20.0:
+		_fail("Collision response did not reduce speed proportionally to impact severity")
+		return
 
 func _test_race_time_formatting() -> void:
 	if GameManager.format_race_time(0.0) != "00:00.00":
