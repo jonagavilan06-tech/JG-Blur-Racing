@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Responsive phone controls. Uses the same actions as gamepads and keyboard.
 
 var controls_root: Control
+const TOUCH_ACTIONS := ["steer_left", "steer_right", "brake", "accelerate", "use_powerup", "boost", "change_camera", "pause_game"]
 
 func _ready() -> void:
 	layer = 20
@@ -10,6 +11,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_rebuild_controls)
 
 func _rebuild_controls() -> void:
+	_release_all_actions()
 	if is_instance_valid(controls_root):
 		controls_root.free()
 	_build_controls()
@@ -74,8 +76,17 @@ func _add_button(parent: Control, caption: String, action: String, offset: Vecto
 	button.button_up.connect(_release_action.bind(action))
 	parent.add_child(button)
 
+func _release_all_actions() -> void:
+	for action in TOUCH_ACTIONS:
+		Input.action_release(action)
+
+func _exit_tree() -> void:
+	_release_all_actions()
+
 func _press_action(action: String) -> void:
-	Input.action_press(action)
+	if TOUCH_ACTIONS.has(action):
+		Input.action_press(action)
 
 func _release_action(action: String) -> void:
-	Input.action_release(action)
+	if TOUCH_ACTIONS.has(action):
+		Input.action_release(action)
