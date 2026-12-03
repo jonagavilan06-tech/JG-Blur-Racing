@@ -26,7 +26,7 @@ La documentación de Godot 4.4 especifica OpenJDK 17, Android SDK y plantillas d
 ## Compatibilidad y límites
 
 - El preset incluye ARMv7 y ARM64 para cubrir más dispositivos, pero la compatibilidad final depende del mínimo Android exigido por las plantillas de Godot y del soporte gráfico del dispositivo.
-- Android 7.0 (API 24) es el objetivo de prueba del televisor. Android 5.0 no se declara compatible hasta verificar el mínimo real del motor y ejecutar pruebas.
+- Android 7.0 (API 24) cumple el mínimo de sistema operativo de Godot 4.4 Compatibility. Sin embargo, el televisor informado usa una GPU Mali-450 y OpenGL ES 2.0; Godot 4 Compatibility necesita OpenGL ES 3.0. Por ello, el sistema operativo del TV no es el único obstáculo: el soporte gráfico actual hace probable que esta versión no pueda ejecutarse en ese televisor sin cambiar de motor/renderizador o probar una ruta compatible distinta.
 - El modo de renderizado sigue siendo GL Compatibility. No garantiza soporte para todas las GPU antiguas.
 - La conexión de teléfonos usa la red Wi-Fi local; el televisor y los teléfonos deben estar en la misma red. No requiere un servidor externo.
 - La exportación todavía debe ejecutarse con las plantillas y SDK instalados. No se afirma que exista un APK hasta que una compilación de exportación lo produzca y se compruebe su artefacto.
@@ -35,3 +35,7 @@ La documentación de Godot 4.4 especifica OpenJDK 17, Android SDK y plantillas d
 
 - [Exportar para Android en Godot 4.4](https://docs.godotengine.org/es/4.4/tutorials/export/exporting_for_android.html)
 - [Opciones de exportación Android](https://docs.godotengine.org/es/4.x/classes/class_editorexportplatformandroid.html)
+
+
+## Nota importante sobre el televisor TOKYO
+El Android 7.0 del televisor cumple la versión mínima del sistema operativo para Godot 4.4 Compatibility, pero el dato de OpenGL ES 2.0/Mali-450 informado para ese equipo está por debajo del requisito OpenGL ES 3.0. No se debe generar ni prometer una versión compatible con ese TV basándose solo en que tiene Android 7.0. La alternativa técnica requiere una evaluación separada (por ejemplo, una rama basada en Godot 3.x/GLES2) y no es una simple opción de exportación.
