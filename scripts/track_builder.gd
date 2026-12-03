@@ -425,7 +425,7 @@ func _build_roadside_lighting(route: PackedVector3Array, width: float) -> void:
 		var side := Vector3(-forward.z, 0.0, forward.x)
 		var center := route[index]
 		for direction in [-1.0, 1.0]:
-			var base := center + side * direction * (width * 0.72 + 2.8)
+			var base: Vector3 = center + side * float(direction) * (width * 0.72 + 2.8)
 			_add_visual_box("StreetLightPole", base + Vector3.UP * 3.0, Vector3(0.16, 6.0, 0.16), Color("#26384b"))
 			_add_visual_box("StreetLightArm", base + Vector3.UP * 5.7 - forward * 0.65, Vector3(0.14, 0.14, 1.45), Color("#26384b"))
 			_add_emissive_box("StreetLightGlow", base + Vector3.UP * 5.58 - forward * 1.15, Vector3(0.72, 0.16, 0.38), Color("#8cecff"))
