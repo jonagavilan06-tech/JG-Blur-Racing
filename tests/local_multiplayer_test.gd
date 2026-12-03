@@ -209,10 +209,10 @@ func _test_controller_slot_stability() -> void:
 	if replacement_connected.size() != 2 or int(replacement_connected[0]["player"]) != 1 or int(replacement_connected[0]["device_id"]) != 9 or int(replacement_connected[1]["player"]) != 2:
 		_fail("A replacement controller did not take the free slot while preserving J2")
 		return
-	if ControllerManager.sanitize_device_name("  DualSense\\n\\tWireless  ") != "DualSenseWireless":
+	if ControllerManager.sanitize_device_name("  DualSense\n\tWireless  ") != "DualSenseWireless":
 		_fail("Controller display names did not remove control characters and surrounding whitespace")
 		return
-	if ControllerManager.sanitize_device_name("\\n\\t").is_empty() or ControllerManager.sanitize_device_name("X".repeat(80)).length() > 32:
+	if ControllerManager.sanitize_device_name("\n\t").is_empty() or ControllerManager.sanitize_device_name("X".repeat(80)).length() > 32:
 		_fail("Controller display names did not use a safe fallback or maximum length")
 
 func _test_garage_saved_index_validation() -> void:
