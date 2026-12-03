@@ -13,6 +13,7 @@ const QRCode = preload("res://addons/kenyoni/qr_code/qr_code.gd")
 const ControllerManager = preload("res://scripts/controller_manager.gd")
 const SplitScreenCamera = preload("res://scripts/split_screen_camera.gd")
 const VehicleCustomization = preload("res://scripts/vehicle_customization.gd")
+const CareerProgression = preload("res://scripts/career_progression.gd")
 
 const TRACK_POINT_COUNT := 48
 const TRACK_RADIUS_X := 36.0
@@ -54,6 +55,13 @@ var hud_info_panel: PanelContainer
 var camera_rig: Node3D
 var chase_camera: Camera3D
 var camera_mode := 0
+var career_progression
+var career_panel: PanelContainer
+var career_info_label: Label
+var race_result_panel: PanelContainer
+var race_result_label: Label
+var race_finished := false
+var race_lap_target := 3
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -80,6 +88,7 @@ func _ready() -> void:
 	add_child(controller_manager)
 	controller_manager.assignments_changed.connect(_on_controller_assignments_changed)
 	_sync_local_players()
+	career_progression = CareerProgression.new()
 	_build_hud()
 	_build_garage()
 	_build_touch_controls()
@@ -382,16 +391,72 @@ func _build_hud() -> void:
 	close_qr_button.pressed.connect(func(): phone_qr_panel.visible = false)
 	qr_stack.add_child(close_qr_button)
 
-	var pause_button := Button.new()
-	pause_button.text = "PAUSA"
-	pause_button.anchor_left = 1.0
-	pause_button.anchor_right = 1.0
-	pause_button.offset_left = -132
-	pause_button.offset_top = 18
-	pause_button.offset_right = -22
-	pause_button.offset_bottom = 62
-	pause_button.pressed.connect(_toggle_pause)
-	canvas.add_child(pause_button)
+	var career_button := Button.new()
+	career_button.text = "CARRERA"
+	career_button.anchor_left = 1.0
+	career_button.anchor_right = 1.0
+	career_button.offset_left = -732
+	career_button.offset_top = 18
+	career_button.offset_right = -622
+	career_button.offset_bottom = 62
+	career_button.pressed.connect(_toggle_career_panel)
+	canvas.add_child(career_button)
+
+	career_panel = PanelContainer.new()
+	career_panel.process_mode = Node.PROCESS_MODE_ALWAYS
+	career_panel.anchor_left = 0.5
+	career_panel.anchor_top = 0.5
+	career_panel.anchor_right = 0.5
+	career_panel.anchor_bottom = 0.5
+	career_panel.offset_left = -250
+	career_panel.offset_top = -155
+	career_panel.offset_right = 250
+	career_panel.offset_bottom = 155
+	career_panel.visible = false
+	canvas.add_child(career_panel)
+	var career_stack := VBoxContainer.new()
+	career_panel.add_child(career_stack)
+	var career_heading := Label.new()
+	career_heading.text = "CARRERA DEL PILOTO"
+	career_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	career_heading.add_theme_font_size_override("font_size", 22)
+	career_stack.add_child(career_heading)
+	career_info_label = Label.new()
+	career_info_label.text = career_progression.get_summary()
+	career_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	career_stack.add_child(career_info_label)
+	var career_close := Button.new()
+	career_close.text = "VOLVER"
+	career_close.pressed.connect(_close_career_panel)
+	career_stack.add_child(career_close)
+
+	race_result_panel = PanelContainer.new()
+	race_result_panel.process_mode = Node.PROCESS_MODE_ALWAYS
+	race_result_panel.anchor_left = 0.5
+	race_result_panel.anchor_top = 0.5
+	race_result_panel.anchor_right = 0.5
+	race_result_panel.anchor_bottom = 0.5
+	race_result_panel.offset_left = -270
+	race_result_panel.offset_top = -145
+	race_result_panel.offset_right = 270
+	race_result_panel.offset_bottom = 145
+	race_result_panel.visible = false
+	canvas.add_child(race_result_panel)
+	var result_stack := VBoxContainer.new()
+	race_result_panel.add_child(result_stack)
+	var result_heading := Label.new()
+	result_heading.text = "RESULTADO DE CARRERA"
+	result_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	result_heading.add_theme_font_size_override("font_size", 22)
+	result_stack.add_child(result_heading)
+	race_result_label = Label.new()
+	race_result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	result_stack.add_child(race_result_label)
+	var replay_button := Button.new()
+	replay_button.text = "VOLVER A CORRER"
+	replay_button.pressed.connect(func(): get_tree().reload_current_scene())
+	result_stack.add_child(replay_button)
+
 	_refresh_split_screen()
 
 func _build_split_screen(canvas: CanvasLayer) -> void:
