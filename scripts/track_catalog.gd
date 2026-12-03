@@ -86,8 +86,16 @@ const TRACKS := {
 	}
 }
 
+static func sanitize_track_id(track_id: String) -> String:
+	var normalized := track_id.strip_edges().to_lower()
+	return normalized if TRACKS.has(normalized) else "coast"
+
+static func has_track(track_id: String) -> bool:
+	return TRACKS.has(track_id.strip_edges().to_lower())
+
 static func get_track(track_id: String = "coast") -> Dictionary:
-	return TRACKS.get(track_id, TRACKS["coast"]).duplicate(true)
+	var safe_id := sanitize_track_id(track_id)
+	return TRACKS[safe_id].duplicate(true)
 
 static func get_ids() -> PackedStringArray:
 	var ids := PackedStringArray()
