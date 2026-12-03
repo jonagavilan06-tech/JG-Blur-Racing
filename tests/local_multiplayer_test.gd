@@ -71,6 +71,8 @@ func _run_all_tests() -> void:
 	_test_best_lap_records()
 	_test_split_camera_mapping()
 	_test_split_camera_frame_rate_smoothing()
+	_test_split_camera_speed_framing()
+	_test_split_screen_render_scaling()
 	if test_failed:
 		quit(1)
 		return
@@ -1215,6 +1217,25 @@ func _test_split_camera_mapping() -> void:
 		return
 	if GameManager.resolve_split_camera_index([2, 4], 1) != -1:
 		_fail("Split camera mapping returned a camera for a player without a viewport")
+
+func _test_split_camera_speed_framing() -> void:
+	var slow_distance := SplitScreenCamera.calculate_speed_follow_distance(0.0, 42.0)
+	var fast_distance := SplitScreenCamera.calculate_speed_follow_distance(42.0, 42.0)
+	var half_distance := SplitScreenCamera.calculate_speed_follow_distance(21.0, 42.0)
+	if not is_equal_approx(slow_distance, 8.5) or not is_equal_approx(fast_distance, 11.5) or not is_equal_approx(half_distance, 10.0):
+		_fail("Split-screen chase camera does not widen its view with vehicle speed")
+		return
+	if not is_equal_approx(SplitScreenCamera.calculate_speed_follow_distance(80.0, 0.0), 8.5) or not is_equal_approx(SplitScreenCamera.calculate_speed_follow_distance(INF, 42.0), 8.5):
+		_fail("Split-screen camera did not safely handle invalid speed data")
+
+func _test_split_screen_render_scaling() -> void:
+	var two_players := GameManager.calculate_split_render_scale(0.85, 2)
+	var four_players := GameManager.calculate_split_render_scale(0.85, 4)
+	if not is_equal_approx(two_players, 0.748) or not is_equal_approx(four_players, 0.629):
+		_fail("Split-screen render scale does not adapt to the number of active players")
+		return
+	if GameManager.calculate_split_render_scale(INF, 4) > 0.75 or GameManager.calculate_split_render_scale(2.0, 2) > 0.88:
+		_fail("Split-screen render scale did not enforce safe finite limits")
 
 func _test_split_camera_frame_rate_smoothing() -> void:
 	var blend_30 := SplitScreenCamera.calculate_follow_blend(1.0 / 30.0, 6.5)
