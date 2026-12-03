@@ -132,6 +132,8 @@ func build(track: Dictionary) -> PackedVector3Array:
 	_build_race_infrastructure(route, width, safe_track)
 	_build_landmarks(route, safe_track)
 	_build_horizon(route, safe_track, dimensions)
+	_build_biome_terrain(route, safe_track, dimensions)
+	_build_route_structures(route, width, safe_track)
 	if weather == "night" or str(safe_track.get("biome", "")) in ["city", "space"]:
 		_build_roadside_lighting(route, width)
 	return route
@@ -163,6 +165,124 @@ func _build_horizon(route: PackedVector3Array, track: Dictionary, dimensions: Di
 				_add_star_pylon(at, height)
 			_:
 				_add_palm(at, height * 0.62)
+
+func _build_biome_terrain(route: PackedVector3Array, track: Dictionary, dimensions: Dictionary) -> void:
+	var biome := str(track.get("biome", "coast"))
+	var horizon := maxf(float(dimensions["radius_x"]), float(dimensions["radius_z"])) + 92.0
+	var peak_count := 14
+	for index in range(peak_count):
+		var angle := TAU * float(index) / float(peak_count)
+		var distance := horizon + float(index % 4) * 15.0
+		var base := Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
+		var height := 24.0 + float((index * 11) % 27)
+		match biome:
+			"mountain":
+				_add_terrain_peak(base, height * 1.65, Color("#71899b"), Color("#e2edf4"))
+			"canyon":
+				_add_terrain_mesa(base, height * 1.2, Color("#a85f42"))
+			"desert":
+				_add_terrain_mesa(base, height * 0.85, Color("#c18a4c"))
+			"volcano":
+				_add_terrain_peak(base, height * 1.45, Color("#332b30"), Color("#ff6535"))
+			"coast":
+				_add_terrain_peak(base, height * 0.72, Color("#788d83"), Color("#a9b4a0"))
+			"forest":
+				_add_terrain_peak(base, height * 0.62, Color("#294a39"), Color("#41634a"))
+			_:
+				_add_terrain_peak(base, height * 0.55, Color("#393b66"), Color("#7e6cc4"))
+
+
+func _add_terrain_peak(at: Vector3, height: float, base_color: Color, cap_color: Color) -> void:
+	var peak := MeshInstance3D.new()
+	peak.name = "DistantTerrainPeak"
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.0
+	mesh.bottom_radius = height * 0.52
+	mesh.height = height
+	mesh.radial_segments = 7
+	mesh.rings = 1
+	peak.mesh = mesh
+	peak.position = at + Vector3.UP * (height * 0.5 - 1.0)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = base_color
+	material.roughness = 1.0
+	peak.material_override = material
+	add_child(peak)
+	if height > 48.0:
+		var cap := MeshInstance3D.new()
+		cap.name = "DistantTerrainCap"
+		var cap_mesh := CylinderMesh.new()
+		cap_mesh.top_radius = 0.0
+		cap_mesh.bottom_radius = height * 0.17
+		cap_mesh.height = height * 0.28
+		cap_mesh.radial_segments = 7
+		cap.mesh = cap_mesh
+		cap.position = at + Vector3.UP * (height * 0.88)
+		var cap_material := StandardMaterial3D.new()
+		cap_material.albedo_color = cap_color
+		cap_material.roughness = 0.96
+		cap.material_override = cap_material
+		add_child(cap)
+
+
+func _add_terrain_mesa(at: Vector3, height: float, color: Color) -> void:
+	var mesa := MeshInstance3D.new()
+	mesa.name = "DistantMesa"
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = height * 0.28
+	mesh.bottom_radius = height * 0.52
+	mesh.height = height
+	mesh.radial_segments = 6
+	mesh.rings = 1
+	mesa.mesh = mesh
+	mesa.scale = Vector3(1.55, 1.0, 1.15)
+	mesa.position = at + Vector3.UP * (height * 0.5)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 1.0
+	mesa.material_override = material
+	add_child(mesa)
+
+
+func _build_route_structures(route: PackedVector3Array, width: float, track: Dictionary) -> void:
+	var biome := str(track.get("biome", "coast"))
+	if biome in ["mountain", "canyon", "forest"]:
+		_build_tunnel_portal(route, 10, width, Color("#26394a"))
+		_build_tunnel_portal(route, 42, width, Color("#26394a"))
+	elif biome in ["city", "space", "volcano"]:
+		_build_overpass(route, 34, width, Color("#26384b"))
+
+
+func _build_tunnel_portal(route: PackedVector3Array, index: int, width: float, color: Color) -> void:
+	var previous := route[(index - 1 + route.size()) % route.size()]
+	var next := route[(index + 1) % route.size()]
+	var forward := (next - previous).normalized()
+	var side := Vector3(-forward.z, 0.0, forward.x)
+	var center := route[index]
+	var yaw := atan2(-forward.x, -forward.z)
+	var offset := width * 0.5 + 1.35
+	for direction in [-1.0, 1.0]:
+		_add_visual_box("TunnelPortalPillar", center + side * direction * offset + Vector3.UP * 3.35, Vector3(1.15, 6.7, 1.25), color, yaw)
+		_add_visual_box("TunnelPortalFoot", center + side * direction * offset + Vector3.UP * 0.25, Vector3(1.8, 0.5, 2.0), Color("#405367"), yaw)
+	_add_visual_box("TunnelPortalHeader", center + Vector3.UP * 6.55, Vector3(width + 4.4, 1.1, 1.4), color, yaw)
+	_add_visual_box("TunnelRoof", center - forward * 4.2 + Vector3.UP * 7.0, Vector3(width + 4.4, 0.65, 9.0), Color("#172432"), yaw)
+	_add_visual_box("TunnelRoofRib", center - forward * 8.3 + Vector3.UP * 6.7, Vector3(width + 4.4, 0.38, 0.48), Color("#516579"), yaw)
+	_add_emissive_box("TunnelPortalStrip", center + Vector3.UP * 6.05, Vector3(width + 3.8, 0.12, 0.16), Color("#20cce9"))
+
+
+func _build_overpass(route: PackedVector3Array, index: int, width: float, color: Color) -> void:
+	var previous := route[(index - 1 + route.size()) % route.size()]
+	var next := route[(index + 1) % route.size()]
+	var forward := (next - previous).normalized()
+	var side := Vector3(-forward.z, 0.0, forward.x)
+	var center := route[index]
+	var yaw := atan2(-forward.x, -forward.z)
+	var span := width + 16.0
+	for direction in [-1.0, 1.0]:
+		_add_visual_box("OverpassSupport", center + side * direction * (span * 0.43) + Vector3.UP * 4.0, Vector3(1.0, 8.0, 1.2), color, yaw)
+	_add_visual_box("OverpassDeck", center + Vector3.UP * 8.0, Vector3(span, 1.1, 7.0), Color("#172637"), yaw)
+	_add_visual_box("OverpassEdgeGlow", center + Vector3.UP * 8.62, Vector3(span - 1.0, 0.12, 0.18), Color("#20cce9"), yaw)
+
 
 func _add_horizon_building(at: Vector3, height: float, index: int) -> void:
 	var building := MeshInstance3D.new()
