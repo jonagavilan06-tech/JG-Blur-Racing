@@ -49,3 +49,9 @@ El mando móvil ahora acepta únicamente valores booleanos reales para cada acci
 
 ## Nuevas superficies de circuito
 Los circuitos ahora colocan seis zonas de efecto por vuelta en lugar de cuatro. Además de aceite y franjas de impulso, los trazados de montaña o con nieve pueden generar placas de hielo; los bosques, cañones y circuitos con lluvia pueden generar barro. Cada superficie aplica una pérdida temporal de velocidad y agarre con intensidad diferenciada, y el escudo evita esos efectos. Son zonas arcade discretas, no simulación física completa del terreno.
+
+
+## Controller, camera and combat safeguards
+- The phone controller rejects requests unless all eight control actions are present and each value is a real boolean. The browser controller sends the complete state on every update; incomplete or malformed clients cannot reserve player slots.
+- Split-screen camera follow interpolation uses an exponential time-based blend. Automated checks compare the accumulated response at 30, 60 and 120 frames per second.
+- The car accepts only the four defined power-up types (Pulse, Shield, Surge and EMP). Unknown pickup identifiers are rejected, and zero or negative effect durations cannot apply slow, EMP or shield status changes.
