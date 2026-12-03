@@ -27,9 +27,10 @@ var info_label: Label
 func _ready() -> void:
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	selected_preset = get_default_profile(OS.has_feature("android"), DisplayServer.is_touchscreen_available())
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) == OK:
-		selected_preset = str(config.get_value("graphics", "preset", "tv"))
+		selected_preset = str(config.get_value("graphics", "preset", selected_preset))
 	if not PRESETS.has(selected_preset):
 		selected_preset = "tv"
 	var profile: Dictionary = PRESETS[selected_preset]
@@ -39,6 +40,9 @@ func _ready() -> void:
 	msaa_level = int(config.get_value("graphics", "msaa", profile["msaa"]))
 	_build_panel()
 	_apply_settings()
+
+static func get_default_profile(is_android: bool, has_touchscreen: bool) -> String:
+	return "balanced" if is_android and has_touchscreen else "tv"
 
 func configure(environment_node: WorldEnvironment, light_node: DirectionalLight3D) -> void:
 	world_environment = environment_node
