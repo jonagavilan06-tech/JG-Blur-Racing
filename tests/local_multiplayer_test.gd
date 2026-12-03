@@ -49,6 +49,7 @@ func _run_all_tests() -> void:
 	await _test_garage_responsive_layout()
 	await _test_graphics_panel_responsive()
 	_test_track_catalog()
+	_test_track_surface_visuals()
 	_test_track_hazard_effects()
 	_test_surface_hazard_profiles()
 	_test_mobile_touch_controls()
@@ -1444,6 +1445,44 @@ func _test_game_configuration_sanitization() -> void:
 		return
 	if GameManager.format_race_time(INF) != "00:00.00" or GameManager.format_race_time(NAN) != "00:00.00":
 		_fail("Race timer did not safely handle non-finite saved or runtime values")
+
+
+func _test_track_surface_visuals() -> void:
+	var builder := TrackBuilder.new()
+	root.add_child(builder)
+	var route := builder.build({
+		"layout": "metro",
+		"biome": "city",
+		"weather": "rain",
+		"road": Color("#303943"),
+		"barrier": Color("#d94c4c"),
+		"ground": Color("#303b32")
+	})
+	var asphalt := builder.get_node_or_null("ContinuousAsphaltSurface") as MeshInstance3D
+	if route.size() != TrackBuilder.POINT_COUNT or asphalt == null:
+		_fail("Track builder did not create the continuous asphalt surface")
+		builder.queue_free()
+		return
+	if asphalt.mesh == null or asphalt.mesh.get_surface_count() != 1:
+		_fail("Continuous asphalt surface did not produce a valid single mesh")
+		builder.queue_free()
+		return
+	var vertices: PackedVector3Array = asphalt.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	if vertices.size() < TrackBuilder.POINT_COUNT * 6:
+		_fail("Continuous asphalt surface is missing road vertices")
+		builder.queue_free()
+		return
+	var asphalt_material := asphalt.material_override as ShaderMaterial
+	if asphalt_material == null or not is_equal_approx(float(asphalt_material.get_shader_parameter("wetness")), 0.82):
+		_fail("Rain weather did not apply the wet asphalt material profile")
+		builder.queue_free()
+		return
+	if builder.find_children("CurveRumbleStrip_*", "MeshInstance3D", true, false).is_empty():
+		_fail("Sharp track corners did not receive outer rumble strips")
+		builder.queue_free()
+		return
+	builder.queue_free()
+	await process_frame
 
 func _fail(message: String) -> void:
 	test_failed = true
