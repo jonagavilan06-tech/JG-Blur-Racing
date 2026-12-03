@@ -27,6 +27,15 @@ var paint_label: Label
 var wheel_label: Label
 var ride_label: Label
 var size_label: Label
+var spoiler_label: Label
+var bumper_label: Label
+var skirt_label: Label
+var hood_label: Label
+var spoiler_index := 0
+var bumper_index := 0
+var skirt_index := 0
+var hood_index := 0
+var body_styles: Array[String] = ["Original", "Street", "Sport", "Racing"]
 
 func _ready() -> void:
 	settings = Customization.new()
@@ -69,6 +78,10 @@ func _build_ui() -> void:
 	wheel_label = _add_option(column, "RUEDAS", "Cambiar color")
 	ride_label = _add_option(column, "SUSPENSIÓN", "Cambiar altura")
 	size_label = _add_option(column, "TAMAÑO DE RUEDAS", "Cambiar tamaño")
+	spoiler_label = _add_option(column, "ALERÓN", "Cambiar estilo")
+	bumper_label = _add_option(column, "PARACHOQUES", "Cambiar estilo")
+	skirt_label = _add_option(column, "FALDONES", "Cambiar estilo")
+	hood_label = _add_option(column, "CAPÓ", "Cambiar estilo")
 
 	var close_button := Button.new()
 	close_button.text = "VOLVER A LA CARRERA"
@@ -105,6 +118,22 @@ func _cycle(option: String) -> void:
 		"TAMAÑO DE RUEDAS":
 			wheel_size_index = (wheel_size_index + 1) % wheel_scales.size()
 			settings.wheel_scale = wheel_scales[wheel_size_index]
+	settings.spoiler_style = spoiler_index
+	settings.bumper_style = bumper_index
+	settings.skirt_style = skirt_index
+	settings.hood_style = hood_index
+		"ALERÓN":
+			spoiler_index = (spoiler_index + 1) % body_styles.size()
+			settings.spoiler_style = spoiler_index
+		"PARACHOQUES":
+			bumper_index = (bumper_index + 1) % body_styles.size()
+			settings.bumper_style = bumper_index
+		"FALDONES":
+			skirt_index = (skirt_index + 1) % body_styles.size()
+			settings.skirt_style = skirt_index
+		"CAPÓ":
+			hood_index = (hood_index + 1) % body_styles.size()
+			settings.hood_style = hood_index
 	_update_labels()
 	_apply()
 	_save_settings()
@@ -114,6 +143,10 @@ func _update_labels() -> void:
 	wheel_label.text = wheel_colors[wheel_index].to_html(false)
 	ride_label.text = "%+.2f" % ride_heights[ride_index]
 	size_label.text = "%.2fx" % wheel_scales[wheel_size_index]
+	spoiler_label.text = body_styles[spoiler_index]
+	bumper_label.text = body_styles[bumper_index]
+	skirt_label.text = body_styles[skirt_index]
+	hood_label.text = body_styles[hood_index]
 
 func _apply() -> void:
 	if is_instance_valid(target_car) and target_car.has_method("apply_customization"):
@@ -126,6 +159,10 @@ func _save_settings() -> void:
 	file.set_value("garage", "wheel_index", wheel_index)
 	file.set_value("garage", "ride_index", ride_index)
 	file.set_value("garage", "wheel_size_index", wheel_size_index)
+	file.set_value("garage", "spoiler_index", spoiler_index)
+	file.set_value("garage", "bumper_index", bumper_index)
+	file.set_value("garage", "skirt_index", skirt_index)
+	file.set_value("garage", "hood_index", hood_index)
 	file.save(SAVE_PATH)
 
 func _load_settings() -> void:
@@ -137,6 +174,10 @@ func _load_settings() -> void:
 	wheel_index = clampi(int(file.get_value("garage", "wheel_index", 0)), 0, wheel_colors.size() - 1)
 	ride_index = clampi(int(file.get_value("garage", "ride_index", 1)), 0, ride_heights.size() - 1)
 	wheel_size_index = clampi(int(file.get_value("garage", "wheel_size_index", 1)), 0, wheel_scales.size() - 1)
+	spoiler_index = clampi(int(file.get_value("garage", "spoiler_index", 0)), 0, 3)
+	bumper_index = clampi(int(file.get_value("garage", "bumper_index", 0)), 0, 3)
+	skirt_index = clampi(int(file.get_value("garage", "skirt_index", 0)), 0, 3)
+	hood_index = clampi(int(file.get_value("garage", "hood_index", 0)), 0, 3)
 	_update_settings_from_indices()
 
 func _update_settings_from_indices() -> void:
