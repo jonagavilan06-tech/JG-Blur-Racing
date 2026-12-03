@@ -26,6 +26,9 @@ jobs:
       - name: Import and validate project
         run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --quit
 
+      - name: Run strict script and main-scene validation
+        run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --path . --script tests/project_validation_test.gd
+
       - name: Run headless game startup smoke test
         run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --path . --quit-after 5
 
