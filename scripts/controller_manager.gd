@@ -45,7 +45,7 @@ static func reconcile_slots(current_slots: Array, connected_devices: Array, devi
 		next_slots.append({
 			"player": player_number,
 			"device_id": device_id,
-			"device_name": str(device_names.get(device_id, current.get("device_name", "Mando")))
+			"device_name": sanitize_device_name(device_names.get(device_id, current.get("device_name", "Mando")))
 		})
 		retained_devices.append(device_id)
 		occupied_players.append(player_number)
@@ -63,7 +63,7 @@ static func reconcile_slots(current_slots: Array, connected_devices: Array, devi
 		next_slots.append({
 			"player": free_player,
 			"device_id": device_id,
-			"device_name": str(device_names.get(device_id, "Mando"))
+			"device_name": sanitize_device_name(device_names.get(device_id, "Mando"))
 		})
 		retained_devices.append(device_id)
 		occupied_players.append(free_player)
@@ -88,3 +88,16 @@ func get_assigned_device(player_number: int) -> int:
 		if int(slot["player"]) == player_number:
 			return int(slot["device_id"])
 	return -1
+
+static func sanitize_device_name(value: Variant) -> String:
+	var raw_name := str(value).strip_edges()
+	var safe_name := ""
+	for index in range(raw_name.length()):
+		var codepoint := raw_name.unicode_at(index)
+		if codepoint < 32 or codepoint == 127:
+			continue
+		safe_name += String.chr(codepoint)
+		if safe_name.length() >= 32:
+			break
+	safe_name = safe_name.strip_edges()
+	return safe_name if not safe_name.is_empty() else "Mando"
