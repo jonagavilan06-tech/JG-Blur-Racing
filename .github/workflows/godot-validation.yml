@@ -94,6 +94,7 @@ jobs:
 
       - name: Diagnose Android SDK and ADB before export
         run: |
+          set -euxo pipefail
           echo "ANDROID_HOME=$ANDROID_HOME"
           echo "JAVA_HOME=$JAVA_HOME"
           test -d "$ANDROID_HOME/platforms/android-35"
@@ -104,26 +105,13 @@ jobs:
           "$JAVA_HOME/bin/java" -version
           ls -lh "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
           ls -lh "$HOME/.android/debug.keystore"
-          find "$ANDROID_HOME" -maxdepth 3 -type d | sort | grep -E 'platforms/android-35|build-tools/35.0.0|platform-tools        run: |
-          mkdir -p build
-          ./Godot_v4.4.1-stable_linux.x86_64 --headless --path . \
-            --verbose --export-debug "Android - APK universal" build/JG-Blur-Racing-debug.apk
-          test -s build/JG-Blur-Racing-debug.apk
-          ls -lh build/JG-Blur-Racing-debug.apk
-
-      - name: Upload installable debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: JG-Blur-Racing-Android-debug
-          path: build/JG-Blur-Racing-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-
+          find "$ANDROID_HOME" -maxdepth 3 -type d | sort | grep -E 'platforms/android-35|build-tools/35.0.0|platform-tools$'
 
       - name: Export debug APK for Android phones
         run: |
+          set -euxo pipefail
           mkdir -p build
-          ./Godot_v4.4.1-stable_linux.x86_64 --headless --path . \
+          ./Godot_v4.4.1-stable_linux.x86_64 --headless --path . --verbose \
             --export-debug "Android - APK universal" build/JG-Blur-Racing-debug.apk
           test -s build/JG-Blur-Racing-debug.apk
           ls -lh build/JG-Blur-Racing-debug.apk
