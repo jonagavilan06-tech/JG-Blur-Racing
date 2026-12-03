@@ -52,7 +52,7 @@ The project targets Android phones and Android TV only. The project uses the GL 
 All code and placeholder geometry in this repository are original. No Blur game assets, tracks, models, music, branding or proprietary materials are included. Added third-party assets must have documented licenses.
 
 
-The phone controller now generates an offline QR code inside the game from the local session URL; no external QR service or cloud account is used. The QR encoder is included under `addons/kenyoni/qr_code/` with its MIT license. The QR/session flow still requires runtime testing on the target TV and phone.
+The phone controller now generates an offline QR code inside the game from the local session URL; no external QR service or cloud account is used. Its HTTP parser now rejects duplicate or malformed Content-Length headers, unsupported transfer encoding, oversized bodies and mismatched body lengths before parsing controller input. The QR encoder is included under `addons/kenyoni/qr_code/` with its MIT license. The QR/session flow still requires runtime testing on the target TV and phone.
 
 
 ### Mando móvil con varios teléfonos
