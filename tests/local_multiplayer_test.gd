@@ -320,6 +320,15 @@ func _test_ai_driving_profiles() -> void:
 		return
 	if ArcadeCar.choose_ai_overtake_side(1.5) >= 0.0 or ArcadeCar.choose_ai_overtake_side(-1.5) <= 0.0:
 		_fail("AI overtake side did not choose the clear side of nearby traffic")
+		return
+	if not ArcadeCar.should_ai_use_powerup("pulse", 12.0, 20.0, 27.0, false, false):
+		_fail("AI did not use pulse against a nearby human racer")
+		return
+	if not ArcadeCar.should_ai_use_powerup("shield", 30.0, 20.0, 27.0, true, false):
+		_fail("AI did not activate a shield while slowed")
+		return
+	if not ArcadeCar.should_ai_use_powerup("surge", 30.0, 20.0, 27.0, false, false) or ArcadeCar.should_ai_use_powerup("surge", 20.0, 27.0, 27.0, false, true):
+		_fail("AI surge activation conditions are incorrect")
 
 func _test_race_time_formatting() -> void:
 	if GameManager.format_race_time(0.0) != "00:00.00":
