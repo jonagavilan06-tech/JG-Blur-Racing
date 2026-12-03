@@ -223,7 +223,7 @@ func apply_customization(config) -> void:
 		paint.metallic = config.paint_metallic
 		paint.roughness = config.paint_roughness
 		chassis.material_override = paint
-\tvar spoiler := get_node_or_null("BodyKit/Spoiler") as Node3D
+	var spoiler := get_node_or_null("BodyKit/Spoiler") as Node3D
 	var front_bumper := get_node_or_null("BodyKit/FrontBumper") as Node3D
 	var rear_bumper := get_node_or_null("BodyKit/RearBumper") as Node3D
 	var side_skirts := get_node_or_null("BodyKit/SideSkirts") as Node3D
