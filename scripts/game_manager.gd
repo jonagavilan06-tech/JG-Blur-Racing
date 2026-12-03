@@ -9,6 +9,7 @@ const TrackCatalog = preload("res://scripts/track_catalog.gd")
 const TrackBuilder = preload("res://scripts/track_builder.gd")
 const GraphicsSettings = preload("res://scripts/graphics_settings.gd")
 const PhoneControllerServer = preload("res://scripts/phone_controller_server.gd")
+const QRCode = preload("res://addons/kenyoni/qr_code/qr_code.gd")
 
 const TRACK_POINT_COUNT := 48
 const TRACK_RADIUS_X := 36.0
@@ -34,6 +35,9 @@ var graphics_ui: CanvasLayer
 var phone_controller: Node
 var phone_controller_label: Label
 var phone_controller_button: Button
+var phone_qr_panel: PanelContainer
+var phone_qr_texture: TextureRect
+var phone_qr_url_label: Label
 var camera_rig: Node3D
 var chase_camera: Camera3D
 var camera_mode := 0
@@ -318,6 +322,27 @@ func _build_hud() -> void:
 	phone_controller_label.text = "Celular como mando: desactivado"
 	canvas.add_child(phone_controller_label)
 
+	phone_qr_panel = PanelContainer.new()
+	phone_qr_panel.position = Vector2(22, 246)
+	phone_qr_panel.custom_minimum_size = Vector2(286, 340)
+	phone_qr_panel.visible = false
+	canvas.add_child(phone_qr_panel)
+	var qr_stack := VBoxContainer.new()
+	phone_qr_panel.add_child(qr_stack)
+	phone_qr_url_label = Label.new()
+	phone_qr_url_label.text = "Escanea con la cámara del celular"
+	phone_qr_url_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	qr_stack.add_child(phone_qr_url_label)
+	phone_qr_texture = TextureRect.new()
+	phone_qr_texture.custom_minimum_size = Vector2(260, 260)
+	phone_qr_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	phone_qr_texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	qr_stack.add_child(phone_qr_texture)
+	var close_qr_button := Button.new()
+	close_qr_button.text = "OCULTAR QR"
+	close_qr_button.pressed.connect(func(): phone_qr_panel.visible = false)
+	qr_stack.add_child(close_qr_button)
+
 	var pause_button := Button.new()
 	pause_button.text = "PAUSA"
 	pause_button.anchor_left = 1.0
@@ -339,13 +364,21 @@ func _toggle_phone_controller() -> void:
 		phone_controller.call("stop_server")
 		phone_controller_button.text = "MANDO MÓVIL"
 		phone_controller_label.text = "Celular como mando: desactivado"
+		phone_qr_panel.visible = false
 	else:
 		var result: String = phone_controller.call("start_server")
 		if result.begins_with("http://"):
 			phone_controller_button.text = "CERRAR MANDO"
-			phone_controller_label.text = "Conecta el celular al mismo Wi-Fi y abre:\n" + result
+			phone_controller_label.text = "Conecta el celular al mismo Wi-Fi"
+			phone_qr_url_label.text = result
+			var qr := QRCode.new(QRCode.ErrorCorrection.MEDIUM)
+			qr.put_byte(result.to_utf8_buffer())
+			var qr_image: Image = QRCode.generate_image(qr.encode(), 6, Color.WHITE, Color("#101827"), 4)
+			phone_qr_texture.texture = ImageTexture.create_from_image(qr_image)
+			phone_qr_panel.visible = true
 		else:
 			phone_controller_label.text = result
+			phone_qr_panel.visible = false
 
 func _build_powerups() -> void:
 	var types := ["pulse", "shield", "surge"]
