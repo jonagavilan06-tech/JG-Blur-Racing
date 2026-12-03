@@ -245,3 +245,10 @@ Los seis puntos de recogida de poderes ahora alternan entre carriles izquierdo, 
 - La cámara de cada vista dividida aleja suavemente el encuadre al aumentar la velocidad y se acerca al desacelerar; el modo de cámara frontal conserva su distancia negativa y no se sobrescribe.
 - La página del mando móvil libera todos los botones si el navegador pierde el foco o pasa a segundo plano. Si el teléfono suspende por completo el navegador, sigue actuando el vencimiento de sesión del servidor como protección adicional.
 - Se añadieron pruebas para el encuadre a distintas velocidades, el modo de escala por cantidad de jugadores y la liberación de controles al perder el foco.
+
+
+## Validación adicional de personalización y progreso
+- La personalización del vehículo normaliza canales RGBA, sustituye colores no finitos por valores seguros y limita índices y parámetros numéricos incluso cuando los datos guardados están dañados.
+- Las zonas de efecto controlan el tiempo de reentrada con validación de marcas de tiempo y limpieza de identificadores antiguos; el registro interno queda acotado para sesiones largas.
+- El historial de victorias por evento limita la cantidad de claves cargadas y los contadores normalizan también sus valores de respaldo. Las compras rechazan precios y niveles fuera de los límites del perfil.
+- Se añadieron pruebas para colores inválidos, índices, tiempos de reentrada y límites de datos de carrera.
