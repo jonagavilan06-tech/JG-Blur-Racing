@@ -43,6 +43,9 @@ var ai_skill := 0.88
 var ai_lane_offset := 0.0
 var ai_traffic_scan_timer := 0.0
 var ai_cached_traffic_offset := 0.0
+var ai_power_scan_timer := 0.0
+var ai_cached_nearest_rival_distance := INF
+var ai_cached_nearest_human_distance := INF
 var drift_intensity := 0.0
 var collision_recovery_time := 0.0
 var race_waypoint_index := 1
@@ -317,30 +320,36 @@ static func calculate_ai_corner_speed_factor(corner_angle: float, grip: float, s
 
 func _update_ai_powerup_usage() -> void:
 	if held_powerup.is_empty():
+		ai_power_scan_timer = 0.0
 		return
-	if held_powerup == "shield" and slow_time > 0.0:
+	if held_powerup == "shield" and should_ai_use_shield(slow_time > 0.0, oil_grip_time > 0.0, emp_time > 0.0):
 		activate_powerup()
 		return
-	if held_powerup == "surge" and current_speed > ai_cruise_speed * 0.6 and boost_time <= 0.0:
+	if held_powerup == "surge" and should_ai_use_powerup("surge", INF, current_speed, ai_cruise_speed, false, boost_time > 0.0):
 		activate_powerup()
 		return
-	if held_powerup == "emp":
-		var nearest_rival_distance := INF
-		for other in get_tree().get_nodes_in_group("race_cars"):
-			if other == self or not is_instance_valid(other):
-				continue
-			nearest_rival_distance = minf(nearest_rival_distance, global_position.distance_to((other as Node3D).global_position))
-		if nearest_rival_distance <= 18.0:
-			activate_powerup()
+	if held_powerup != "emp" and held_powerup != "pulse":
 		return
-	if held_powerup == "pulse":
-		var nearest_human_distance := INF
-		for other in get_tree().get_nodes_in_group("race_cars"):
-			if other == self or not is_instance_valid(other) or bool(other.get("ai_controlled")):
-				continue
-			nearest_human_distance = minf(nearest_human_distance, global_position.distance_to((other as Node3D).global_position))
-		if nearest_human_distance <= PULSE_RADIUS:
-			activate_powerup()
+	ai_power_scan_timer -= get_physics_process_delta_time()
+	if ai_power_scan_timer > 0.0:
+		return
+	ai_power_scan_timer = 0.2
+	ai_cached_nearest_rival_distance = INF
+	ai_cached_nearest_human_distance = INF
+	for other in get_tree().get_nodes_in_group("race_cars"):
+		if other == self or not is_instance_valid(other) or not other is Node3D:
+			continue
+		var distance := global_position.distance_to((other as Node3D).global_position)
+		ai_cached_nearest_rival_distance = minf(ai_cached_nearest_rival_distance, distance)
+		if not bool(other.get("ai_controlled")):
+			ai_cached_nearest_human_distance = minf(ai_cached_nearest_human_distance, distance)
+	if held_powerup == "emp" and should_ai_use_powerup("emp", ai_cached_nearest_rival_distance, current_speed, ai_cruise_speed, false, false):
+		activate_powerup()
+	elif held_powerup == "pulse" and should_ai_use_powerup("pulse", ai_cached_nearest_human_distance, current_speed, ai_cruise_speed, false, false):
+		activate_powerup()
+
+static func should_ai_use_shield(slowed: bool, oil_slipping: bool, emp_disrupted: bool) -> bool:
+	return slowed or oil_slipping or emp_disrupted
 
 static func should_ai_use_powerup(power_type: String, target_distance: float, current_speed_value: float, cruise_speed: float, slowed: bool, boosting: bool) -> bool:
 	match power_type:
