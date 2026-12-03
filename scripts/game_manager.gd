@@ -83,8 +83,9 @@ static func sanitize_weather_id(value: String, fallback: String = "clear") -> St
 	return candidate if WEATHER_IDS.has(candidate) else safe_fallback
 
 static func sanitize_lap_target(value: Variant, fallback: int = 3) -> int:
+	var safe_fallback := clampi(fallback, 1, 20)
 	if typeof(value) != TYPE_INT:
-		return fallback
+		return safe_fallback
 	return clampi(int(value), 1, 20)
 
 static func sanitize_best_lap_records(value: Variant) -> Dictionary:
