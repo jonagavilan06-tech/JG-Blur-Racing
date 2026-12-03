@@ -20,6 +20,11 @@ func _initialize() -> void:
 		push_error("A secondary export preset remains; Android must be the only export target")
 		quit(1)
 		return
+	var project_settings := ConfigFile.new()
+	if project_settings.load("res://project.godot") != OK or project_settings.get_value("rendering", "textures/vram_compression/import_etc2_astc", false) != true:
+		push_error("Android export requires ETC2/ASTC texture import to be enabled")
+		quit(1)
+		return
 	var options := "preset.0.options"
 	var required := {
 		"package/unique_name": "com.jgblur.racing",
