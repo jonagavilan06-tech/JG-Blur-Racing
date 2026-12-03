@@ -312,8 +312,16 @@ static func calculate_collision_tangent_retention(impact: float) -> float:
 static func calculate_brake_light_energy(throttle: float) -> float:
 	return 2.7 if throttle < -0.05 else 1.6
 
+static func sanitize_grip_component(value: float, fallback: float, minimum: float, maximum: float) -> float:
+	if not is_finite(value):
+		return fallback
+	return clampf(value, minimum, maximum)
+
 static func calculate_effective_grip(surface_value: float, vehicle_value: float, oil_multiplier: float) -> float:
-	return surface_value * vehicle_value * clampf(oil_multiplier, 0.35, 1.0)
+	var safe_surface := sanitize_grip_component(surface_value, 1.0, 0.3, 1.5)
+	var safe_vehicle := sanitize_grip_component(vehicle_value, 1.0, 0.3, 1.5)
+	var safe_oil := sanitize_grip_component(oil_multiplier, 1.0, 0.35, 1.0)
+	return safe_surface * safe_vehicle * safe_oil
 
 static func calculate_ai_corner_speed_factor(corner_angle: float, grip: float, skill: float = 0.88) -> float:
 	var severity := clampf((corner_angle - 0.12) / 1.35, 0.0, 1.0)
