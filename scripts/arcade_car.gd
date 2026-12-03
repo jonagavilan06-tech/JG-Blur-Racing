@@ -125,7 +125,7 @@ func _was_joy_button_pressed(button_index: int) -> bool:
 	var previous := bool(get_meta(key, false))
 	var current := Input.is_joy_button_pressed(player_device_id, button_index)
 	set_meta(key, current)
-	return previous
+	return current and not previous
 
 func _update_visual_handling(delta: float) -> void:
 	var chassis := get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
