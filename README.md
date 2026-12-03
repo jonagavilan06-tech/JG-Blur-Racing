@@ -252,3 +252,10 @@ Los seis puntos de recogida de poderes ahora alternan entre carriles izquierdo, 
 - Las zonas de efecto controlan el tiempo de reentrada con validación de marcas de tiempo y limpieza de identificadores antiguos; el registro interno queda acotado para sesiones largas.
 - El historial de victorias por evento limita la cantidad de claves cargadas y los contadores normalizan también sus valores de respaldo. Las compras rechazan precios y niveles fuera de los límites del perfil.
 - Se añadieron pruebas para colores inválidos, índices, tiempos de reentrada y límites de datos de carrera.
+
+
+## Ajustes de integridad y conexión móvil
+- El historial de victorias por evento conserva el límite de 128 eventos también durante una sesión activa; ganar repetidamente un evento ya registrado sigue actualizando su contador, mientras un evento nuevo no desborda el historial.
+- La generación de pistas usa los colores ya saneados para barreras y reflectores, no los valores originales sin validar. Los datos visuales malformados reciben los colores de reserva antes de crear geometría.
+- El mando móvil envía su latido de estado cada 250 ms en lugar de 120 ms; los botones siguen enviando cambios inmediatamente y el servidor mantiene su vencimiento de sesión para detectar desconexiones. Esto reduce solicitudes periódicas sin cambiar el esquema de controles.
+- Las pruebas automatizadas verifican el límite dinámico del historial y la creación de geometría de pista con metadatos visuales inválidos. La tasa real de respuesta del mando y la compatibilidad con el televisor aún requieren pruebas físicas.
