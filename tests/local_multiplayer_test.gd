@@ -105,6 +105,9 @@ func _test_career_progression() -> void:
 	if career.races_completed != 1 or career.victories != 1 or career.podiums != 1:
 		_fail("Career race, victory or podium statistics were not updated")
 		return
+	if career.get_event_win_count("coast") != 1:
+		_fail("Career did not record a win for its event identifier")
+		return
 	var second_win := career.record_race(1, 4, "forest")
 	if not bool(second_win["level_up"]) or career.level != 2 or career.experience != 30:
 		_fail("Career level did not increase after reaching the XP threshold")
@@ -116,8 +119,8 @@ func _test_career_progression() -> void:
 	var loaded := CareerProgression.new()
 	loaded.save_path = career.save_path
 	loaded.load_profile()
-	if loaded.credits != 1350 or loaded.last_event != "metro" or loaded.victories != 2:
-		_fail("Career profile did not persist all updated statistics")
+	if loaded.credits != 1350 or loaded.last_event != "metro" or loaded.victories != 2 or loaded.get_event_win_count("coast") != 1 or loaded.get_event_win_count("forest") != 1:
+		_fail("Career profile did not persist all updated statistics and event wins")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
 
 func _test_career_events_and_economy() -> void:
