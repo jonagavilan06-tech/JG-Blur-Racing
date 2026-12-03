@@ -189,29 +189,34 @@ func _add_track_reflector(at: Vector3, track: Dictionary) -> void:
 
 func _build_landmarks(route: PackedVector3Array, track: Dictionary) -> void:
 	var biome: String = track.get("biome", "coast")
+	# Populate both sides of the circuit so the track does not look empty.
 	for i in range(0, route.size(), 4):
 		var p := route[i]
 		var outward := Vector3(p.x, 0.0, p.z).normalized()
-		var offset := outward * 17.0
-		match biome:
-			"forest":
-				_add_tree(p + offset, 3.0 + float(i % 3))
-			"city":
-				_add_building(p + offset, 3.0 + float(i % 4))
-			"desert":
-				_add_rock(p + offset, 2.0 + float(i % 3))
-			"alien":
-				_add_crystal(p + offset, 3.0 + float(i % 3))
-			"space":
-				_add_star_pylon(p + offset, 3.0 + float(i % 3))
-			"mountain":
-				_add_snow_pine(p + offset, 4.0 + float(i % 3))
-			"volcano":
-				_add_lava_spire(p + offset, 3.5 + float(i % 3))
-			"canyon":
-				_add_canyon_arch(p + offset, 4.0 + float(i % 3))
-			_:
-				_add_palm(p + offset, 3.5 + float(i % 3))
+		var lateral := Vector3(-outward.z, 0.0, outward.x)
+		for side in [-1.0, 1.0]:
+			var offset := outward * 18.0 + lateral * side * 6.5
+			var landmark_position := p + offset
+			var height_variant := 3.0 + float((i + int(side * 2.0)) % 3)
+			match biome:
+				"forest":
+					_add_tree(landmark_position, height_variant)
+				"city":
+					_add_building(landmark_position, height_variant)
+				"desert":
+					_add_rock(landmark_position, 2.0 + float(i % 3))
+				"alien":
+					_add_crystal(landmark_position, height_variant)
+				"space":
+					_add_star_pylon(landmark_position, height_variant)
+				"mountain":
+					_add_snow_pine(landmark_position, 4.0 + float(i % 3))
+				"volcano":
+					_add_lava_spire(landmark_position, 3.5 + float(i % 3))
+				"canyon":
+					_add_canyon_arch(landmark_position, 4.0 + float(i % 3))
+				_:
+					_add_palm(landmark_position, 3.5 + float(i % 3))
 
 func _add_snow_pine(at: Vector3, height: float) -> void:
 	_add_cylinder(at + Vector3.UP * (height * 0.28), 0.24, height * 0.56, Color("#5b514b"))
