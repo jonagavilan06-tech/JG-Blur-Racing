@@ -322,6 +322,21 @@ func _test_ai_driving_profiles() -> void:
 	if ArcadeCar.choose_ai_overtake_side(1.5) >= 0.0 or ArcadeCar.choose_ai_overtake_side(-1.5) <= 0.0:
 		_fail("AI overtake side did not choose the clear side of nearby traffic")
 		return
+	if not ArcadeCar.should_ai_use_powerup("emp", 12.0, 20.0, 27.0, false, false) or ArcadeCar.should_ai_use_powerup("emp", 22.0, 20.0, 27.0, false, false):
+		_fail("AI EMP activation range is incorrect")
+		return
+	var emp_target := ArcadeCar.new()
+	emp_target.boost_time = 0.8
+	emp_target.apply_emp(1.8)
+	if emp_target.emp_time < 1.8 or emp_target.boost_time != 0.0:
+		_fail("EMP did not disable active boost and apply its disruption timer")
+		emp_target.free()
+		return
+	emp_target.shield_time = 2.0
+	emp_target.apply_emp(1.8)
+	if emp_target.emp_time != 0.0:
+		_fail("Shield did not protect a racer from EMP")
+	emp_target.free()
 	if not ArcadeCar.should_ai_use_powerup("pulse", 12.0, 20.0, 27.0, false, false):
 		_fail("AI did not use pulse against a nearby human racer")
 		return
