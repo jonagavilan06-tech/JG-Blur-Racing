@@ -200,3 +200,6 @@ The Android TV version remains 3D, with a clean image and rounded vehicle silhou
 - Track hazards now alternate across left, right and center driving lanes instead of placing every pickup/effect on the centerline. Lane offsets follow each segment's local route direction and remain bounded for narrow circuits.
 - Career save loading now sanitizes completed races, victories, podiums and best position together; wins/podiums cannot exceed completed races and the saved best place cannot exceed the supported 64-racer field.
 - Automated tests cover reverse steering, route-relative hazard lanes, malformed career counters and career-stat consistency. Physical handling and track readability still require device testing.
+
+### Validación del mando móvil
+El servidor Wi-Fi comprueba el esquema completo de cada paquete antes de procesarlo: identificador de cliente de tipo texto, clave de sesión textual cuando corresponde, ocho controles booleanos obligatorios y rechazo de campos inesperados. Los identificadores y claves no se convierten silenciosamente desde números u otros tipos JSON.
