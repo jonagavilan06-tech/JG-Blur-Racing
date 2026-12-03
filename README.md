@@ -192,3 +192,11 @@ The Android TV version remains 3D, with a clean image and rounded vehicle silhou
 - Live race positions now compare each car's distance to its next route waypoint, not only its waypoint counter. This makes same-segment overtakes visible in the HUD and final result while keeping progress continuous across waypoint crossings.
 - The local phone-controller server validates HTTP header syntax, rejects folded or malformed fields, duplicate header names and control characters before parsing request bodies.
 - Automated tests cover ranking continuity, same-segment ordering, invalid route measurements and malformed HTTP headers. These are headless logic checks; real network and driving behavior still need device testing.
+
+
+## Driving, track layout and career-data iteration
+- Reverse steering now inverts vehicle yaw response while the car is backing up; forward steering remains unchanged and invalid speed values use a neutral-safe direction.
+- Live race ranking projects each vehicle position onto its current route segment. Lateral drift and lane choice no longer count as false forward progress, improving same-segment standings.
+- Track hazards now alternate across left, right and center driving lanes instead of placing every pickup/effect on the centerline. Lane offsets follow each segment's local route direction and remain bounded for narrow circuits.
+- Career save loading now sanitizes completed races, victories, podiums and best position together; wins/podiums cannot exceed completed races and the saved best place cannot exceed the supported 64-racer field.
+- Automated tests cover reverse steering, route-relative hazard lanes, malformed career counters and career-stat consistency. Physical handling and track readability still require device testing.
