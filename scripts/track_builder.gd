@@ -129,6 +129,7 @@ func build(track: Dictionary) -> PackedVector3Array:
 			_add_track_reflector(midpoint - side * (width * 0.56) + Vector3.UP * 0.82, safe_track)
 	_add_box("StartFinish", route[0] + Vector3.UP * -0.19, Vector3(width - 0.5, 0.035, 0.8), Color("#f4f2e8"), -PI * 0.5)
 	_build_start_finish_gate(route, width)
+	_build_race_infrastructure(route, width, safe_track)
 	_build_landmarks(route, safe_track)
 	_build_horizon(route, safe_track, dimensions)
 	if weather == "night" or str(safe_track.get("biome", "")) in ["city", "space"]:
@@ -232,6 +233,54 @@ func _build_start_finish_gate(route: PackedVector3Array, width: float) -> void:
 		var light_color: Color = Color("#25d9ff") if index % 2 == 0 else Color("#ff4056")
 		var light_x: float = -width * 0.29 + float(index) * width * 0.58 / 7.0
 		_add_emissive_box("StartGateLight", gate_center + side * light_x + Vector3.UP * 5.02, Vector3(0.22, 0.20, 0.10), light_color)
+
+
+func _build_race_infrastructure(route: PackedVector3Array, width: float, track: Dictionary) -> void:
+	if route.size() < 32:
+		return
+	# Four original overhead gantries break up the horizon and make the circuit feel larger.
+	for index in [12, 28, 44, 60]:
+		var previous := route[(index - 1 + route.size()) % route.size()]
+		var next := route[(index + 1) % route.size()]
+		var forward := (next - previous).normalized()
+		var side := Vector3(-forward.z, 0.0, forward.x)
+		var center := route[index]
+		var yaw := atan2(-forward.x, -forward.z)
+		var support_offset := width * 0.5 + 2.0
+		for direction in [-1.0, 1.0]:
+			_add_visual_box("CircuitGantrySupport", center + side * direction * support_offset + Vector3.UP * 3.1, Vector3(0.48, 6.2, 0.58), Color("#182a3d"), yaw)
+			_add_visual_box("CircuitGantryFoot", center + side * direction * support_offset + Vector3.UP * 0.22, Vector3(1.35, 0.34, 1.2), Color("#30465c"), yaw)
+		_add_visual_box("CircuitGantryBeam", center + Vector3.UP * 6.0, Vector3(width + 4.8, 0.72, 0.72), Color("#101d2b"), yaw)
+		_add_visual_box("CircuitGantryStripe", center + Vector3.UP * 5.54, Vector3(width + 4.5, 0.12, 0.78), Color("#19c8ed"), yaw)
+		for light_index in range(9):
+			var light_x := -width * 0.42 + float(light_index) * width * 0.105
+			var light_color := Color("#25d9ff") if light_index % 2 == 0 else Color("#ff4056")
+			_add_emissive_box("GantrySignal", center + side * light_x + Vector3.UP * 6.05, Vector3(0.34, 0.18, 0.10), light_color)
+	# Grandstands are placed well outside the barriers, never on the racing surface.
+	for index in [20, 52]:
+		_build_track_grandstand(route, index, width, track)
+
+
+func _build_track_grandstand(route: PackedVector3Array, index: int, width: float, track: Dictionary) -> void:
+	var previous := route[(index - 1 + route.size()) % route.size()]
+	var next := route[(index + 1) % route.size()]
+	var forward := (next - previous).normalized()
+	var side := Vector3(-forward.z, 0.0, forward.x)
+	var yaw := atan2(-forward.x, -forward.z)
+	var center := route[index] + side * (width * 0.5 + 10.5)
+	var frame_color := Color("#26384b")
+	var seat_colors := [Color("#e34455"), Color("#e8edf2"), Color("#27b9d7")]
+	_add_visual_box("GrandstandBase", center + Vector3.UP * 0.35, Vector3(13.0, 0.7, 5.6), Color("#182432"), yaw)
+	for row in range(4):
+		var row_height := 0.75 + float(row) * 0.48
+		var row_depth := -1.7 + float(row) * 1.05
+		_add_visual_box("GrandstandSeatRow", center + Vector3(0.0, row_height, row_depth), Vector3(12.0, 0.22, 0.72), seat_colors[row % seat_colors.size()], yaw)
+		_add_visual_box("GrandstandRiser", center + Vector3(0.0, row_height - 0.24, row_depth + 0.34), Vector3(12.0, 0.42, 0.18), frame_color, yaw)
+	_add_visual_box("GrandstandRoof", center + Vector3.UP * 3.25 + Vector3(0.0, 0.0, 0.1), Vector3(13.8, 0.34, 6.8), Color("#111d2b"), yaw)
+	_add_visual_box("GrandstandRoofAccent", center + Vector3.UP * 3.05 + Vector3(0.0, 0.0, -3.1), Vector3(13.4, 0.12, 0.16), Color("#20cce9"), yaw)
+	for support_x in [-5.8, 5.8]:
+		_add_visual_box("GrandstandRoofPost", center + Vector3(support_x, 1.75, 2.45), Vector3(0.28, 3.2, 0.28), frame_color, yaw)
+	_add_emissive_box("GrandstandSignGlow", center + Vector3(0.0, 2.35, -2.95), Vector3(4.8, 0.46, 0.12), Color("#20cce9"))
 
 
 func _add_barrier(label: String, at: Vector3, length: float, color: Color, yaw: float) -> void:
