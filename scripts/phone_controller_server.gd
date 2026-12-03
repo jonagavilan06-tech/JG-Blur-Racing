@@ -6,6 +6,9 @@ class_name PhoneControllerServer
 const PORT := 8765
 const ACTIONS := ["accelerate", "brake", "steer_left", "steer_right", "boost", "use_powerup", "pause_game", "change_camera"]
 const INPUT_TIMEOUT_MS := 1600
+const CLIENT_TIMEOUT_MS := 5000
+const MAX_REQUEST_BYTES := 8192
+const MAX_BODY_BYTES := 2048
 
 var server := TCPServer.new()
 var clients: Array[Dictionary] = []
@@ -56,10 +59,14 @@ func _process(_delta: float) -> void:
 		var peer := server.take_connection()
 		if peer:
 			peer.set_no_delay(true)
-			clients.append({"peer": peer, "buffer": PackedByteArray()})
+			clients.append({"peer": peer, "buffer": PackedByteArray(), "created_ms": Time.get_ticks_msec()})
 	for index in range(clients.size() - 1, -1, -1):
 		var client: Dictionary = clients[index]
 		var peer: StreamPeerTCP = client["peer"]
+		if Time.get_ticks_msec() - int(client.get("created_ms", Time.get_ticks_msec())) > CLIENT_TIMEOUT_MS:
+			peer.disconnect_from_host()
+			clients.remove_at(index)
+			continue
 		peer.poll()
 		if peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
 			clients.remove_at(index)
@@ -72,6 +79,10 @@ func _process(_delta: float) -> void:
 				buffer.append_array(packet[1])
 				client["buffer"] = buffer
 				clients[index] = client
+				if buffer.size() > MAX_REQUEST_BYTES:
+					_respond(peer, 413, "Payload Too Large", "Solicitud demasiado grande")
+					clients.remove_at(index)
+					continue
 		var request_buffer: PackedByteArray = client["buffer"]
 		var request_text: String = request_buffer.get_string_from_utf8()
 		var header_end := request_text.find("\r\n\r\n")
@@ -90,11 +101,19 @@ func _process(_delta: float) -> void:
 			continue
 		var method: String = request_parts[0]
 		var path: String = request_parts[1]
+		if header_end > 4096:
+			_respond(peer, 431, "Request Header Fields Too Large", "Cabeceras demasiado grandes")
+			clients.remove_at(index)
+			continue
 		var content_length := 0
 		for header in header_lines:
 			var lower_header: String = header.to_lower()
 			if lower_header.begins_with("content-length:"):
 				content_length = int(header.get_slice(":", 1).strip_edges())
+		if content_length < 0 or content_length > MAX_BODY_BYTES:
+			_respond(peer, 413, "Payload Too Large", "Contenido demasiado grande")
+			clients.remove_at(index)
+			continue
 		var body_start := header_end + 4
 		var body := request_text.substr(body_start)
 		if body.to_utf8_buffer().size() < content_length:
