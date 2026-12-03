@@ -954,6 +954,29 @@ static func resolve_surface_hazard(track_id: String, weather_id: String) -> Stri
 		return "mud"
 	return "oil"
 
+static func get_track_hazard_lane_offset(index: int) -> float:
+	match posmod(index, 3):
+		0:
+			return -3.2
+		1:
+			return 3.2
+		_:
+			return 0.0
+
+static func calculate_track_hazard_position(track_route: PackedVector3Array, route_index: int, lane_offset: float) -> Vector3:
+	if track_route.size() < 3 or not is_finite(lane_offset):
+		return Vector3.ZERO
+	var safe_index := posmod(route_index, track_route.size())
+	var previous := track_route[(safe_index - 1 + track_route.size()) % track_route.size()]
+	var next := track_route[(safe_index + 1) % track_route.size()]
+	var forward := next - previous
+	forward.y = 0.0
+	if forward.length_squared() <= 0.0001:
+		return track_route[safe_index] + Vector3.UP * -0.12
+	forward = forward.normalized()
+	var lateral := Vector3(-forward.z, 0.0, forward.x)
+	return track_route[safe_index] + lateral * clampf(lane_offset, -5.0, 5.0) + Vector3.UP * -0.12
+
 func _build_track_hazards() -> void:
 	var hazard_points := [8, 17, 22, 30, 38, 43]
 	var surface_hazard := resolve_surface_hazard(current_track_id, current_weather_id)
@@ -963,7 +986,8 @@ func _build_track_hazards() -> void:
 		hazard.name = "TrackHazard_%02d" % i
 		hazard.hazard_type = hazard_types[i]
 		var route_index: int = hazard_points[i] % route.size()
-		hazard.position = route[route_index] + Vector3.UP * -0.12
+		var lane_offset := get_track_hazard_lane_offset(i)
+		hazard.position = calculate_track_hazard_position(route, route_index, lane_offset)
 		add_child(hazard)
 
 func _build_garage() -> void:
@@ -1166,8 +1190,14 @@ func _get_race_progress_score(racer: Node3D) -> float:
 		return 0.0
 	var waypoint_index := clampi(int(racer.get("race_waypoint_index")), 0, route.size() - 1)
 	var previous_index := (waypoint_index - 1 + route.size()) % route.size()
-	var segment_length := route[previous_index].distance_to(route[waypoint_index])
-	var distance_to_waypoint := racer.global_position.distance_to(route[waypoint_index])
+	var segment_vector := route[waypoint_index] - route[previous_index]
+	var segment_length := segment_vector.length()
+	if segment_length <= 0.001:
+		return float(maxi(0, int(racer.get("race_laps")) * route.size() + waypoint_index))
+	var segment_direction := segment_vector / segment_length
+	var from_segment_start := racer.global_position - route[previous_index]
+	var progress_along_segment := clampf(from_segment_start.dot(segment_direction), 0.0, segment_length)
+	var distance_to_waypoint := segment_length - progress_along_segment
 	return calculate_race_progress_score(
 		int(racer.get("race_laps")),
 		waypoint_index,
