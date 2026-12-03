@@ -2,7 +2,7 @@
 
 Original arcade racing game project for Android, Android TV and Windows.
 
-Development is organized into integrated milestones. The initial foundation now includes a Godot project, a procedural test circuit, an original placeholder car, arcade driving physics, chase camera, speed HUD, touch controls, and keyboard/gamepad action mappings.
+Development is organized into integrated milestones. The current prototype includes a closed procedural circuit, an original placeholder car, arcade driving physics, three waypoint-following AI rivals, lap/position tracking, chase camera, speed HUD, touch controls, and keyboard/gamepad action mappings. A data-driven starter customization resource is also in place for paint, wheel color, ride height and wheel scale.
 
 ## Open the project
 1. Install Godot 4.x (standard build).
@@ -20,7 +20,9 @@ Development is organized into integrated milestones. The initial foundation now 
 - Gamepad: default common axis/button mappings; device-specific layouts will be refined during controller testing.
 
 ## Current playable greybox
-- Procedural asphalt road, ground, barriers, lane markers and start line.
+- Closed oval-style procedural asphalt circuit, ground, inner/outer barriers and start/finish line.
+- Three AI rivals following circuit waypoints, with basic lap and position tracking.
+- Starter vehicle customization data for paint, wheel color, ride height and wheel scale (garage UI and persistent saving are not implemented yet).
 - Original primitive placeholder vehicle with collision.
 - Arcade acceleration, braking, reverse, steering and temporary boost.
 - Chase camera and speed readout.
