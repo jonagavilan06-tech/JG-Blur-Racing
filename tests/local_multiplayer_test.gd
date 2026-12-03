@@ -134,6 +134,10 @@ func _test_phone_input_type_validation() -> void:
 		if bool(invalid.get("ok", false)):
 			_fail("Non-boolean controller input was accepted")
 			return
+	var incomplete := PhoneControllerServer.parse_controller_states({"accelerate": true})
+	if bool(incomplete.get("ok", false)):
+		_fail("Incomplete phone controller payload was accepted")
+		return
 
 func _test_career_save_data_validation() -> void:
 	var career := CareerProgression.new()
@@ -144,6 +148,9 @@ func _test_career_save_data_validation() -> void:
 		return
 	if not career.sanitize_event_wins("corrupt").is_empty():
 		_fail("Invalid career event-win save data was not safely rejected")
+	var malformed := career.sanitize_event_wins({"float": 2.5, "numeric_string": "4", "huge": 1000000001})
+	if not malformed.is_empty():
+		_fail("Non-integer or excessive career win counters were accepted")
 	career.free()
 
 func _test_controller_slot_stability() -> void:
