@@ -1029,7 +1029,7 @@ func _test_race_progress_ranking() -> void:
 		_fail("Race progress ranking did not safely handle invalid route measurements")
 
 func _test_multiplayer_finish_gate() -> void:
-	if GameManager.should_finish_race_for_humans([3], 3, 0.0):
+	if not GameManager.should_finish_race_for_humans([3], 3, 0.0):
 		_fail("Race finish gate incorrectly waits when the only human player has finished")
 		return
 	if not GameManager.should_finish_race_for_humans([3, 3], 3, 0.0):
