@@ -41,3 +41,7 @@ These checks do not prove frame rate, visual quality, Android export success, GL
 
 ## Diferencias de chasis por clase
 Las diez clases aplican ahora un ajuste propio de respuesta visual de suspensión y balanceo de carrocería, además de velocidad, aceleración, frenado, dirección y agarre. Rally y Todoterreno usan una respuesta más suave y mayor balanceo; Hyperdeportivo y Prototipo de pista usan una respuesta más firme y menor balanceo. Son perfiles arcade iniciales, pendientes de calibración con mediciones en dispositivos reales.
+
+
+## Validación de entradas y recuperación de perfil
+El mando móvil ahora acepta únicamente valores booleanos reales para cada acción; cadenas como "false", números y objetos no se convierten silenciosamente en botones activos. El perfil de carrera también filtra el diccionario de victorias por evento al cargarlo, descartando identificadores vacíos, tipos incorrectos y contadores negativos para tolerar archivos guardados dañados.
