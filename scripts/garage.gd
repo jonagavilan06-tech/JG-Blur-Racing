@@ -311,4 +311,21 @@ func _load_settings() -> void:
 		tint_index = clampi(int(file.get_value("garage", "tint_index", 1)), 0, tint_styles.size() - 1)
 		neon_index = clampi(int(file.get_value("garage", "neon_index", 0)), 0, neon_colors.size())
 		vinyl_index = clampi(int(file.get_value("garage", "vinyl_index", 0)), 0, vinyl_styles.size() - 1)
+	career.load_profile()
+	if spoiler_index == 2 and not career.has_item("spoiler_carbon"):
+		spoiler_index = 1
+	elif spoiler_index == 3 and not career.has_item("spoiler_aero"):
+		spoiler_index = 2 if career.has_item("spoiler_carbon") else 1
+	if bumper_index == 2 and not career.has_item("bumper_race"):
+		bumper_index = 1
+	elif bumper_index == 3 and not career.has_item("bumper_pro"):
+		bumper_index = 2 if career.has_item("bumper_race") else 1
+	if skirt_index == 2 and not career.has_item("skirt_aero"):
+		skirt_index = 1
+	elif skirt_index == 3 and not career.has_item("skirt_race"):
+		skirt_index = 2 if career.has_item("skirt_aero") else 1
+	if hood_index == 2 and not career.has_item("hood_vented"):
+		hood_index = 1
+	elif hood_index == 3 and not career.has_item("hood_carbon"):
+		hood_index = 2 if career.has_item("hood_vented") else 1
 	_update_settings_from_indices()
