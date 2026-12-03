@@ -97,9 +97,21 @@ static func sanitize_unlock_ids(value: Variant) -> Array[String]:
 		sanitized.append(item_id)
 	return sanitized
 
+static func sanitize_race_result(position: Variant, total_racers: Variant) -> Dictionary:
+	if typeof(position) != TYPE_INT or typeof(total_racers) != TYPE_INT:
+		return {"ok": false, "reason": "invalid_race_result"}
+	var safe_total := int(total_racers)
+	var safe_position := int(position)
+	if safe_total < 1 or safe_total > 64 or safe_position < 1 or safe_position > safe_total:
+		return {"ok": false, "reason": "invalid_race_result"}
+	return {"ok": true, "position": safe_position, "total": safe_total}
+
 func record_race(position: int, total_racers: int, event_id: String) -> Dictionary:
-	var safe_total := clampi(total_racers, 1, 64)
-	var safe_position := clampi(position, 1, safe_total)
+	var validated_result := sanitize_race_result(position, total_racers)
+	if not bool(validated_result.get("ok", false)):
+		return validated_result
+	var safe_total := int(validated_result["total"])
+	var safe_position := int(validated_result["position"])
 	var safe_event_id := sanitize_event_id(event_id)
 	var reward_table := {
 		1: {"credits": 500, "xp": 140},
@@ -150,6 +162,8 @@ func record_event_race(event_id: String, position: int, total_racers: int) -> Di
 	if not CareerEventCatalog.is_unlocked(event_id, level, victories):
 		return {"ok": false, "reason": "locked"}
 	var result := record_race(position, total_racers, event_id)
+	if not bool(result.get("ok", false)):
+		return result
 	var safe_position := int(result["position"])
 	var payout_factor := 1.0 if safe_position == 1 else (0.7 if safe_position == 2 else (0.5 if safe_position == 3 else 0.25))
 	var bonus_credits := int(round(float(event["credits"]) * payout_factor))
