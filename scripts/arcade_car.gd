@@ -428,7 +428,10 @@ func apply_slow(duration: float, multiplier: float) -> void:
 	slow_multiplier = minf(slow_multiplier, clampf(multiplier, 0.2, 1.0))
 
 func apply_oil_effect(duration: float, speed_multiplier: float, grip_multiplier: float) -> void:
-	if shield_time > 0.0:
+	apply_surface_effect(duration, speed_multiplier, grip_multiplier)
+
+func apply_surface_effect(duration: float, speed_multiplier: float, grip_multiplier: float) -> void:
+	if shield_time > 0.0 or duration <= 0.0:
 		return
 	apply_slow(duration, speed_multiplier)
 	oil_grip_time = maxf(oil_grip_time, duration)
