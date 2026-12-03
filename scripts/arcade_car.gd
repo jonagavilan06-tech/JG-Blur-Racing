@@ -155,6 +155,55 @@ func apply_slow(duration: float, multiplier: float) -> void:
 
 func apply_customization(config) -> void:
 	var chassis := get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
+	var cabin := get_node_or_null("Cabin") as MeshInstance3D
+	if chassis and chassis.mesh is BoxMesh:
+		var body_mesh := chassis.mesh as BoxMesh
+		match int(config.vehicle_style):
+			0:
+				body_mesh.size = Vector3(1.9, 0.65, 3.8)
+				chassis.position.y = 0.45
+			1:
+				body_mesh.size = Vector3(2.05, 0.7, 4.2)
+				chassis.position.y = 0.48
+			2:
+				body_mesh.size = Vector3(1.82, 0.58, 3.45)
+				chassis.position.y = 0.42
+	if cabin and cabin.mesh is BoxMesh:
+		var cabin_mesh := cabin.mesh as BoxMesh
+		match int(config.vehicle_style):
+			0:
+				cabin_mesh.size = Vector3(1.45, 0.55, 1.65)
+				cabin.position = Vector3(0, 1.0, -0.15)
+			1:
+				cabin_mesh.size = Vector3(1.5, 0.55, 1.5)
+				cabin.position = Vector3(0, 1.04, 0.12)
+			2:
+				cabin_mesh.size = Vector3(1.36, 0.48, 1.38)
+				cabin.position = Vector3(0, 0.92, -0.22)
+	if cabin and cabin.material_override:
+		var glass_material := (cabin.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+		var tint_colors := [Color("#243c4c"), Color("#102b3b"), Color("#07141e"), Color("#536b78")]
+		glass_material.albedo_color = tint_colors[clampi(int(config.window_tint), 0, tint_colors.size() - 1)]
+		glass_material.metallic = 0.28
+		glass_material.roughness = 0.18
+		cabin.material_override = glass_material
+	for stripe_name in ["VinylStripeLeft", "VinylStripeRight"]:
+		var stripe := chassis.get_node_or_null(stripe_name) as MeshInstance3D if chassis else null
+		if stripe and stripe.material_override:
+			var vinyl := (stripe.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+			vinyl.albedo_color = config.vinyl_color
+			stripe.material_override = vinyl
+			stripe.visible = int(config.vinyl_style) > 0
+	var neon_material := StandardMaterial3D.new()
+	neon_material.albedo_color = config.neon_color
+	neon_material.emission_enabled = true
+	neon_material.emission = config.neon_color
+	neon_material.emission_energy_multiplier = 1.4
+	for neon_name in ["NeonLeft", "NeonRight"]:
+		var neon := get_node_or_null("BodyKit/" + neon_name) as MeshInstance3D
+		if neon:
+			neon.visible = bool(config.neon_enabled)
+			neon.material_override = neon_material
 	if chassis and chassis.material_override:
 		var paint := (chassis.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
 		paint.albedo_color = config.paint_color
@@ -202,8 +251,21 @@ func _build_placeholder_car() -> void:
 	chassis.material_override = paint
 	chassis.position.y = 0.45
 	add_child(chassis)
+	for side in [-1.0, 1.0]:
+		var stripe := MeshInstance3D.new()
+		stripe.name = "VinylStripeLeft" if side < 0.0 else "VinylStripeRight"
+		var stripe_mesh := BoxMesh.new()
+		stripe_mesh.size = Vector3(0.16, 0.018, 3.15)
+		stripe.mesh = stripe_mesh
+		stripe.position = Vector3(side * 0.34, 0.334, 0.0)
+		var stripe_material := StandardMaterial3D.new()
+		stripe_material.albedo_color = Color("#f4f2e8")
+		stripe.material_override = stripe_material
+		stripe.visible = false
+		chassis.add_child(stripe)
 
 	var cabin := MeshInstance3D.new()
+	cabin.name = "Cabin"
 	var cabin_mesh := BoxMesh.new()
 	cabin_mesh.size = Vector3(1.45, 0.55, 1.65)
 	cabin.mesh = cabin_mesh
@@ -250,6 +312,15 @@ func _build_placeholder_car() -> void:
 	_add_kit_box(spoiler, "Wing", Vector3(0, 1.12, 1.55), Vector3(2.1, 0.12, 0.42), accent)
 	for side in [-0.72, 0.72]:
 		_add_kit_box(spoiler, "Support", Vector3(side, 0.86, 1.55), Vector3(0.12, 0.48, 0.12), accent)
+	for side in [-1.0, 1.0]:
+		var neon := MeshInstance3D.new()
+		neon.name = "NeonLeft" if side < 0.0 else "NeonRight"
+		var neon_mesh := BoxMesh.new()
+		neon_mesh.size = Vector3(0.055, 0.035, 2.5)
+		neon.mesh = neon_mesh
+		neon.position = Vector3(side * 0.88, 0.13, 0.0)
+		neon.visible = false
+		kit.add_child(neon)
 	var hood := MeshInstance3D.new()
 	hood.name = "Hood"
 	var hood_mesh := BoxMesh.new()
