@@ -688,6 +688,20 @@ func _test_track_catalog() -> void:
 		builder.free()
 		return
 	builder.free()
+	var mountain_builder := TrackBuilder.new()
+	mountain_builder.build({"radius_x": 80.0, "radius_z": 110.0, "width": 18.0, "ground": Color.GRAY, "road": Color.DARK_GRAY, "barrier": Color.WHITE, "biome": "mountain"})
+	if mountain_builder.get_node_or_null("DistantTerrainPeak") == null or mountain_builder.get_node_or_null("TunnelPortalHeader") == null or mountain_builder.get_node_or_null("TunnelRoof") == null:
+		_fail("Mountain circuit is missing its terrain peaks or tunnel structures")
+		mountain_builder.free()
+		return
+	mountain_builder.free()
+	var city_builder := TrackBuilder.new()
+	city_builder.build({"radius_x": 80.0, "radius_z": 110.0, "width": 18.0, "ground": Color.GRAY, "road": Color.DARK_GRAY, "barrier": Color.WHITE, "biome": "city"})
+	if city_builder.get_node_or_null("DistantMesa") != null or city_builder.get_node_or_null("OverpassDeck") == null:
+		_fail("City circuit is missing its elevated overpass or has incorrect biome terrain")
+		city_builder.free()
+		return
+	city_builder.free()
 	var valid_visuals := TrackBuilder.sanitize_visuals({"ground": Color.BLUE, "road": Color.GRAY, "barrier": Color.WHITE, "biome": "canyon"})
 	if valid_visuals["ground"] != Color.BLUE or str(valid_visuals["biome"]) != "canyon":
 		_fail("Track visual sanitizer changed valid biome or color values")
