@@ -120,11 +120,9 @@ func _read_gamepad_inputs() -> void:
 		steering_input = 1.0
 	var accelerate_axis := Input.get_joy_axis(player_device_id, JOY_AXIS_TRIGGER_RIGHT)
 	var brake_axis := Input.get_joy_axis(player_device_id, JOY_AXIS_TRIGGER_LEFT)
-	var accelerate_value := maxf(0.0, (accelerate_axis + 1.0) * 0.5)
-	var brake_value := maxf(0.0, (brake_axis + 1.0) * 0.5)
-	if absf(accelerate_axis) < 0.05 and absf(brake_axis) < 0.05:
-		accelerate_value = 0.0
-		brake_value = 0.0
+	var zero_based_triggers := accelerate_axis >= -0.05 and brake_axis >= -0.05
+	var accelerate_value := maxf(0.0, accelerate_axis) if zero_based_triggers else maxf(0.0, (accelerate_axis + 1.0) * 0.5)
+	var brake_value := maxf(0.0, brake_axis) if zero_based_triggers else maxf(0.0, (brake_axis + 1.0) * 0.5)
 	throttle_input = accelerate_value - brake_value
 
 func _player_action_just_pressed(action: String) -> bool:
