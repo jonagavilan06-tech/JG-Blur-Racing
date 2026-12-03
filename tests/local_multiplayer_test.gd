@@ -42,9 +42,9 @@ func _run_all_tests() -> void:
 func _test_phone_slot_allocation() -> void:
 	var server := PhoneControllerServer.new()
 	server.phone_clients = {
-		"phone-a": {"player": 1, "last_seen_ms": 100},
-		"phone-b": {"player": 2, "last_seen_ms": 100},
-		"phone-c": {"player": 3, "last_seen_ms": 100}
+		"phone-a": {"player": 1, "last_seen_ms": 100, "client_key": "test-key"},
+		"phone-b": {"player": 2, "last_seen_ms": 100, "client_key": "test-key"},
+		"phone-c": {"player": 3, "last_seen_ms": 100, "client_key": "test-key"}
 	}
 	server.set_reserved_players([1, 2])
 	var assignments := server.get_player_assignments()
@@ -59,8 +59,8 @@ func _test_phone_slot_allocation() -> void:
 	if assignments.size() != 2 or int(assignments[0]["player"]) != 1 or int(assignments[1]["player"]) != 2:
 		_fail("Phone slots did not compact to J1/J2 after physical controllers disconnected")
 		return
-	server.phone_clients["phone-c"] = {"player": 3, "last_seen_ms": 100}
-	server.phone_clients["phone-d"] = {"player": 4, "last_seen_ms": 100}
+	server.phone_clients["phone-c"] = {"player": 3, "last_seen_ms": 100, "client_key": "test-key"}
+	server.phone_clients["phone-d"] = {"player": 4, "last_seen_ms": 100, "client_key": "test-key"}
 	server.set_reserved_players([])
 	assignments = server.get_player_assignments()
 	if assignments.size() != 4:
@@ -75,10 +75,10 @@ func _test_phone_slot_allocation() -> void:
 
 func _test_phone_session_identity() -> void:
 	var server := PhoneControllerServer.new()
-	if server._is_new_phone_session({"player": 1, "last_seen_ms": 100}):
+	if server._is_new_phone_session({"player": 1, "last_seen_ms": 100, "client_key": "test-key"}):
 		_fail("An existing phone assigned to J1 was incorrectly treated as a new session")
 		return
-	if server._is_new_phone_session({"player": 4, "last_seen_ms": 100}):
+	if server._is_new_phone_session({"player": 4, "last_seen_ms": 100, "client_key": "test-key"}):
 		_fail("An existing phone assigned to J4 was incorrectly treated as a new session")
 		return
 	if not server._is_new_phone_session({}):
@@ -86,6 +86,9 @@ func _test_phone_session_identity() -> void:
 		return
 	if not server._is_new_phone_session({"player": -1}):
 		_fail("A phone with an invalid player slot was not detected as new")
+	if server._is_new_phone_session({"player": 1, "last_seen_ms": 100}):
+		_fail("A phone session without its private client key was accepted")
+		return
 	server.free()
 
 func _test_career_progression() -> void:
