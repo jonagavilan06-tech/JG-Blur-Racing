@@ -543,7 +543,7 @@ func _test_mobile_touch_controls() -> void:
 	controls.free()
 
 func _test_android_graphics_defaults() -> void:
-	if not is_equal_approx(GraphicsSettings.sanitize_render_scale(-2.0), 0.85) or not is_equal_approx(GraphicsSettings.sanitize_render_scale(2.0), 1.0) or not is_equal_approx(GraphicsSettings.sanitize_render_scale(NAN), 0.85):
+	if not is_equal_approx(GraphicsSettings.sanitize_render_scale(-2.0), 0.85) or not is_equal_approx(GraphicsSettings.sanitize_render_scale(2.0), 1.0) or not is_equal_approx(GraphicsSettings.sanitize_render_scale(INF), 0.85):
 		_fail("Invalid saved 3D render scale was not normalized")
 		return
 	if GraphicsSettings.sanitize_fps_limit(999) != 30 or GraphicsSettings.sanitize_fps_limit(45) != 45:
