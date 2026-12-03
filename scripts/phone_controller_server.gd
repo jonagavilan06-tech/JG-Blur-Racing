@@ -9,6 +9,7 @@ const PORT := 8765
 const ACTIONS := ["accelerate", "brake", "steer_left", "steer_right", "boost", "use_powerup", "pause_game", "change_camera"]
 const PHONE_TIMEOUT_MS := 4000
 const CLIENT_TIMEOUT_MS := 5000
+const MAX_CONNECTIONS := 12
 const MAX_REQUEST_BYTES := 8192
 const MAX_BODY_BYTES := 2048
 const PHONE_PLAYER_NUMBERS := [1, 2, 3, 4]
@@ -68,6 +69,9 @@ func _process(_delta: float) -> void:
 		var peer := server.take_connection()
 		if peer:
 			peer.set_no_delay(true)
+			if clients.size() >= MAX_CONNECTIONS:
+				_respond(peer, 503, "Service Unavailable", "Servidor ocupado; intenta de nuevo")
+				continue
 			clients.append({"peer": peer, "buffer": PackedByteArray(), "created_ms": Time.get_ticks_msec()})
 	for index in range(clients.size() - 1, -1, -1):
 		var client: Dictionary = clients[index]
@@ -153,7 +157,7 @@ func _handle_request(peer: StreamPeerTCP, method: String, path: String, body: St
 	var client_data: Dictionary = phone_clients.get(client_id, {})
 	var player_number := int(client_data.get("player", -1))
 	var now := Time.get_ticks_msec()
-	var is_new_phone := player_number < 2
+	var is_new_phone := _is_new_phone_session(client_data)
 	if is_new_phone:
 		player_number = _allocate_phone_slot()
 		if player_number < 0:
@@ -170,6 +174,9 @@ func _handle_request(peer: StreamPeerTCP, method: String, path: String, body: St
 		states[action] = bool(parsed.get(action, false))
 	phone_input_received.emit(client_id, player_number, states)
 	_respond(peer, 200, "OK", JSON.stringify({"connected": true, "player": player_number}), "application/json")
+
+func _is_new_phone_session(client_data: Dictionary) -> bool:
+	return client_data.is_empty() or not client_data.has("player") or int(client_data.get("player", -1)) < 1
 
 func _allocate_phone_slot() -> int:
 	var occupied: Array[int] = []
