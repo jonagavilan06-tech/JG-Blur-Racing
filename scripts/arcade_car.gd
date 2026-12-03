@@ -54,12 +54,14 @@ var slow_multiplier := 1.0
 var active_power_time := 0.0
 var powerup_label: Label
 var boost_particles: CPUParticles3D
+var drift_particles: CPUParticles3D
 
 func _ready() -> void:
 	name = "ArcadeCar"
 	add_to_group("race_cars")
 	_build_placeholder_car()
 	_build_boost_effect()
+	_build_drift_effect()
 	apply_customization(Customization.new())
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
 	floor_snap_length = 0.4
@@ -133,17 +135,19 @@ func _physics_process(delta: float) -> void:
 	velocity.z = forward.z * current_speed + lateral_velocity.z
 	velocity.y -= 22.0 * delta
 	_update_visual_handling(delta)
-	var speed_before_collision := current_speed
+	var velocity_before_collision := velocity
 	move_and_slide()
 	if get_slide_collision_count() > 0 and collision_recovery_time <= 0.0:
 		var collision := get_slide_collision(0)
-		var impact := clampf(absf(velocity.dot(collision.get_normal())) / maxf(max_forward_speed, 1.0), 0.0, 1.0)
+		var impact := clampf(absf(velocity_before_collision.dot(collision.get_normal())) / maxf(max_forward_speed, 1.0), 0.0, 1.0)
 		current_speed = calculate_collision_speed(current_speed, impact)
 		collision_recovery_time = 0.28
 	else:
 		collision_recovery_time = maxf(0.0, collision_recovery_time - delta)
 	if is_on_floor():
 		velocity.y = -0.5
+	if is_instance_valid(drift_particles):
+		drift_particles.emitting = drift_intensity > 0.32 and absf(current_speed) > 16.0
 
 func set_external_input(states: Dictionary) -> void:
 	external_input_states = states.duplicate()
@@ -203,6 +207,8 @@ func _update_visual_handling(delta: float) -> void:
 	if chassis:
 		var target_roll := -steering_input * clampf(absf(current_speed) / max_forward_speed, 0.0, 1.0) * 0.075
 		chassis.rotation.z = lerpf(chassis.rotation.z, target_roll, clampf(delta * 7.0, 0.0, 1.0))
+		var drift_yaw := -steering_input * drift_intensity * 0.12
+		chassis.rotation.y = lerpf(chassis.rotation.y, drift_yaw, clampf(delta * 5.0, 0.0, 1.0))
 	for wheel in get_children():
 		if wheel is MeshInstance3D and wheel.name.begins_with("Wheel_") and wheel.name.contains("_-1.2"):
 			wheel.rotation.y = -steering_input * 0.24
@@ -373,6 +379,18 @@ func apply_customization(config) -> void:
 			0: hitbox.size = Vector3(1.9, 1.1, 3.8)
 			1: hitbox.size = Vector3(2.05, 1.15, 4.2)
 			2: hitbox.size = Vector3(1.82, 1.0, 3.45)
+	var class_shape_factors := [
+		Vector3(1.0, 1.0, 1.0), Vector3(0.94, 0.92, 1.04),
+		Vector3(1.08, 1.05, 1.04), Vector3(0.98, 0.9, 0.98),
+		Vector3(1.0, 1.08, 1.0), Vector3(1.02, 0.92, 1.08),
+		Vector3(1.03, 0.88, 1.1), Vector3(1.12, 1.12, 1.02),
+		Vector3(0.96, 0.94, 0.98), Vector3(1.08, 0.78, 1.14)
+	]
+	var body_factor: Vector3 = class_shape_factors[clampi(int(config.vehicle_class), 0, class_shape_factors.size() - 1)]
+	if chassis:
+		chassis.scale *= body_factor
+	if collision_shape and collision_shape.shape is BoxShape3D:
+		(collision_shape.shape as BoxShape3D).size *= body_factor
 	if cabin and cabin.mesh is SphereMesh:
 		match int(config.vehicle_style):
 			0:
@@ -384,6 +402,7 @@ func apply_customization(config) -> void:
 			2:
 				cabin.scale = Vector3(0.68, 0.25, 0.69)
 				cabin.position = Vector3(0, 0.92, -0.22)
+		cabin.scale *= Vector3(body_factor.x, 1.0, body_factor.z)
 	if cabin and cabin.material_override:
 		var glass_material := (cabin.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
 		var tint_colors := [Color("#243c4c"), Color("#102b3b"), Color("#07141e"), Color("#536b78")]
@@ -540,10 +559,12 @@ func _build_placeholder_car() -> void:
 		kit.add_child(neon)
 	var hood := MeshInstance3D.new()
 	hood.name = "Hood"
-	var hood_mesh := BoxMesh.new()
-	hood_mesh.size = Vector3(1.1, 0.045, 1.0)
+	var hood_mesh := SphereMesh.new()
+	hood_mesh.radial_segments = 16
+	hood_mesh.rings = 8
 	hood.mesh = hood_mesh
-	hood.position = Vector3(0, 0.79, -0.95)
+	hood.scale = Vector3(0.56, 0.035, 0.5)
+	hood.position = Vector3(0, 0.77, -0.95)
 	hood.material_override = accent
 	kit.add_child(hood)
 
@@ -577,6 +598,36 @@ func _build_boost_effect() -> void:
 	boost_particles.mesh = flame
 	boost_particles.mesh.material = _make_emissive_material(Color("#39dfff"), 2.8)
 	add_child(boost_particles)
+
+func _build_drift_effect() -> void:
+	drift_particles = CPUParticles3D.new()
+	drift_particles.name = "DriftTireSmoke"
+	drift_particles.position = Vector3(0.0, 0.18, 1.05)
+	drift_particles.amount = 8
+	drift_particles.lifetime = 0.42
+	drift_particles.emitting = false
+	drift_particles.local_coords = true
+	drift_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	drift_particles.emission_box_extents = Vector3(0.82, 0.06, 0.22)
+	drift_particles.direction = Vector3(0.0, 0.3, 1.0)
+	drift_particles.spread = 38.0
+	drift_particles.initial_velocity_min = 0.7
+	drift_particles.initial_velocity_max = 2.0
+	drift_particles.gravity = Vector3(0.0, 0.35, 0.0)
+	drift_particles.scale_amount_min = 0.07
+	drift_particles.scale_amount_max = 0.16
+	var smoke := SphereMesh.new()
+	smoke.radius = 0.18
+	smoke.height = 0.36
+	var smoke_material := StandardMaterial3D.new()
+	smoke_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smoke_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smoke_material.albedo_color = Color(0.72, 0.78, 0.84, 0.34)
+	smoke.material = smoke_material
+	drift_particles.mesh = smoke
+	drift_particles.add_to_group("graphics_weather")
+	drift_particles.set_meta("base_amount", drift_particles.amount)
+	add_child(drift_particles)
 
 func _make_emissive_material(color: Color, energy: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
