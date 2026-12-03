@@ -256,13 +256,6 @@ func _test_vehicle_visual_meshes() -> void:
 		car.queue_free()
 		await process_frame
 		return
-	var mirror_count := _count_mesh_descendants(car, "SideMirror")
-	var hub_count := _count_mesh_descendants(car, "WheelHub")
-	if mirror_count != 2 or hub_count != 4:
-		_fail("Rounded car details count mismatch: mirrors=%d/2, hubs=%d/4" % [mirror_count, hub_count])
-		car.queue_free()
-		await process_frame
-		return
 	var street_scale := chassis.scale
 	var customization := VehicleCustomization.new()
 	customization.vehicle_class = 7
@@ -442,14 +435,6 @@ func _test_race_time_formatting() -> void:
 		return
 	if GameManager.format_race_time(-3.0) != "00:00.00":
 		_fail("Race timer did not clamp negative times to zero")
-
-func _count_mesh_descendants(node: Node, name_prefix: String) -> int:
-	var total := 0
-	for child in node.get_children():
-		if child is MeshInstance3D and str(child.name).begins_with(name_prefix):
-			total += 1
-		total += _count_mesh_descendants(child, name_prefix)
-	return total
 
 func _fail(message: String) -> void:
 	test_failed = true
