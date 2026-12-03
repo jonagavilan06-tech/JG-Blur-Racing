@@ -8,6 +8,10 @@ var look_height := 1.0
 var smoothing := 6.5
 
 func _ready() -> void:
+	follow_distance = sanitize_follow_value(follow_distance, 8.5, 2.0, 30.0)
+	follow_height = sanitize_follow_value(follow_height, 3.8, 1.0, 15.0)
+	look_height = sanitize_follow_value(look_height, 1.0, 0.0, 5.0)
+	smoothing = sanitize_follow_value(smoothing, 6.5, 0.1, 20.0)
 	fov = 72.0
 	current = true
 	if is_instance_valid(target):
@@ -24,5 +28,12 @@ func _process(delta: float) -> void:
 	if global_position.distance_squared_to(look_target) > 0.01:
 		look_at(look_target, Vector3.UP)
 
+static func sanitize_follow_value(value: float, fallback: float, minimum: float, maximum: float) -> float:
+	if not is_finite(value):
+		return fallback
+	return clampf(value, minimum, maximum)
+
 static func calculate_follow_blend(delta: float, smoothing_value: float) -> float:
-	return clampf(1.0 - exp(-maxf(0.1, smoothing_value) * maxf(0.0, delta)), 0.0, 1.0)
+	var safe_delta := sanitize_follow_value(delta, 0.0, 0.0, 0.25)
+	var safe_smoothing := sanitize_follow_value(smoothing_value, 6.5, 0.1, 20.0)
+	return clampf(1.0 - exp(-safe_smoothing * safe_delta), 0.0, 1.0)
