@@ -69,6 +69,7 @@ var boost_particles: CPUParticles3D
 var drift_particles: CPUParticles3D
 var rear_light_material: StandardMaterial3D
 var headlight_lights: Array[SpotLight3D] = []
+var headlights_enabled := false
 
 func _ready() -> void:
 	name = "ArcadeCar"
@@ -1009,6 +1010,7 @@ func _update_headlight_intensity() -> void:
 	var energy := 4.0 * (0.8 + speed_ratio * 0.5)
 	for lamp in headlight_lights:
 		if is_instance_valid(lamp):
+			lamp.visible = headlights_enabled
 			lamp.light_energy = energy
 
 func _make_emissive_material(color: Color, energy: float) -> StandardMaterial3D:
