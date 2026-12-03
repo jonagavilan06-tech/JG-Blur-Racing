@@ -16,7 +16,7 @@ class_name VehicleCustomization
 @export var accent_color: Color = Color("#20d8ff")
 
 @export_range(0, 2, 1) var vehicle_style: int = 0
-@export_range(0, 5, 1) var vehicle_class: int = 0
+@export_range(0, 9, 1) var vehicle_class: int = 0
 @export_range(0, 3, 1) var window_tint: int = 1
 @export var neon_enabled: bool = false
 @export var neon_color: Color = Color("#20d8ff")
