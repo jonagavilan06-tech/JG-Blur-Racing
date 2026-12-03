@@ -355,6 +355,7 @@ func _test_ai_driving_profiles() -> void:
 		_fail("EMP did not disable active boost and apply its disruption timer")
 		emp_target.free()
 		return
+	emp_target.emp_time = 0.0
 	emp_target.shield_time = 2.0
 	emp_target.apply_emp(1.8)
 	if emp_target.emp_time != 0.0:
