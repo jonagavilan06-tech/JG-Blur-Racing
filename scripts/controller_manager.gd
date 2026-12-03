@@ -21,18 +21,56 @@ func _on_joy_connection_changed(_device: int, _connected: bool) -> void:
 
 func refresh_devices() -> void:
 	var devices := Input.get_connected_joypads()
-	devices.sort()
-	var next_slots: Array[Dictionary] = []
-	for index in range(mini(devices.size(), MAX_PLAYERS)):
-		var device_id: int = devices[index]
-		next_slots.append({
-			"player": index + 1,
-			"device_id": device_id,
-			"device_name": Input.get_joy_name(device_id)
-		})
+	var device_names: Dictionary = {}
+	for device_id in devices:
+		device_names[int(device_id)] = Input.get_joy_name(int(device_id))
+	var next_slots := reconcile_slots(slots, devices, device_names)
 	if next_slots != slots:
 		slots = next_slots
 		assignments_changed.emit(slots)
+
+static func reconcile_slots(current_slots: Array, connected_devices: Array, device_names: Dictionary) -> Array[Dictionary]:
+	var next_slots: Array[Dictionary] = []
+	var occupied_players: Array[int] = []
+	var retained_devices: Array[int] = []
+	for current in current_slots:
+		if not current is Dictionary:
+			continue
+		var device_id := int(current.get("device_id", -1))
+		var player_number := int(current.get("player", -1))
+		if not connected_devices.has(device_id) or player_number < 1 or player_number > MAX_PLAYERS:
+			continue
+		if retained_devices.has(device_id) or occupied_players.has(player_number):
+			continue
+		next_slots.append({
+			"player": player_number,
+			"device_id": device_id,
+			"device_name": str(device_names.get(device_id, current.get("device_name", "Mando")))
+		})
+		retained_devices.append(device_id)
+		occupied_players.append(player_number)
+	for device_value in connected_devices:
+		var device_id := int(device_value)
+		if retained_devices.has(device_id) or next_slots.size() >= MAX_PLAYERS:
+			continue
+		var free_player := -1
+		for candidate in range(1, MAX_PLAYERS + 1):
+			if not occupied_players.has(candidate):
+				free_player = candidate
+				break
+		if free_player < 0:
+			break
+		next_slots.append({
+			"player": free_player,
+			"device_id": device_id,
+			"device_name": str(device_names.get(device_id, "Mando"))
+		})
+		retained_devices.append(device_id)
+		occupied_players.append(free_player)
+	next_slots.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["player"]) < int(b["player"])
+	)
+	return next_slots
 
 func get_status_text() -> String:
 	if slots.is_empty():
