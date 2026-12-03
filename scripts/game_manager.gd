@@ -214,10 +214,27 @@ func _build_track() -> void:
 	# TrackBuilder creates the road, barriers, start line and biome landmarks.
 	pass
 
+static func get_weather_grip_multiplier(weather_id: String) -> float:
+	match weather_id.strip_edges().to_lower():
+		"rain":
+			return 0.88
+		"snow":
+			return 0.78
+		"sandstorm":
+			return 0.90
+		"ion_storm":
+			return 0.94
+		"mist":
+			return 0.97
+		_:
+			return 1.0
+
 func _configure_car_weather(car: ArcadeCar) -> void:
 	if not is_instance_valid(car):
 		return
 	car.weather_gravity_multiplier = 0.62 if current_weather_id == "low_gravity" else 1.0
+	var track_grip := float(track_data.get("grip", 1.0))
+	car.surface_grip = clampf(track_grip * get_weather_grip_multiplier(current_weather_id), 0.55, 1.15)
 
 func _build_player() -> void:
 	player = ArcadeCar.new()
