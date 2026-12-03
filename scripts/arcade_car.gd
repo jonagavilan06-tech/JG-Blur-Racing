@@ -56,6 +56,7 @@ var active_power_time := 0.0
 var powerup_label: Label
 var boost_particles: CPUParticles3D
 var drift_particles: CPUParticles3D
+var rear_light_material: StandardMaterial3D
 
 func _ready() -> void:
 	name = "ArcadeCar"
@@ -90,6 +91,8 @@ func _physics_process(delta: float) -> void:
 		boost_time = maxf(0.0, boost_time - delta)
 	if is_instance_valid(boost_particles):
 		boost_particles.emitting = boost_time > 0.0
+	if is_instance_valid(rear_light_material):
+		rear_light_material.emission_energy_multiplier = calculate_brake_light_energy(throttle_input)
 	shield_time = maxf(0.0, shield_time - delta)
 	emp_time = maxf(0.0, emp_time - delta)
 	slow_time = maxf(0.0, slow_time - delta)
@@ -213,6 +216,9 @@ func _was_joy_button_pressed(button_index: int) -> bool:
 func _update_visual_handling(delta: float) -> void:
 	var chassis := get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
 	if chassis:
+		var base_body_height := float(chassis.get_meta("base_position_y", chassis.position.y))
+		var impact_compression := -0.055 if collision_recovery_time > 0.0 else 0.0
+		chassis.position.y = lerpf(chassis.position.y, base_body_height + impact_compression, clampf(delta * 16.0, 0.0, 1.0))
 		var target_roll := -steering_input * clampf(absf(current_speed) / max_forward_speed, 0.0, 1.0) * 0.075
 		chassis.rotation.z = lerpf(chassis.rotation.z, target_roll, clampf(delta * 7.0, 0.0, 1.0))
 		var drift_yaw := -steering_input * drift_intensity * 0.12
@@ -286,6 +292,9 @@ static func calculate_collision_speed(speed: float, impact: float) -> float:
 static func calculate_collision_bounce(normal_velocity: float, impact: float) -> float:
 	var severity := clampf(impact, 0.0, 1.0)
 	return clampf(absf(normal_velocity) * 0.18 * severity, 0.0, 7.5)
+
+static func calculate_brake_light_energy(throttle: float) -> float:
+	return 2.7 if throttle < -0.05 else 1.6
 
 static func calculate_ai_corner_speed_factor(corner_angle: float, grip: float, skill: float = 0.88) -> float:
 	var severity := clampf((corner_angle - 0.12) / 1.35, 0.0, 1.0)
@@ -404,6 +413,7 @@ func apply_customization(config) -> void:
 	if chassis and chassis.mesh is SphereMesh:
 		chassis.scale = body_sizes[style_index]
 		chassis.position.y = body_heights[style_index]
+		chassis.set_meta("base_position_y", chassis.position.y)
 	if collision_shape and collision_shape.shape is BoxShape3D:
 		(collision_shape.shape as BoxShape3D).size = hitbox_sizes[style_index]
 	var class_shape_factors := [
@@ -511,10 +521,10 @@ func _build_placeholder_car() -> void:
 	chassis.position.y = 0.45
 	add_child(chassis)
 	var headlight_material := _make_emissive_material(Color("#dff6ff"), 2.4)
-	var taillight_material := _make_emissive_material(Color("#ff263f"), 1.6)
+	rear_light_material = _make_emissive_material(Color("#ff263f"), 1.6)
 	for side in [-1.0, 1.0]:
 		_add_light_strip(chassis, "Headlight", Vector3(side * 0.58, 0.08, -1.92), Vector3(0.42, 0.12, 0.04), headlight_material)
-		_add_light_strip(chassis, "Taillight", Vector3(side * 0.58, 0.08, 1.92), Vector3(0.42, 0.12, 0.04), taillight_material)
+		_add_light_strip(chassis, "Taillight", Vector3(side * 0.58, 0.08, 1.92), Vector3(0.42, 0.12, 0.04), rear_light_material)
 	for side in [-1.0, 1.0]:
 		var stripe := MeshInstance3D.new()
 		stripe.name = "VinylStripeLeft" if side < 0.0 else "VinylStripeRight"
