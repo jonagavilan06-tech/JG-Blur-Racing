@@ -417,6 +417,8 @@ func _build_hud() -> void:
 	top_menu.offset_bottom = 100.0
 	top_menu.add_theme_constant_override("h_separation", 6)
 	top_menu.add_theme_constant_override("v_separation", 6)
+	# Ocultar temporalmente el menú superior mientras se construyen los gráficos.
+	top_menu.visible = false
 	canvas.add_child(top_menu)
 
 	var map_button := Button.new()
