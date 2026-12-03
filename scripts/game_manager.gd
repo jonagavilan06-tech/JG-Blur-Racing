@@ -5,6 +5,8 @@ const ArcadeCar = preload("res://scripts/arcade_car.gd")
 const TouchControls = preload("res://scripts/touch_controls.gd")
 const Garage = preload("res://scripts/garage.gd")
 const PowerupPickup = preload("res://scripts/powerup_pickup.gd")
+const TrackCatalog = preload("res://scripts/track_catalog.gd")
+const TrackBuilder = preload("res://scripts/track_builder.gd")
 
 const TRACK_POINT_COUNT := 48
 const TRACK_RADIUS_X := 36.0
@@ -12,6 +14,9 @@ const TRACK_RADIUS_Z := 48.0
 const TRACK_WIDTH := 18.0
 const RIVAL_COUNT := 3
 
+var current_track_id := "coast"
+var track_data: Dictionary = {}
+var track_builder: Node3D
 var player: CharacterBody3D
 var rivals: Array[CharacterBody3D] = []
 var route: PackedVector3Array = PackedVector3Array()
@@ -23,6 +28,7 @@ var garage_ui: CanvasLayer
 var paused := false
 
 func _ready() -> void:
+	track_data = TrackCatalog.get_track(current_track_id)
 	_build_environment()
 	_generate_route()
 	_build_track()
@@ -36,48 +42,40 @@ func _ready() -> void:
 func _build_environment() -> void:
 	var world := WorldEnvironment.new()
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_SKY
-	environment.sky = Sky.new()
-	environment.sky.sky_material = ProceduralSkyMaterial.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = track_data.get("sky", Color("#72bde8"))
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.55, 0.62, 0.72)
-	environment.ambient_light_energy = 0.65
+	environment.ambient_light_color = Color(0.62, 0.66, 0.72)
+	environment.ambient_light_energy = 0.7
+	var fog_density: float = track_data.get("fog", 0.0)
+	if fog_density > 0.0:
+		environment.fog_enabled = true
+		environment.fog_light_color = track_data.get("sky", Color("#72bde8"))
+		environment.fog_density = fog_density
 	world.environment = environment
 	add_child(world)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -25.0, 0.0)
-	sun.light_energy = 1.1
+	sun.light_energy = 0.75 if track_data.get("weather", "clear") in ["rain", "mist", "sandstorm", "ion_storm"] else 1.1
 	add_child(sun)
 
 func _generate_route() -> void:
-	route.clear()
-	for i in range(TRACK_POINT_COUNT):
-		var angle := TAU * float(i) / float(TRACK_POINT_COUNT)
-		route.append(Vector3(sin(angle) * TRACK_RADIUS_X, 0.0, cos(angle) * TRACK_RADIUS_Z))
+	track_builder = TrackBuilder.new()
+	track_builder.name = "GeneratedTrack"
+	add_child(track_builder)
+	route = track_builder.build(track_data)
 
 func _build_track() -> void:
-	_add_box("Ground", Vector3(0, -0.72, 0), Vector3(150, 0.5, 150), Color(0.12, 0.30, 0.18))
-	for i in range(route.size()):
-		var a := route[i]
-		var b := route[(i + 1) % route.size()]
-		var direction := (b - a).normalized()
-		var midpoint := (a + b) * 0.5
-		var yaw := atan2(-direction.x, -direction.z)
-		var segment_length := a.distance_to(b) + 1.5
-		_add_oriented_box("Circuit asphalt %02d" % i, midpoint + Vector3.UP * -0.32, Vector3(TRACK_WIDTH, 0.18, segment_length), yaw, Color(0.12, 0.13, 0.15))
-
-		var side := Vector3(-direction.z, 0.0, direction.x)
-		_add_oriented_box("Outer barrier %02d" % i, midpoint + side * 10.0 + Vector3.UP * 0.15, Vector3(0.65, 1.1, segment_length), yaw, Color(0.85, 0.18, 0.12))
-		_add_oriented_box("Inner barrier %02d" % i, midpoint - side * 10.0 + Vector3.UP * 0.15, Vector3(0.65, 1.1, segment_length), yaw, Color(0.85, 0.18, 0.12))
-
-	_add_oriented_box("Start finish line", route[0] + Vector3.UP * -0.19, Vector3(TRACK_WIDTH - 0.5, 0.035, 0.8), -PI * 0.5, Color(0.95, 0.95, 0.9))
+	# TrackBuilder creates the road, barriers, start line and biome landmarks.
+	pass
 
 func _build_player() -> void:
 	player = ArcadeCar.new()
 	player.name = "PlayerCar"
 	player.position = route[0] + Vector3(0.0, 0.1, -5.0)
 	player.ai_waypoints = route
+	player.surface_grip = float(track_data.get("grip", 1.0))
 	player.race_waypoint_index = 1
 	player.rotation.y = -PI * 0.5
 	add_child(player)
@@ -99,6 +97,7 @@ func _build_rivals() -> void:
 		rival.name = "AIRival%d" % (i + 1)
 		rival.ai_controlled = true
 		rival.ai_waypoints = route
+		rival.surface_grip = float(track_data.get("grip", 1.0))
 		rival.ai_target_index = (i * 2 + 3) % route.size()
 		rival.race_waypoint_index = rival.ai_target_index
 		rival.ai_cruise_speed = 25.0 + float(i) * 2.0
@@ -126,7 +125,7 @@ func _build_hud() -> void:
 	stack.add_child(speed_label)
 
 	status_label = Label.new()
-	status_label.text = "JG BLUR RACING  •  CIRCUITO DE PRUEBA"
+	status_label.text = "JG BLUR RACING  •  %s / %s" % [track_data.get("name", "Circuito"), str(track_data.get("weather", "clear")).to_upper()]
 	stack.add_child(status_label)
 
 	position_label = Label.new()
