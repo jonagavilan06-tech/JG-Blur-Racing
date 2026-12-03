@@ -186,3 +186,9 @@ The Android TV version remains 3D, with a clean image and rounded vehicle silhou
 - The graphics settings panel now fills a proportional area of the screen and places its controls inside a scroll container, improving access on narrow phone screens and smaller displays.
 - Graphics configuration save failures are surfaced in the settings panel instead of being silently ignored.
 - Automated tests cover missing barrier metadata, strict boolean restoration and the responsive scrollable graphics panel. Device-specific readability and actual GPU performance still require testing on the target TV and phones.
+
+
+## Race ranking and phone HTTP validation
+- Live race positions now compare each car's distance to its next route waypoint, not only its waypoint counter. This makes same-segment overtakes visible in the HUD and final result while keeping progress continuous across waypoint crossings.
+- The local phone-controller server validates HTTP header syntax, rejects folded or malformed fields, duplicate header names and control characters before parsing request bodies.
+- Automated tests cover ranking continuity, same-segment ordering, invalid route measurements and malformed HTTP headers. These are headless logic checks; real network and driving behavior still need device testing.
