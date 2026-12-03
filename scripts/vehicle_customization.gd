@@ -11,3 +11,9 @@ class_name VehicleCustomization
 
 func duplicate_for_editing() -> VehicleCustomization:
 	return duplicate(true) as VehicleCustomization
+
+@export_range(0, 3, 1) var spoiler_style: int = 0
+@export_range(0, 3, 1) var bumper_style: int = 0
+@export_range(0, 3, 1) var skirt_style: int = 0
+@export_range(0, 3, 1) var hood_style: int = 0
+@export var accent_color: Color = Color("#20d8ff")
