@@ -15,6 +15,7 @@ var podiums := 0
 var best_position := 0
 var last_event := ""
 var unlocked_items: Array[String] = ["body_street", "body_coupe", "paint_solid", "wheel_basic"]
+var event_wins: Dictionary = {}
 
 func _init() -> void:
 	load_profile()
@@ -31,6 +32,7 @@ func load_profile() -> void:
 	podiums = maxi(0, int(config.get_value("career", "podiums", 0)))
 	best_position = maxi(0, int(config.get_value("career", "best_position", 0)))
 	last_event = str(config.get_value("career", "last_event", ""))
+	event_wins = config.get_value("career", "event_wins", {})
 	var saved_unlocks: Array = config.get_value("career", "unlocked_items", ["body_street", "body_coupe", "paint_solid", "wheel_basic"])
 	unlocked_items.clear()
 	for item_id in saved_unlocks:
@@ -57,6 +59,8 @@ func record_race(position: int, total_racers: int, event_id: String) -> Dictiona
 	if best_position == 0 or safe_position < best_position:
 		best_position = safe_position
 	last_event = event_id
+	if safe_position == 1 and not event_id.is_empty():
+		event_wins[event_id] = int(event_wins.get(event_id, 0)) + 1
 	while experience >= level * XP_PER_LEVEL:
 		experience -= level * XP_PER_LEVEL
 		level += 1
@@ -80,6 +84,7 @@ func save_profile() -> void:
 	config.set_value("career", "podiums", podiums)
 	config.set_value("career", "best_position", best_position)
 	config.set_value("career", "last_event", last_event)
+	config.set_value("career", "event_wins", event_wins)
 	config.set_value("career", "unlocked_items", unlocked_items)
 	config.save(save_path)
 
@@ -138,6 +143,9 @@ func get_unlocked_items() -> PackedStringArray:
 	for item_id in unlocked_items:
 		result.append(item_id)
 	return result
+
+func get_event_win_count(event_id: String) -> int:
+	return maxi(0, int(event_wins.get(event_id, 0)))
 
 func get_summary() -> String:
 	var best_text := "—" if best_position == 0 else str(best_position)
