@@ -552,6 +552,52 @@ func _build_placeholder_car() -> void:
 			rubber.albedo_color = Color(0.025, 0.025, 0.03)
 			wheel.material_override = rubber
 			add_child(wheel)
+			var hub := MeshInstance3D.new()
+			hub.name = "WheelHub"
+			var hub_mesh := CylinderMesh.new()
+			hub_mesh.top_radius = 0.22
+			hub_mesh.bottom_radius = 0.22
+			hub_mesh.height = 0.30
+			hub_mesh.radial_segments = 16
+			hub.mesh = hub_mesh
+			var hub_material := StandardMaterial3D.new()
+			hub_material.albedo_color = Color("#a9b8c8")
+			hub_material.metallic = 0.78
+			hub_material.roughness = 0.24
+			hub.material_override = hub_material
+			wheel.add_child(hub)
+
+	var mirror_material := StandardMaterial3D.new()
+	mirror_material.albedo_color = Color("#102b3b")
+	mirror_material.metallic = 0.32
+	mirror_material.roughness = 0.22
+	for side in [-1.0, 1.0]:
+		var mirror := MeshInstance3D.new()
+		mirror.name = "SideMirror"
+		var mirror_mesh := SphereMesh.new()
+		mirror_mesh.radius = 0.18
+		mirror_mesh.height = 0.24
+		mirror_mesh.radial_segments = 12
+		mirror_mesh.rings = 8
+		mirror.mesh = mirror_mesh
+		mirror.scale = Vector3(1.25, 0.72, 0.9)
+		mirror.position = Vector3(side * 0.88, 0.83, -0.42)
+		mirror.material_override = mirror_material
+		add_child(mirror)
+
+	var front_fascia := MeshInstance3D.new()
+	front_fascia.name = "FrontFascia"
+	var fascia_mesh := SphereMesh.new()
+	fascia_mesh.radial_segments = 16
+	fascia_mesh.rings = 8
+	front_fascia.mesh = fascia_mesh
+	front_fascia.scale = Vector3(0.72, 0.075, 0.12)
+	front_fascia.position = Vector3(0.0, 0.25, -1.94)
+	var fascia_material := StandardMaterial3D.new()
+	fascia_material.albedo_color = Color("#17232d")
+	fascia_material.metallic = 0.25
+	front_fascia.material_override = fascia_material
+	add_child(front_fascia)
 
 	var kit := Node3D.new()
 	kit.name = "BodyKit"
