@@ -21,7 +21,7 @@ Development is organized into integrated milestones. The current prototype inclu
 - Gamepad: default common axis/button mappings (including boost, power and pause); device-specific layouts will be refined during controller testing.
 
 ## Current playable greybox
-- Six selectable procedural environments: Costa Azul, Bosque Profundo, Distrito Neón, Desierto Solar, Planeta Violeta and Órbita Estelar. Each has its own ground/road/barrier palette and biome landmarks; map selection persists locally.
+- Nine selectable procedural environments: Costa Azul, Bosque Profundo, Distrito Neón, Desierto Solar, Planeta Violeta, Órbita Estelar, Cumbres Heladas, Caldera de Fuego and Cañón Rojo. Each has its own route silhouette, palette and biome landmarks; map selection persists locally.
 - The in-game CLIMA selector now cycles and saves clear, mist, rain, snow, sandstorm, ion storm, low-gravity and night profiles. Lightweight rain streaks, blowing sand, alien energy motes and low-gravity floating particles follow the player camera; their particle counts scale down automatically with the TV graphics preset. Fog and lighting are configured where applicable; grip profiles now affect steering response and lateral traction; rain and alien-road materials use different roughness/metallic values; snow changes terrain and road appearance and reduces grip, while night darkens the sky and ambient lighting. Wet-road reflections, snow/ice driving, lightning strikes and full weather simulation remain future work.
 - Closed procedural asphalt circuit, ground, inner/outer barriers and start/finish line.
 - Three AI rivals following circuit waypoints, with basic lap and position tracking.
