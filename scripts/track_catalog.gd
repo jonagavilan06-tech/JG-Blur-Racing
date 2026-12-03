@@ -56,6 +56,33 @@ const TRACKS := {
 		"ground": Color("#11172e"), "road": Color("#30364d"),
 		"barrier": Color("#63b7ff"), "grip": 0.94,
 		"sky": Color("#080d20"), "fog": 0.0
+	},
+	"mountain": {
+		"name": "Cumbres Heladas",
+		"biome": "mountain", "layout": "mountain",
+		"weather": "snow",
+		"radius_x": 43.0, "radius_z": 56.0, "width": 18.5,
+		"ground": Color("#a9bac8"), "road": Color("#424e5b"),
+		"barrier": Color("#dce8f0"), "grip": 0.86,
+		"sky": Color("#91a9bf"), "fog": 0.028
+	},
+	"volcano": {
+		"name": "Caldera de Fuego",
+		"biome": "volcano", "layout": "volcanic",
+		"weather": "ion_storm",
+		"radius_x": 38.0, "radius_z": 50.0, "width": 19.0,
+		"ground": Color("#382a2b"), "road": Color("#272326"),
+		"barrier": Color("#d34b2f"), "grip": 0.88,
+		"sky": Color("#4c2529"), "fog": 0.032
+	},
+	"canyon": {
+		"name": "Cañón Rojo",
+		"biome": "canyon", "layout": "canyon",
+		"weather": "sandstorm",
+		"radius_x": 45.0, "radius_z": 57.0, "width": 18.0,
+		"ground": Color("#a95f3d"), "road": Color("#403b38"),
+		"barrier": Color("#d18a56"), "grip": 0.91,
+		"sky": Color("#c78a66"), "fog": 0.018
 	}
 }
 
