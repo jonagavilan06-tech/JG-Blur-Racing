@@ -951,8 +951,8 @@ func _test_ai_recovery_profiles() -> void:
 	if ArcadeCar.is_ai_recovery_needed(25.0) != true or ArcadeCar.is_ai_recovery_needed(10.0) != false:
 		_fail("AI off-route recovery threshold did not distinguish normal and recovery distances")
 		return
-	if ArcadeCar.is_ai_recovery_needed(NAN):
-		_fail("AI recovery accepted a non-finite distance")
+	if not ArcadeCar.is_ai_recovery_needed(NAN):
+		_fail("AI recovery did not activate its safe fallback for a non-finite distance")
 		return
 	var left := ArcadeCar.calculate_ai_recovery_steering(Vector3(-8.0, 0.0, -10.0))
 	var right := ArcadeCar.calculate_ai_recovery_steering(Vector3(8.0, 0.0, -10.0))
