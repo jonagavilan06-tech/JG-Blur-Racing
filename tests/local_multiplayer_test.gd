@@ -1238,6 +1238,13 @@ func _test_best_lap_records() -> void:
 	var sanitized: Dictionary = GameManager.sanitize_best_lap_records({"coast": 83.5, "event_sprint": 74, "../bad": 60, "nan": NAN, "negative": -4.0, "too_long": 90000.0, "wrong_type": "fast"})
 	if sanitized.size() != 2 or not is_equal_approx(float(sanitized.get("coast", 0.0)), 83.5) or int(sanitized.get("event_sprint", 0.0)) != 74:
 		_fail("Per-track best-lap records did not reject malformed or unsafe values")
+		return
+	var oversized_records: Dictionary = {}
+	for index in range(140):
+		oversized_records["track_%03d" % index] = 60.0 + float(index)
+	var bounded_records := GameManager.sanitize_best_lap_records(oversized_records)
+	if bounded_records.size() != 128:
+		_fail("Saved best-lap history was not capped at 128 entries")
 
 func _test_split_camera_mapping() -> void:
 	if GameManager.resolve_split_camera_index([2, 4], 2) != 0:
