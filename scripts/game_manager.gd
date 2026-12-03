@@ -880,7 +880,7 @@ func _toggle_phone_controller() -> void:
 			phone_qr_panel.visible = false
 
 func _build_powerups() -> void:
-	var types := ["pulse", "shield", "surge"]
+	var types := ["pulse", "shield", "surge", "emp"]
 	for i in range(6):
 		var pickup := PowerupPickup.new()
 		pickup.name = "PowerupPickup_%02d" % i
