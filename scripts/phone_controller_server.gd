@@ -125,6 +125,11 @@ func _process(_delta: float) -> void:
 			_respond(peer, 431, "Request Header Fields Too Large", "Cabeceras demasiado grandes")
 			clients.remove_at(index)
 			continue
+		var header_validation := validate_http_headers(PackedStringArray(header_lines))
+		if not bool(header_validation.get("ok", false)):
+			_respond(peer, 400, "Bad Request", "Campos HTTP no válidos")
+			clients.remove_at(index)
+			continue
 		var content_info := parse_content_length(PackedStringArray(header_lines))
 		if not bool(content_info.get("ok", false)):
 			var status := 413 if str(content_info.get("reason", "")) == "too_large" else 400
@@ -205,6 +210,32 @@ static func parse_controller_states(payload: Dictionary) -> Dictionary:
 			return {"ok": false, "reason": "invalid_action_type", "action": action}
 		states[action] = value
 	return {"ok": true, "states": states}
+
+static func validate_http_headers(headers: PackedStringArray) -> Dictionary:
+	var seen_names: Array[String] = []
+	for index in range(1, headers.size()):
+		var line := str(headers[index])
+		if line.is_empty() or line.begins_with(" ") or line.begins_with("\t"):
+			return {"ok": false, "reason": "invalid_header_line"}
+		var separator := line.find(":")
+		if separator <= 0:
+			return {"ok": false, "reason": "invalid_header_name"}
+		var name := line.substr(0, separator)
+		for character in name:
+			var code := character.unicode_at(0)
+			var valid_character := (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or (code >= 48 and code <= 57) or character in ["!", "#", "$", "%", "&", "'", "*", "+", "-", ".", "^", "_", "`", "|", "~"]
+			if not valid_character:
+				return {"ok": false, "reason": "invalid_header_name"}
+		var normalized_name := name.to_lower()
+		if seen_names.has(normalized_name):
+			return {"ok": false, "reason": "duplicate_header"}
+		seen_names.append(normalized_name)
+		var value := line.substr(separator + 1)
+		for character in value:
+			var code := character.unicode_at(0)
+			if (code < 32 and code != 9) or code == 127:
+				return {"ok": false, "reason": "invalid_header_value"}
+	return {"ok": true}
 
 static func parse_content_length(headers: PackedStringArray) -> Dictionary:
 	var content_length := -1
