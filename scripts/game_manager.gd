@@ -22,6 +22,7 @@ const TRACK_RADIUS_X := 36.0
 const TRACK_RADIUS_Z := 48.0
 const TRACK_WIDTH := 18.0
 const RIVAL_COUNT := 3
+const HUMAN_FINISH_GRACE_SECONDS := 45.0
 const WEATHER_IDS := ["clear", "mist", "rain", "snow", "sandstorm", "ion_storm", "low_gravity", "night"]
 
 var current_track_id := "coast"
@@ -63,6 +64,8 @@ var career_info_label: Label
 var race_result_panel: PanelContainer
 var race_result_label: Label
 var race_finished := false
+var human_finish_wait_active := false
+var human_finish_wait_elapsed := 0.0
 var race_lap_target := 3
 var current_event_id := ""
 var current_event_data: Dictionary = {}
@@ -1152,8 +1155,51 @@ func _process(delta: float) -> void:
 				held_power
 			]
 
-	if not race_finished and is_instance_valid(player) and player.race_laps >= race_lap_target:
+	if not race_finished and is_instance_valid(player) and _update_human_finish_gate(delta):
 		_finish_race()
+
+static func should_finish_race_for_humans(human_lap_counts: Array, lap_target: int, wait_elapsed: float, grace_seconds: float = HUMAN_FINISH_GRACE_SECONDS) -> bool:
+	if human_lap_counts.is_empty():
+		return false
+	var safe_target := clampi(lap_target, 1, 20)
+	var safe_grace := grace_seconds if is_finite(grace_seconds) and grace_seconds > 0.0 else HUMAN_FINISH_GRACE_SECONDS
+	var safe_elapsed := maxf(0.0, wait_elapsed) if is_finite(wait_elapsed) else 0.0
+	if safe_elapsed >= safe_grace:
+		return true
+	for lap_value in human_lap_counts:
+		if typeof(lap_value) != TYPE_INT or int(lap_value) < safe_target:
+			return false
+	return true
+
+func _update_human_finish_gate(delta: float) -> bool:
+	var human_lap_counts: Array = []
+	var has_finished_human := false
+	for racer in get_tree().get_nodes_in_group("race_cars"):
+		if not is_instance_valid(racer) or bool(racer.get("ai_controlled")):
+			continue
+		var completed_laps := int(racer.get("race_laps"))
+		human_lap_counts.append(completed_laps)
+		if completed_laps >= race_lap_target:
+			racer.set("race_finish_locked", true)
+			has_finished_human = true
+	if not has_finished_human:
+		return false
+	if not human_finish_wait_active:
+		human_finish_wait_active = true
+		human_finish_wait_elapsed = 0.0
+	else:
+		human_finish_wait_elapsed += maxf(0.0, delta) if is_finite(delta) else 0.0
+	var finished_count := 0
+	for laps in human_lap_counts:
+		if typeof(laps) == TYPE_INT and int(laps) >= race_lap_target:
+			finished_count += 1
+	if is_instance_valid(status_label):
+		status_label.text = "META: %d/%d jugadores humanos · espera máxima %ds" % [
+			finished_count,
+			human_lap_counts.size(),
+			maxi(0, ceili(HUMAN_FINISH_GRACE_SECONDS - human_finish_wait_elapsed))
+		]
+	return should_finish_race_for_humans(human_lap_counts, race_lap_target, human_finish_wait_elapsed)
 
 func _nearest_route_index(world_position: Vector3) -> int:
 	var best_index := 0
