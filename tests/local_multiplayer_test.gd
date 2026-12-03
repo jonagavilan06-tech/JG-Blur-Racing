@@ -30,6 +30,7 @@ func _run_all_tests() -> void:
 	_test_http_header_validation()
 	_test_http_content_length_validation()
 	_test_phone_input_type_validation()
+	_test_phone_payload_schema_validation()
 	_test_career_save_data_validation()
 	_test_controller_slot_stability()
 	_test_controller_identifier_validation()
@@ -246,6 +247,38 @@ func _test_phone_input_type_validation() -> void:
 	incomplete.erase("boost")
 	if bool(PhoneControllerServer.parse_controller_states(incomplete).get("ok", false)):
 		_fail("Incomplete phone controller payload was accepted")
+		return
+
+func _test_phone_payload_schema_validation() -> void:
+	var valid_payload := {
+		"client_id": "phone-01",
+		"client_key": "123456789012",
+		"accelerate": true, "brake": false, "steer_left": false, "steer_right": true,
+		"boost": false, "use_powerup": false, "pause_game": false, "change_camera": false
+	}
+	var valid := PhoneControllerServer.validate_controller_payload(valid_payload)
+	if not bool(valid.get("ok", false)) or str(valid.get("client_id", "")) != "phone-01":
+		_fail("A complete mobile controller payload was rejected")
+		return
+	var numeric_id := valid_payload.duplicate()
+	numeric_id["client_id"] = 123
+	if bool(PhoneControllerServer.validate_controller_payload(numeric_id).get("ok", false)):
+		_fail("A numeric phone identifier was silently converted to text")
+		return
+	var numeric_key := valid_payload.duplicate()
+	numeric_key["client_key"] = 123456789012
+	if bool(PhoneControllerServer.validate_controller_payload(numeric_key).get("ok", false)):
+		_fail("A numeric phone session key was silently converted to text")
+		return
+	var unknown_field := valid_payload.duplicate()
+	unknown_field["admin"] = true
+	if bool(PhoneControllerServer.validate_controller_payload(unknown_field).get("ok", false)):
+		_fail("An unexpected mobile controller payload field was accepted")
+		return
+	var missing_id := valid_payload.duplicate()
+	missing_id.erase("client_id")
+	if bool(PhoneControllerServer.validate_controller_payload(missing_id).get("ok", false)):
+		_fail("A mobile controller payload without a client ID was accepted")
 		return
 
 func _test_career_save_data_validation() -> void:
@@ -1102,6 +1135,9 @@ func _test_game_configuration_sanitization() -> void:
 		return
 	if GameManager.sanitize_lap_target(0) != 1 or GameManager.sanitize_lap_target(50) != 20 or GameManager.sanitize_lap_target(2.5) != 3:
 		_fail("Race lap count was not bounded or type-checked")
+		return
+	if GameManager.sanitize_lap_target("invalid", -5) != 1 or GameManager.sanitize_lap_target(null, 50) != 20:
+		_fail("Invalid race lap fallbacks were not clamped to the supported range")
 		return
 	if GameManager.format_race_time(INF) != "00:00.00" or GameManager.format_race_time(NAN) != "00:00.00":
 		_fail("Race timer did not safely handle non-finite saved or runtime values")
