@@ -107,13 +107,13 @@ func _process(_delta: float) -> void:
 			_respond(peer, 400, "Bad Request", "Solicitud no válida")
 			clients.remove_at(index)
 			continue
-		var request_parts := header_lines[0].split(" ")
-		if request_parts.size() != 3 or request_parts[0].is_empty() or request_parts[1].is_empty() or (request_parts[2] != "HTTP/1.0" and request_parts[2] != "HTTP/1.1") or not request_parts[1].begins_with("/"):
+		var request_info := parse_request_line(str(header_lines[0]))
+		if not bool(request_info.get("ok", false)):
 			_respond(peer, 400, "Bad Request", "Línea de solicitud no válida")
 			clients.remove_at(index)
 			continue
-		var method: String = request_parts[0]
-		var path: String = request_parts[1]
+		var method := str(request_info["method"])
+		var path := str(request_info["path"])
 		if header_end > 4096:
 			_respond(peer, 431, "Request Header Fields Too Large", "Cabeceras demasiado grandes")
 			clients.remove_at(index)
