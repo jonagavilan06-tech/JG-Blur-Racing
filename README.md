@@ -239,3 +239,9 @@ Los seis puntos de recogida de poderes ahora alternan entre carriles izquierdo, 
 - La escala parte del perfil gráfico seleccionado y se limita a valores seguros; cada SubViewport mantiene MSAA desactivado.
 - Las cámaras de persecución de cada jugador aumentan gradualmente la distancia cuando el vehículo alcanza mayor velocidad y vuelven a acercarse al reducirla.
 - Las pruebas automáticas comprueban los niveles de escala por número de jugadores y la distancia de cámara a baja, media y máxima velocidad. El rendimiento visual real sigue pendiente de medición en teléfonos y Android TV.
+
+
+## Cámara y seguridad del mando móvil
+- La cámara de cada vista dividida aleja suavemente el encuadre al aumentar la velocidad y se acerca al desacelerar; el modo de cámara frontal conserva su distancia negativa y no se sobrescribe.
+- La página del mando móvil libera todos los botones si el navegador pierde el foco o pasa a segundo plano. Si el teléfono suspende por completo el navegador, sigue actuando el vencimiento de sesión del servidor como protección adicional.
+- Se añadieron pruebas para el encuadre a distintas velocidades, el modo de escala por cantidad de jugadores y la liberación de controles al perder el foco.
