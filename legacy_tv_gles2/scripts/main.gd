@@ -11,8 +11,8 @@ func _build_camera_and_light():
 	camera.name = "PrototypeCamera"
 	camera.current = true
 	camera.translation = Vector3(0, 7, 15)
-	camera.look_at(Vector3(0, 0, 0), Vector3.UP)
 	add_child(camera)
+	camera.look_at(Vector3(0, 0, 0), Vector3.UP)
 
 	var light = DirectionalLight.new()
 	light.name = "Sun"
