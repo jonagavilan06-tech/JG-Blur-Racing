@@ -12,6 +12,7 @@ const PhoneControllerServer = preload("res://scripts/phone_controller_server.gd"
 const QRCode = preload("res://addons/kenyoni/qr_code/qr_code.gd")
 const ControllerManager = preload("res://scripts/controller_manager.gd")
 const SplitScreenCamera = preload("res://scripts/split_screen_camera.gd")
+const VehicleCustomization = preload("res://scripts/vehicle_customization.gd")
 
 const TRACK_POINT_COUNT := 48
 const TRACK_RADIUS_X := 36.0
@@ -516,6 +517,14 @@ func _sync_local_players() -> void:
 		extra_car.position = route[0] + Vector3(float(player_number - 1) * 2.4, 0.1, -5.0)
 		extra_car.rotation.y = -PI * 0.5
 		add_child(extra_car)
+		var player_appearance = VehicleCustomization.new()
+		var player_colors := [Color("#ff6b35"), Color("#a8e063"), Color("#bd7cff")]
+		var player_accents := [Color("#ffd166"), Color("#d9ff70"), Color("#f5a3ff")]
+		player_appearance.paint_color = player_colors[clampi(player_number - 2, 0, player_colors.size() - 1)]
+		player_appearance.accent_color = player_accents[clampi(player_number - 2, 0, player_accents.size() - 1)]
+		player_appearance.neon_enabled = true
+		player_appearance.neon_color = player_appearance.accent_color
+		extra_car.apply_customization(player_appearance)
 		local_player_cars[device_id] = extra_car
 	if is_instance_valid(controller_status_label):
 		controller_status_label.text = controller_manager.call("get_status_text")
@@ -645,10 +654,12 @@ func _add_oriented_box(label: String, at: Vector3, dimensions: Vector3, yaw: flo
 	add_child(body)
 
 func _process(_delta: float) -> void:
-	if Input.is_action_just_pressed("pause_game"):
-		_toggle_pause()
-	if Input.is_action_just_pressed("change_camera"):
-		_toggle_camera()
+	var primary_uses_gamepad := is_instance_valid(player) and player.local_player_controlled
+	if not primary_uses_gamepad:
+		if Input.is_action_just_pressed("pause_game"):
+			_toggle_pause()
+		if Input.is_action_just_pressed("change_camera"):
+			_toggle_camera()
 	if not is_instance_valid(player):
 		return
 	speed_label.text = "%03d km/h" % roundi(player.current_speed * 3.6)
@@ -671,10 +682,25 @@ func _process(_delta: float) -> void:
 	for index in range(mini(split_player_cars.size(), split_hud_labels.size())):
 		var split_car := split_player_cars[index]
 		if is_instance_valid(split_car):
-			split_hud_labels[index].text = "J%d  |  %03d km/h  |  VUELTA %d" % [
+			var split_progress := int(split_car.get("race_laps")) * route.size() + int(split_car.get("race_waypoint_index"))
+			var split_place := 1
+			var all_racers := get_tree().get_nodes_in_group("race_cars")
+			for other_car in all_racers:
+				if other_car == split_car or not is_instance_valid(other_car):
+					continue
+				var other_progress := int(other_car.get("race_laps")) * route.size() + int(other_car.get("race_waypoint_index"))
+				if other_progress > split_progress:
+					split_place += 1
+			var held_power := str(split_car.get("held_powerup")).to_upper()
+			if held_power.is_empty():
+				held_power = "VACÍO"
+			split_hud_labels[index].text = "J%d | %03d km/h | V%d | P%d/%d | %s" % [
 				int(split_car.get("local_player_number")),
 				roundi(float(split_car.get("current_speed")) * 3.6),
-				int(split_car.get("race_laps")) + 1
+				int(split_car.get("race_laps")) + 1,
+				split_place,
+				all_racers.size(),
+				held_power
 			]
 
 func _nearest_route_index(world_position: Vector3) -> int:
