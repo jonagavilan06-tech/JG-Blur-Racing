@@ -815,7 +815,7 @@ func _test_player_race_progress() -> void:
 		_fail("Race progress did not safely handle an empty route")
 
 func _test_best_lap_records() -> void:
-	var sanitized := GameManager.sanitize_best_lap_records({"coast": 83.5, "event_sprint": 74, "../bad": 60, "nan": NAN, "negative": -4.0, "too_long": 90000.0, "wrong_type": "fast"})
+	var sanitized: Dictionary = GameManager.sanitize_best_lap_records({"coast": 83.5, "event_sprint": 74, "../bad": 60, "nan": NAN, "negative": -4.0, "too_long": 90000.0, "wrong_type": "fast"})
 	if sanitized.size() != 2 or not is_equal_approx(float(sanitized.get("coast", 0.0)), 83.5) or int(sanitized.get("event_sprint", 0.0)) != 74:
 		_fail("Per-track best-lap records did not reject malformed or unsafe values")
 
