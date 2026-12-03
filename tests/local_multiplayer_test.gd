@@ -55,6 +55,9 @@ func _run_all_tests() -> void:
 	_test_ai_driving_profiles()
 	_test_driving_input_sanitization()
 	_test_weather_physics_profiles()
+	_test_ai_recovery_profiles()
+	_test_weather_grip_profiles()
+	_test_phone_session_expiry_validation()
 	_test_drift_and_collision_physics()
 	_test_powerup_and_effect_validation()
 	_test_race_time_formatting()
@@ -943,6 +946,47 @@ func _test_weather_physics_profiles() -> void:
 	if not is_equal_approx(ArcadeCar.sanitize_weather_gravity_multiplier(0.01), 0.45) or not is_equal_approx(ArcadeCar.sanitize_weather_gravity_multiplier(5.0), 1.15):
 		_fail("Weather gravity multiplier was not clamped to safe physics bounds")
 		return
+
+func _test_ai_recovery_profiles() -> void:
+	if ArcadeCar.is_ai_recovery_needed(25.0) != true or ArcadeCar.is_ai_recovery_needed(10.0) != false:
+		_fail("AI off-route recovery threshold did not distinguish normal and recovery distances")
+		return
+	if ArcadeCar.is_ai_recovery_needed(NAN):
+		_fail("AI recovery accepted a non-finite distance")
+		return
+	var left := ArcadeCar.calculate_ai_recovery_steering(Vector3(-8.0, 0.0, -10.0))
+	var right := ArcadeCar.calculate_ai_recovery_steering(Vector3(8.0, 0.0, -10.0))
+	if left >= 0.0 or right <= 0.0:
+		_fail("AI recovery steering did not point toward the waypoint")
+		return
+	if absf(ArcadeCar.calculate_ai_recovery_steering(Vector3(INF, 0.0, 0.0))) > 0.001:
+		_fail("AI recovery steering propagated non-finite waypoint coordinates")
+
+func _test_weather_grip_profiles() -> void:
+	if not is_equal_approx(GameManager.get_weather_grip_multiplier("rain"), 0.88):
+		_fail("Rain weather did not reduce vehicle grip")
+		return
+	if not is_equal_approx(GameManager.get_weather_grip_multiplier("snow"), 0.78):
+		_fail("Snow weather did not apply its lower grip profile")
+		return
+	if not is_equal_approx(GameManager.get_weather_grip_multiplier("clear"), 1.0) or not is_equal_approx(GameManager.get_weather_grip_multiplier("unknown"), 1.0):
+		_fail("Clear or unknown weather did not preserve safe normal grip")
+
+func _test_phone_session_expiry_validation() -> void:
+	if not PhoneControllerServer.is_phone_session_expired("100", 200, 50):
+		_fail("Phone session expiry accepted a string timestamp")
+		return
+	if not PhoneControllerServer.is_phone_session_expired(250, 200, 50):
+		_fail("Phone session expiry accepted a timestamp from the future")
+		return
+	if not PhoneControllerServer.is_phone_session_expired(-1, 200, 50):
+		_fail("Phone session expiry accepted a negative timestamp")
+		return
+	if PhoneControllerServer.is_phone_session_expired(175, 200, 50):
+		_fail("Phone session expired before its timeout elapsed")
+		return
+	if not PhoneControllerServer.is_phone_session_expired(100, 200, 50):
+		_fail("Phone session remained active after its timeout elapsed")
 
 func _test_driving_input_sanitization() -> void:
 	if ArcadeCar.sanitize_control_axis(NAN) != 0.0 or ArcadeCar.sanitize_control_axis(INF) != 0.0:
