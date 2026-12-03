@@ -459,6 +459,12 @@ func _refresh_split_screen() -> void:
 		sub_viewport.world_3d = get_viewport().world_3d
 		sub_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		sub_viewport.handle_input_locally = false
+		var split_render_scale := 0.75
+		if is_instance_valid(graphics_ui):
+			split_render_scale = minf(float(graphics_ui.get("render_scale")), 0.85)
+		RenderingServer.viewport_set_scaling_3d_mode(sub_viewport.get_viewport_rid(), Viewport.SCALING_3D_MODE_BILINEAR)
+		RenderingServer.viewport_set_scaling_3d_scale(sub_viewport.get_viewport_rid(), split_render_scale)
+		RenderingServer.viewport_set_msaa_3d(sub_viewport.get_viewport_rid(), Viewport.MSAA_DISABLED)
 		container.add_child(sub_viewport)
 		var split_camera := Camera3D.new()
 		split_camera.name = "PlayerCamera%d" % (index + 1)
@@ -480,6 +486,27 @@ func _refresh_split_screen() -> void:
 		player_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		split_screen_root.add_child(player_tag)
 		split_hud_labels.append(player_tag)
+	var vertical_divider := ColorRect.new()
+	vertical_divider.color = Color("#101827")
+	vertical_divider.anchor_left = 0.5
+	vertical_divider.anchor_right = 0.5
+	vertical_divider.anchor_top = 0.0
+	vertical_divider.anchor_bottom = 1.0
+	vertical_divider.offset_left = -2.0
+	vertical_divider.offset_right = 2.0
+	vertical_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	split_screen_root.add_child(vertical_divider)
+	if players.size() > 2:
+		var horizontal_divider := ColorRect.new()
+		horizontal_divider.color = Color("#101827")
+		horizontal_divider.anchor_left = 0.0
+		horizontal_divider.anchor_right = 1.0
+		horizontal_divider.anchor_top = 0.5
+		horizontal_divider.anchor_bottom = 0.5
+		horizontal_divider.offset_top = -2.0
+		horizontal_divider.offset_bottom = 2.0
+		horizontal_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		split_screen_root.add_child(horizontal_divider)
 
 func _on_controller_assignments_changed(_slots: Array[Dictionary]) -> void:
 	_sync_local_players()
