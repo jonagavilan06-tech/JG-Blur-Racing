@@ -214,12 +214,18 @@ func _build_track() -> void:
 	# TrackBuilder creates the road, barriers, start line and biome landmarks.
 	pass
 
+func _configure_car_weather(car: ArcadeCar) -> void:
+	if not is_instance_valid(car):
+		return
+	car.weather_gravity_multiplier = 0.62 if current_weather_id == "low_gravity" else 1.0
+
 func _build_player() -> void:
 	player = ArcadeCar.new()
 	player.name = "PlayerCar"
 	player.position = route[0] + Vector3(0.0, 0.1, -5.0)
 	player.ai_waypoints = route
 	player.surface_grip = float(track_data.get("grip", 1.0))
+	_configure_car_weather(player)
 	player.race_waypoint_index = 1
 	player.rotation.y = -PI * 0.5
 	player.camera_change_requested.connect(_on_player_camera_requested)
@@ -331,6 +337,7 @@ func _build_rivals() -> void:
 		rival.ai_controlled = true
 		rival.ai_waypoints = route
 		rival.surface_grip = float(track_data.get("grip", 1.0))
+		_configure_car_weather(rival)
 		rival.ai_target_index = (i * 2 + 3) % route.size()
 		rival.race_waypoint_index = rival.ai_target_index
 		var event_difficulty := int(current_event_data.get("difficulty", 1)) if not current_event_data.is_empty() else 1
@@ -737,6 +744,7 @@ func _sync_local_players() -> void:
 			extra_car.local_player_number = player_number
 			extra_car.ai_waypoints = route
 			extra_car.surface_grip = float(track_data.get("grip", 1.0))
+			_configure_car_weather(extra_car)
 			extra_car.race_waypoint_index = 1
 			extra_car.camera_change_requested.connect(_on_player_camera_requested)
 			extra_car.pause_requested.connect(_on_player_pause_requested)
@@ -807,6 +815,7 @@ func _sync_phone_players(_assignments: Array[Dictionary] = []) -> void:
 			phone_car.local_player_number = player_number
 			phone_car.ai_waypoints = route
 			phone_car.surface_grip = float(track_data.get("grip", 1.0))
+			_configure_car_weather(phone_car)
 			phone_car.race_waypoint_index = 1
 			phone_car.camera_change_requested.connect(_on_player_camera_requested)
 			phone_car.pause_requested.connect(_on_player_pause_requested)
