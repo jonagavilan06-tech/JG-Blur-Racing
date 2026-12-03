@@ -657,7 +657,7 @@ func _sync_phone_players(_assignments: Array[Dictionary] = []) -> void:
 			for assignment in assignments:
 				connected_slots.append("J%d" % int(assignment["player"]))
 			if connected_slots.is_empty():
-				phone_controller_label.text = "Mando móvil activo · esperando teléfonos (hasta 4 plazas libres)"
+				phone_controller_label.text = "Mando móvil activo · esperando teléfonos (máximo 4 jugadores en total)"
 			else:
 				phone_controller_label.text = "Teléfonos conectados: %s (%d/4)" % [", ".join(connected_slots), connected_slots.size()]
 		else:
@@ -727,7 +727,7 @@ func _toggle_phone_controller() -> void:
 		var result: String = phone_controller.call("start_server")
 		if result.begins_with("http://"):
 			phone_controller_button.text = "CERRAR MANDO"
-			phone_controller_label.text = "Conecta hasta tres teléfonos a la misma Wi-Fi; cada uno ocupa una plaza libre"
+			phone_controller_label.text = "Conecta teléfonos a la misma Wi-Fi; cada uno ocupa una plaza libre"
 			phone_qr_url_label.text = result
 			var qr := QRCode.new(QRCode.ErrorCorrection.MEDIUM)
 			qr.put_byte(result.to_utf8_buffer())
