@@ -12,6 +12,7 @@ const GraphicsSettings = preload("res://scripts/graphics_settings.gd")
 const CareerEventCatalog = preload("res://scripts/career_event_catalog.gd")
 const CareerShopCatalog = preload("res://scripts/career_shop_catalog.gd")
 const TrackBuilder = preload("res://scripts/track_builder.gd")
+const ControllerManager = preload("res://scripts/controller_manager.gd")
 const GameManager = preload("res://scripts/game_manager.gd")
 
 var test_failed := false
@@ -22,6 +23,7 @@ func _initialize() -> void:
 func _run_all_tests() -> void:
 	_test_phone_slot_allocation()
 	_test_phone_session_identity()
+	_test_controller_slot_stability()
 	_test_career_progression()
 	_test_career_events_and_economy()
 	_test_career_shop_catalog()
@@ -91,6 +93,19 @@ func _test_phone_session_identity() -> void:
 		_fail("A phone session without its private client key was accepted")
 		return
 	server.free()
+
+func _test_controller_slot_stability() -> void:
+	var initial := ControllerManager.reconcile_slots([], [4, 7], {4: "DualSense", 7: "Xbox"})
+	if initial.size() != 2 or int(initial[0]["player"]) != 1 or int(initial[1]["player"]) != 2:
+		_fail("New physical controllers were not assigned to the first free player slots")
+		return
+	var one_disconnected := ControllerManager.reconcile_slots(initial, [7], {7: "Xbox"})
+	if one_disconnected.size() != 1 or int(one_disconnected[0]["player"]) != 2 or int(one_disconnected[0]["device_id"]) != 7:
+		_fail("Disconnecting J1 unexpectedly shifted the remaining controller out of J2")
+		return
+	var replacement_connected := ControllerManager.reconcile_slots(one_disconnected, [7, 9], {7: "Xbox", 9: "DualSense"})
+	if replacement_connected.size() != 2 or int(replacement_connected[0]["player"]) != 1 or int(replacement_connected[0]["device_id"]) != 9 or int(replacement_connected[1]["player"]) != 2:
+		_fail("A replacement controller did not take the free slot while preserving J2")
 
 func _test_career_progression() -> void:
 	var career := CareerProgression.new()
