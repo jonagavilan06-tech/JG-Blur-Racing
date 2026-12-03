@@ -622,7 +622,12 @@ func _build_boost_effect() -> void:
 	flame.height = 0.22
 	boost_particles.mesh = flame
 	boost_particles.mesh.material = _make_emissive_material(Color("#39dfff"), 2.8)
+	boost_particles.add_to_group("graphics_weather")
+	boost_particles.set_meta("base_amount", boost_particles.amount)
 	add_child(boost_particles)
+	var graphics_manager := get_tree().get_first_node_in_group("graphics_settings")
+	if is_instance_valid(graphics_manager) and graphics_manager.has_method("register_weather_particles"):
+		graphics_manager.register_weather_particles(boost_particles)
 
 func _build_drift_effect() -> void:
 	drift_particles = CPUParticles3D.new()
@@ -653,6 +658,9 @@ func _build_drift_effect() -> void:
 	drift_particles.add_to_group("graphics_weather")
 	drift_particles.set_meta("base_amount", drift_particles.amount)
 	add_child(drift_particles)
+	var graphics_manager := get_tree().get_first_node_in_group("graphics_settings")
+	if is_instance_valid(graphics_manager) and graphics_manager.has_method("register_weather_particles"):
+		graphics_manager.register_weather_particles(drift_particles)
 
 func _make_emissive_material(color: Color, energy: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
