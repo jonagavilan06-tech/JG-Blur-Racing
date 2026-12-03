@@ -184,8 +184,8 @@ func _test_career_shop_catalog() -> void:
 		_fail("Base body-kit styles should remain available without purchase")
 
 func _test_vehicle_performance_profiles() -> void:
-	if VehicleCatalog.get_count() != 6 or VehicleCatalog.get_names().size() != 6:
-		_fail("The vehicle catalog does not contain six handling classes")
+	if VehicleCatalog.get_count() != 10 or VehicleCatalog.get_names().size() != 10:
+		_fail("The vehicle catalog does not contain ten handling classes")
 		return
 	var customization := VehicleCustomization.new()
 	customization.vehicle_class = 3
@@ -203,6 +203,28 @@ func _test_vehicle_performance_profiles() -> void:
 	car.apply_customization(customization)
 	if not is_equal_approx(car.max_forward_speed, 46.0) or not is_equal_approx(car.acceleration_force, 27.0):
 		_fail("Sprint class speed or acceleration was not applied")
+	customization.vehicle_class = 6
+	car.apply_customization(customization)
+	if not is_equal_approx(car.max_forward_speed, 53.0) or not is_equal_approx(car.acceleration_force, 29.0):
+		_fail("Hypercar handling profile was not applied")
+		car.free()
+		return
+	customization.vehicle_class = 7
+	car.apply_customization(customization)
+	if not is_equal_approx(car.vehicle_grip, 1.2):
+		_fail("Off-road handling profile did not provide its higher grip")
+		car.free()
+		return
+	customization.vehicle_class = 8
+	car.apply_customization(customization)
+	if not is_equal_approx(car.acceleration_force, 31.0):
+		_fail("Electric handling profile did not provide its acceleration")
+		car.free()
+		return
+	customization.vehicle_class = 9
+	car.apply_customization(customization)
+	if not is_equal_approx(car.brake_force, 46.0) or not is_equal_approx(car.vehicle_grip, 1.14):
+		_fail("Track prototype handling profile was not applied")
 	car.free()
 
 func _test_track_catalog() -> void:
