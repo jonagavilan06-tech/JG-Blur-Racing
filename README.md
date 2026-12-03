@@ -118,3 +118,11 @@ The Android TV version remains 3D, with a clean image and rounded vehicle silhou
 - Career event identifiers are trimmed and restricted to short alphanumeric IDs with underscores, hyphens or periods before they are stored in race history.
 - Automated tests cover valid and malformed phone HTTP request lines and career event identifier sanitation.
 - These checks validate project logic in Godot headless CI; they do not replace testing the phone-to-TV connection over a real Wi-Fi network or testing performance on the target TV.
+
+
+## Career, circuit and controller validation updates
+- Career profile loading now normalizes event IDs and filters unsafe saved event-win keys; unlock IDs are restricted, deduplicated and capped to prevent malformed save data from expanding without limit.
+- Career shop purchases reject unsafe item identifiers, and per-event win counters are capped at the supported save limit.
+- The phone-controller server now routes request-line parsing through the same strict validator covered by automated tests.
+- Procedural circuit dimensions are checked for numeric, finite values and clamped to safe radius and road-width ranges before geometry is created.
+- Automated tests cover these career-save and circuit-generation boundaries. Hardware performance and real Wi-Fi behavior still require device testing.
