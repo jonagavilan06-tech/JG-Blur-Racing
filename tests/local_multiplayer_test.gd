@@ -59,6 +59,7 @@ func _run_all_tests() -> void:
 	_test_race_progress_ranking()
 	_test_reverse_steering()
 	_test_track_hazard_lane_layout()
+	_test_track_hazard_invalid_coordinates()
 	_test_player_race_progress()
 	_test_best_lap_records()
 	_test_split_camera_mapping()
@@ -1039,6 +1040,33 @@ func _test_track_hazard_lane_layout() -> void:
 		return
 	if GameManager.calculate_track_hazard_position(PackedVector3Array(), 0, 2.0) != Vector3.ZERO:
 		_fail("Track hazard position did not safely handle an empty route")
+
+func _test_track_hazard_invalid_coordinates() -> void:
+	if GameManager.is_finite_vector3(Vector3(1.0, 2.0, 3.0)) == false:
+		_fail("Finite route coordinates were incorrectly rejected")
+		return
+	if GameManager.is_finite_vector3(Vector3(NAN, 0.0, 0.0)) or GameManager.is_finite_vector3(Vector3(0.0, INF, 0.0)):
+		_fail("Non-finite route coordinates were incorrectly accepted")
+		return
+	var invalid_route := PackedVector3Array([
+		Vector3(0.0, 0.0, 0.0),
+		Vector3(NAN, 0.0, 4.0),
+		Vector3(4.0, 0.0, 4.0),
+		Vector3(4.0, 0.0, 0.0)
+	])
+	if GameManager.calculate_track_hazard_position(invalid_route, 0, 2.0) != Vector3.ZERO:
+		_fail("Track hazard placement propagated a non-finite route coordinate")
+		return
+	var valid_route := PackedVector3Array([
+		Vector3(0.0, 0.0, 0.0),
+		Vector3(0.0, 0.0, 10.0),
+		Vector3(10.0, 0.0, 10.0),
+		Vector3(10.0, 0.0, 0.0)
+	])
+	var safe_position := GameManager.calculate_track_hazard_position(valid_route, 0, 99.0)
+	if not GameManager.is_finite_vector3(safe_position) or safe_position.distance_to(valid_route[0]) > 5.1:
+		_fail("Track hazard lane offset escaped its bounded safe range")
+		return
 
 func _test_player_race_progress() -> void:
 	var before_line := ArcadeCar.advance_race_progress(12, 2, 48, 9.0)
