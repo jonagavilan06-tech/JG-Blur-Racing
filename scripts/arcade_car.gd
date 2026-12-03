@@ -104,15 +104,13 @@ func _physics_process(delta: float) -> void:
 	if (local_player_controlled or external_input_enabled) and _player_action_just_pressed("pause_game"):
 		pause_requested.emit(local_player_number)
 
-	var speed_limit := max_forward_speed
+	var speed_limit := ai_cruise_speed if ai_controlled else max_forward_speed
 	if boost_time > 0.0:
 		speed_limit *= BOOST_MULTIPLIER
 	speed_limit *= slow_multiplier
 	if emp_time > 0.0:
 		speed_limit *= 0.72
-		current_speed = minf(current_speed, speed_limit)
-	if ai_controlled:
-		speed_limit = ai_cruise_speed
+		current_speed = clampf(current_speed, -max_reverse_speed * 0.72, speed_limit)
 	if throttle_input > 0.0:
 		current_speed = move_toward(current_speed, speed_limit, acceleration_force * delta)
 	elif throttle_input < 0.0:
@@ -144,9 +142,11 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if get_slide_collision_count() > 0 and collision_recovery_time <= 0.0:
 		var collision := get_slide_collision(0)
-		var impact := clampf(absf(velocity_before_collision.dot(collision.get_normal())) / maxf(max_forward_speed, 1.0), 0.0, 1.0)
-		current_speed = calculate_collision_speed(current_speed, impact)
-		collision_recovery_time = 0.28
+		var collision_normal := collision.get_normal()
+		if absf(collision_normal.y) < 0.65:
+			var impact := clampf(absf(velocity_before_collision.dot(collision_normal)) / maxf(max_forward_speed, 1.0), 0.0, 1.0)
+			current_speed = calculate_collision_speed(current_speed, impact)
+			collision_recovery_time = 0.28
 	else:
 		collision_recovery_time = maxf(0.0, collision_recovery_time - delta)
 	if is_on_floor():
