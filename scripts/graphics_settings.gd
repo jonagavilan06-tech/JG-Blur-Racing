@@ -57,6 +57,19 @@ func configure(environment_node: WorldEnvironment, light_node: DirectionalLight3
 	if is_node_ready():
 		_apply_preset(selected_preset)
 
+func register_weather_particles(particles: CPUParticles3D) -> void:
+	particles.add_to_group("graphics_weather")
+	particles.set_meta("base_amount", particles.amount)
+	_apply_weather_quality()
+
+func _apply_weather_quality() -> void:
+	var factors := {"tv": 0.35, "balanced": 0.65, "realistic": 1.0, "ultra": 1.35}
+	var factor: float = float(factors.get(selected_preset, 0.35))
+	for particles in get_tree().get_nodes_in_group("graphics_weather"):
+		if is_instance_valid(particles):
+			var base_amount := int(particles.get_meta("base_amount", particles.amount))
+			particles.amount = clampi(roundi(float(base_amount) * factor), 8, 128)
+
 func _build_panel() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -129,6 +142,7 @@ func _apply_preset(preset_id: String) -> void:
 		RenderingServer.viewport_set_msaa_3d(viewport.get_viewport_rid(), int(profile["msaa"]))
 	if is_instance_valid(key_light):
 		key_light.shadow_enabled = bool(profile["shadows"])
+	_apply_weather_quality()
 	if is_instance_valid(preset_picker):
 		var ids := ["tv", "balanced", "realistic", "ultra"]
 		preset_picker.select(ids.find(selected_preset))
