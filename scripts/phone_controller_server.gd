@@ -153,7 +153,8 @@ func _handle_request(peer: StreamPeerTCP, method: String, path: String, body: St
 	var client_data: Dictionary = phone_clients.get(client_id, {})
 	var player_number := int(client_data.get("player", -1))
 	var now := Time.get_ticks_msec()
-	if player_number < 2:
+	var is_new_phone := player_number < 2
+	if is_new_phone:
 		player_number = _allocate_phone_slot()
 		if player_number < 0:
 			_respond(peer, 429, "Too Many Requests", "No quedan plazas libres para teléfonos")
@@ -162,6 +163,8 @@ func _handle_request(peer: StreamPeerTCP, method: String, path: String, body: St
 	else:
 		client_data["last_seen_ms"] = now
 	phone_clients[client_id] = client_data
+	if is_new_phone:
+		phone_slots_changed.emit(get_player_assignments())
 	var states: Dictionary = {}
 	for action in ACTIONS:
 		states[action] = bool(parsed.get(action, false))
