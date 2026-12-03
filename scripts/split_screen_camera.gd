@@ -22,10 +22,11 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(target):
 		return
 	var blend := calculate_follow_blend(delta, smoothing)
-	var target_speed := absf(float(target.get("current_speed")))
-	var maximum_speed := float(target.get("max_forward_speed"))
-	var desired_distance := calculate_speed_follow_distance(target_speed, maximum_speed, 8.5, 3.0)
-	follow_distance = lerpf(follow_distance, desired_distance, calculate_follow_blend(delta, 2.5))
+	if follow_distance > 0.0:
+		var target_speed := absf(float(target.get("current_speed")))
+		var maximum_speed := float(target.get("max_forward_speed"))
+		var desired_distance := calculate_speed_follow_distance(target_speed, maximum_speed, 8.5, 3.0)
+		follow_distance = lerpf(follow_distance, desired_distance, calculate_follow_blend(delta, 2.5))
 	var desired_position := target.global_position + target.global_basis * Vector3(0.0, follow_height, follow_distance)
 	global_position = global_position.lerp(desired_position, blend)
 	var look_target := target.global_position + Vector3.UP * look_height
