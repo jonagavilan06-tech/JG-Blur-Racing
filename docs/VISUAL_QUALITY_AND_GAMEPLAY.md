@@ -23,6 +23,8 @@ The current procedural SphereMesh body/cabin and class proportions are an interm
 - The chassis gets a small visual drift angle and rear-tire smoke is emitted only during sustained fast cornering.
 - Wall/object impacts reduce forward speed according to impact severity, add a bounded rebound impulse and use a short recovery gate to prevent repeated frame-by-frame penalties.
 - Physical gamepad slots retain their J1–J4 assignment while a device remains connected, so disconnecting one controller no longer shifts every other player to a different slot.
+- Split-screen camera requests resolve by the actual player number instead of assuming player slots are contiguous; this handles gaps such as J2 and J4 playing together.
+- The main HUD and split-screen standings share one per-frame racer-group snapshot to avoid repeatedly querying the scene tree for each viewport.
 - AI traffic detection is refreshed on a short interval instead of scanning all race cars every physics frame.
 - EMP is a fourth pickup: it disrupts nearby rivals, cancels active boost and temporarily limits their speed. An active shield blocks EMP.
 - AI can use EMP when a rival is within its tactical range.
