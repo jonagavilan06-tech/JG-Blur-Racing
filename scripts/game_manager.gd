@@ -514,8 +514,13 @@ func _sync_local_players() -> void:
 		extra_car.race_waypoint_index = 1
 		extra_car.camera_change_requested.connect(_on_player_camera_requested)
 		extra_car.pause_requested.connect(_on_player_pause_requested)
-		extra_car.position = route[0] + Vector3(float(player_number - 1) * 2.4, 0.1, -5.0)
-		extra_car.rotation.y = -PI * 0.5
+		var spawn_position := route[0] + Vector3(float(player_number - 1) * 2.4, 0.1, -5.0)
+		if player.current_speed > 2.0:
+			spawn_position = player.global_position + player.global_basis * Vector3(float(player_number - 1) * 2.4, 0.1, 4.0)
+			extra_car.race_laps = player.race_laps
+			extra_car.race_waypoint_index = _nearest_route_index(spawn_position)
+		extra_car.position = spawn_position
+		extra_car.rotation.y = player.rotation.y
 		add_child(extra_car)
 		var player_appearance = VehicleCustomization.new()
 		var player_colors := [Color("#ff6b35"), Color("#a8e063"), Color("#bd7cff")]
