@@ -161,6 +161,18 @@ static func parse_request_line(line: String) -> Dictionary:
 			return {"ok": false, "reason": "invalid_path"}
 	return {"ok": true, "method": method, "path": path, "version": str(parts[2])}
 
+static func is_valid_client_id(client_id: String) -> bool:
+	if client_id.is_empty() or client_id.length() > 64:
+		return false
+	for index in range(client_id.length()):
+		var codepoint := client_id.unicode_at(index)
+		var is_digit := codepoint >= 48 and codepoint <= 57
+		var is_upper := codepoint >= 65 and codepoint <= 90
+		var is_lower := codepoint >= 97 and codepoint <= 122
+		if not (is_digit or is_upper or is_lower or codepoint == 45 or codepoint == 95):
+			return false
+	return true
+
 static func parse_controller_states(payload: Dictionary) -> Dictionary:
 	var states: Dictionary = {}
 	for action in ACTIONS:
@@ -210,7 +222,7 @@ func _handle_request(peer: StreamPeerTCP, method: String, path: String, body: St
 		_respond(peer, 400, "Bad Request", "Datos no válidos")
 		return
 	var client_id := str(parsed.get("client_id", "")).strip_edges()
-	if client_id.is_empty() or client_id.length() > 64:
+	if not is_valid_client_id(client_id):
 		_respond(peer, 400, "Bad Request", "Identificador de teléfono no válido")
 		return
 	var input_result := parse_controller_states(parsed)
