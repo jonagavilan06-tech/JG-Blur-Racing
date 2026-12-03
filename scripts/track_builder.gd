@@ -31,7 +31,7 @@ static func sanitize_visuals(track: Dictionary) -> Dictionary:
 	var safe_track := track.duplicate(true)
 	var ground_value: Variant = track.get("ground", Color.GREEN)
 	var road_value: Variant = track.get("road", Color.DARK_GRAY)
-	var barrier_value: Variant = safe_track["barrier"]
+	var barrier_value: Variant = track.get("barrier", Color.RED)
 	safe_track["ground"] = ground_value if typeof(ground_value) == TYPE_COLOR else Color.GREEN
 	safe_track["road"] = road_value if typeof(road_value) == TYPE_COLOR else Color.DARK_GRAY
 	safe_track["barrier"] = barrier_value if typeof(barrier_value) == TYPE_COLOR else Color.RED
