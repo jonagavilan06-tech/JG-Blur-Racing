@@ -33,6 +33,15 @@ func build(track: Dictionary) -> PackedVector3Array:
 			"orbital":
 				x += sin(angle * 5.0) * radius_x * 0.045
 				z += cos(angle * 3.0) * radius_z * 0.045
+			"mountain":
+				x += sin(angle * 5.0) * radius_x * 0.09
+				z += cos(angle * 4.0) * radius_z * 0.055
+			"volcanic":
+				x *= 1.0 + 0.1 * sin(angle * 3.0)
+				z += sin(angle * 5.0) * radius_z * 0.065
+			"canyon":
+				x = signf(sin(angle)) * pow(absf(sin(angle)), 0.62) * radius_x
+				z += sin(angle * 2.0) * radius_z * 0.045
 		route.append(Vector3(x, 0.0, z))
 	var weather: String = str(track.get("weather", "clear"))
 	var ground_color: Color = track.get("ground", Color.GREEN)
@@ -88,8 +97,28 @@ func _build_landmarks(route: PackedVector3Array, track: Dictionary) -> void:
 				_add_crystal(p + offset, 3.0 + float(i % 3))
 			"space":
 				_add_star_pylon(p + offset, 3.0 + float(i % 3))
+			"mountain":
+				_add_snow_pine(p + offset, 4.0 + float(i % 3))
+			"volcano":
+				_add_lava_spire(p + offset, 3.5 + float(i % 3))
+			"canyon":
+				_add_canyon_arch(p + offset, 4.0 + float(i % 3))
 			_:
 				_add_palm(p + offset, 3.5 + float(i % 3))
+
+func _add_snow_pine(at: Vector3, height: float) -> void:
+	_add_cylinder(at + Vector3.UP * (height * 0.28), 0.24, height * 0.56, Color("#5b514b"))
+	_add_cone(at + Vector3.UP * (height * 0.72), height * 0.82, Color("#dce8f0"))
+	_add_cone(at + Vector3.UP * (height * 0.52), height * 0.62, Color("#8eafc4"))
+
+func _add_lava_spire(at: Vector3, height: float) -> void:
+	_add_cone(at + Vector3.UP * (height * 0.5), height, Color("#30282c"))
+	_add_emissive_box("LavaVein", at + Vector3(0.0, height * 0.42, 0.0), Vector3(0.18, height * 0.55, 0.22), Color("#ff5529"))
+
+func _add_canyon_arch(at: Vector3, height: float) -> void:
+	_add_box("CanyonArchLeft", at + Vector3(-2.0, height * 0.5, 0.0), Vector3(1.1, height, 1.3), Color("#9c573e"))
+	_add_box("CanyonArchRight", at + Vector3(2.0, height * 0.5, 0.0), Vector3(1.1, height, 1.3), Color("#ad6345"))
+	_add_box("CanyonArchTop", at + Vector3(0.0, height, 0.0), Vector3(5.1, 1.0, 1.5), Color("#b9754f"))
 
 func _add_tree(at: Vector3, height: float) -> void:
 	_add_cylinder(at + Vector3.UP * (height * 0.35), 0.35, height * 0.7, Color("#765037"))
