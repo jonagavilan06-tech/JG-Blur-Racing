@@ -480,7 +480,7 @@ func apply_customization(config) -> void:
 			rubber.albedo_color = config.wheel_color
 			wheel.material_override = rubber
 			var wheel_side := signf(wheel.position.x)
-			var wheel_front := signf(-wheel.position.z)
+			var wheel_front := signf(wheel.position.z)
 			wheel.position.x = wheel_side * (1.0 + (body_factor.x - 1.0) * 0.8)
 			wheel.position.z = wheel_front * (1.2 + (body_factor.z - 1.0) * 0.7)
 			wheel.position.y = config.ride_height + 0.25
