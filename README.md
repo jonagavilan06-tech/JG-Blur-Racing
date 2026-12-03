@@ -76,3 +76,5 @@ The phone controller now generates an offline QR code inside the game from the l
 
 
 The Android export preset is checked automatically by `tests/android_export_config_test.gd`. This validates preset configuration only; it does not export or install an APK.
+
+- También se incluye un preset Windows Desktop x86_64 para preparar exportaciones de PC; el ejecutable todavía no se ha compilado ni probado.
