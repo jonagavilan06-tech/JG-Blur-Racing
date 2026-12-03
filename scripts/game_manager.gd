@@ -617,6 +617,12 @@ func _build_split_screen(canvas: CanvasLayer) -> void:
 	canvas.add_child(split_screen_root)
 	get_viewport().size_changed.connect(_refresh_split_screen)
 
+static func calculate_split_render_scale(base_scale: float, player_count: int) -> float:
+	var safe_scale := clampf(base_scale, 0.5, 1.0) if is_finite(base_scale) else 0.75
+	var safe_count := clampi(player_count, 2, 4)
+	var load_factor := 0.88 if safe_count == 2 else 0.74
+	return clampf(safe_scale * load_factor, 0.45, 0.88)
+
 func _refresh_split_screen() -> void:
 	if not is_instance_valid(split_screen_root):
 		return
@@ -678,9 +684,10 @@ func _refresh_split_screen() -> void:
 		sub_viewport.world_3d = get_viewport().world_3d
 		sub_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		sub_viewport.handle_input_locally = false
-		var split_render_scale := 0.75
+		var base_render_scale := 0.85
 		if is_instance_valid(graphics_ui):
-			split_render_scale = minf(float(graphics_ui.get("render_scale")), 0.85)
+			base_render_scale = float(graphics_ui.get("render_scale"))
+		var split_render_scale := calculate_split_render_scale(base_render_scale, players.size())
 		container.add_child(sub_viewport)
 		sub_viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 		sub_viewport.scaling_3d_scale = split_render_scale
