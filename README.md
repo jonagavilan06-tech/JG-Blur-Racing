@@ -42,6 +42,13 @@ Development is organized into integrated milestones. The current prototype inclu
 - El garaje usa créditos ganados jugando para desbloquear estilos avanzados de alerón, parachoques, faldones y capó. Los estilos base siguen disponibles sin coste; las piezas compradas permanecen desbloqueadas.
 - No hay compras reales, microtransacciones ni conexión obligatoria a Internet para esta progresión.
 
+## Data safety and validation
+- Career profile loading now validates and bounds saved credits, experience, level, race, victory, podium and best-position counters. The race counter is restored through the correct `races_completed` field.
+- Saved event IDs and weather presets are normalized before use; invalid lap targets are limited to a supported range, and race-time formatting safely handles non-finite values.
+- Physical controller reconciliation rejects malformed player/device identifiers before retaining slot assignments.
+- Vehicle customization resources sanitize material values, ride height, wheel scale and style indices when copied for editing.
+- Automated tests cover malformed and out-of-range values for these systems. These are code-level safeguards; they do not replace device testing.
+
 ## Build validation
 GitHub Actions imports the project, recursively loads every GDScript file, instantiates the main scene, starts a headless smoke test and runs gameplay, multiplayer, career, vehicle, track and Android-export configuration tests. These checks do not simulate connected controllers, verify rendered split-screen output, Wi-Fi networking or physical devices. An Android APK export preset is included with ARMv7/ARM64, API 23 minimum, API 35 target, landscape orientation, Android TV visibility and local-network permissions. The preset is not itself an APK: export templates, JDK/SDK setup and a real device build are still required. See `docs/ANDROID_EXPORT.md` and `docs/TV_GLES2_COMPATIBILITY.md`.
 
