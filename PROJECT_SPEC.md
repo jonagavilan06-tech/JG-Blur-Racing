@@ -74,6 +74,13 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 
 
 ## Multijugador local y pantalla dividida
+### Mandos físicos
+- Stick izquierdo: dirección analógica con zona muerta; cruceta izquierda/derecha como alternativa.
+- Gatillo derecho: acelerar. Gatillo izquierdo: frenar.
+- Botón A: boost. Botón X: poder especial. Botón Y: cambiar cámara individual. START: pausa.
+- En 2 jugadores se divide la pantalla en dos vistas; con 3 o 4 se usa una cuadrícula 2×2.
+- El perfil gráfico reduce la escala 3D de las vistas divididas y desactiva MSAA en esas vistas para limitar el coste. El rendimiento real todavía debe medirse en cada dispositivo.
+
 - Detección y asignación de hasta cuatro mandos Bluetooth/USB en ranuras J1–J4.
 - Cada mando controla un vehículo local independiente mediante su identificador de dispositivo: stick izquierdo o cruceta, gatillos, boost, poder, cambio de cámara y pausa.
 - Al conectar dos, tres o cuatro mandos se crean vistas de pantalla dividida con cámaras de persecución independientes y un HUD compacto por jugador; la distribución se adapta al tamaño de ventana.
