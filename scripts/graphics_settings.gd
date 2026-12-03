@@ -194,9 +194,9 @@ func _apply_settings() -> void:
 	Engine.max_fps = fps_limit
 	var viewport := get_viewport()
 	if viewport:
-		RenderingServer.viewport_set_scaling_3d_mode(viewport.get_viewport_rid(), Viewport.SCALING_3D_MODE_BILINEAR)
-		RenderingServer.viewport_set_scaling_3d_scale(viewport.get_viewport_rid(), render_scale)
-		RenderingServer.viewport_set_msaa_3d(viewport.get_viewport_rid(), msaa_level)
+		viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+		viewport.scaling_3d_scale = render_scale
+		viewport.msaa_3d = msaa_level
 	if is_instance_valid(key_light):
 		key_light.shadow_enabled = shadows_enabled
 	_apply_weather_quality()
