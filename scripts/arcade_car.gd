@@ -10,6 +10,7 @@ const DRAG := 8.0
 const STEERING_RATE := 1.85
 const BOOST_MULTIPLIER := 1.45
 const BOOST_DURATION := 1.1
+const Customization = preload("res://scripts/vehicle_customization.gd")
 
 var current_speed := 0.0
 var boost_time := 0.0
@@ -19,10 +20,13 @@ var ai_controlled := false
 var ai_waypoints: PackedVector3Array = PackedVector3Array()
 var ai_target_index := 0
 var ai_cruise_speed := 27.0
+var race_waypoint_index := 1
+var race_laps := 0
 
 func _ready() -> void:
 	name = "ArcadeCar"
 	_build_placeholder_car()
+	apply_customization(Customization.new())
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
 	floor_snap_length = 0.4
 
@@ -35,6 +39,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		throttle_input = Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
 		steering_input = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
+		_update_player_race_progress()
 
 	if not ai_controlled and Input.is_action_just_pressed("boost") and boost_time <= 0.0 and current_speed > 5.0:
 		boost_time = BOOST_DURATION
@@ -76,7 +81,11 @@ func _update_ai_inputs() -> void:
 	var target := ai_waypoints[ai_target_index]
 	var local_target := global_transform.affine_inverse() * target
 	if Vector2(local_target.x, local_target.z).length() < 8.0:
+		var previous_index := ai_target_index
 		ai_target_index = (ai_target_index + 1) % ai_waypoints.size()
+		if ai_target_index < previous_index:
+			race_laps += 1
+		race_waypoint_index = ai_target_index
 		target = ai_waypoints[ai_target_index]
 		local_target = global_transform.affine_inverse() * target
 
@@ -85,6 +94,32 @@ func _update_ai_inputs() -> void:
 	throttle_input = 1.0
 	if absf(heading_error) > 1.0:
 		throttle_input = 0.45
+
+func _update_player_race_progress() -> void:
+	if ai_waypoints.is_empty():
+		return
+	race_waypoint_index = clampi(race_waypoint_index, 0, ai_waypoints.size() - 1)
+	if global_position.distance_to(ai_waypoints[race_waypoint_index]) < 8.0:
+		var previous_index := race_waypoint_index
+		race_waypoint_index = (race_waypoint_index + 1) % ai_waypoints.size()
+		if race_waypoint_index < previous_index:
+			race_laps += 1
+
+func apply_customization(config) -> void:
+	var chassis := get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
+	if chassis and chassis.material_override:
+		var paint := (chassis.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+		paint.albedo_color = config.paint_color
+		paint.metallic = config.paint_metallic
+		paint.roughness = config.paint_roughness
+		chassis.material_override = paint
+	for wheel in get_children():
+		if wheel is MeshInstance3D and wheel.name.begins_with("Wheel_") and wheel.material_override:
+			var rubber := (wheel.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+			rubber.albedo_color = config.wheel_color
+			wheel.material_override = rubber
+			wheel.position.y = config.ride_height + 0.25
+			wheel.scale = Vector3.ONE * config.wheel_scale
 
 func _build_placeholder_car() -> void:
 	var chassis := MeshInstance3D.new()
@@ -114,6 +149,7 @@ func _build_placeholder_car() -> void:
 	for x in [-1.0, 1.0]:
 		for z in [-1.2, 1.2]:
 			var wheel := MeshInstance3D.new()
+			wheel.name = "Wheel_%s_%s" % [str(x), str(z)]
 			var wheel_mesh := CylinderMesh.new()
 			wheel_mesh.top_radius = 0.43
 			wheel_mesh.bottom_radius = 0.43
