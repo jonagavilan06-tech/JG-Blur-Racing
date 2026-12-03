@@ -22,8 +22,8 @@ static func sanitize_weather(value: String) -> String:
 
 static func sanitize_dimensions(track: Dictionary) -> Dictionary:
 	return {
-		"radius_x": _safe_dimension(track.get("radius_x", 82.0), 82.0, 60.0, 150.0),
-		"radius_z": _safe_dimension(track.get("radius_z", 108.0), 108.0, 70.0, 170.0),
+		"radius_x": _safe_dimension(track.get("radius_x", 220.0), 220.0, 120.0, 420.0),
+		"radius_z": _safe_dimension(track.get("radius_z", 360.0), 360.0, 180.0, 650.0),
 		"width": _safe_dimension(track.get("width", 19.0), 19.0, 14.0, 24.0)
 	}
 
@@ -48,38 +48,26 @@ func build(track: Dictionary) -> PackedVector3Array:
 	var radius_z: float = dimensions["radius_z"]
 	var width: float = dimensions["width"]
 	var layout := sanitize_layout(str(safe_track.get("layout", "coastal")))
+	# Circuito largo de estilo arcade: cuatro curvas amplias y largas rectas.
+	# El trazado cerrado permite repetir vueltas sin teletransportar a los rivales.
 	for i in range(POINT_COUNT):
 		var angle := TAU * float(i) / float(POINT_COUNT)
-		var x := sin(angle) * radius_x
-		var z := cos(angle) * radius_z
+		var sin_a := sin(angle)
+		var cos_a := cos(angle)
+		# Superelipse: lados largos casi rectos y esquinas redondeadas.
+		var x := signf(sin_a) * pow(absf(sin_a), 0.34) * radius_x
+		var z := signf(cos_a) * pow(absf(cos_a), 0.34) * radius_z
+		# Ondulación lateral muy leve según el bioma; conserva pocas curvas.
+		var variation := 0.0
 		match layout:
-			"coastal":
-				x += sin(angle * 3.0) * radius_x * 0.075
-				z += sin(angle * 2.0) * radius_z * 0.035
-			"forest":
-				x += sin(angle * 4.0) * radius_x * 0.105
-				z += cos(angle * 3.0) * radius_z * 0.065
-			"metro":
-				x = signf(sin(angle)) * pow(absf(sin(angle)), 0.72) * radius_x
-				z = signf(cos(angle)) * pow(absf(cos(angle)), 0.72) * radius_z
-			"desert":
-				x *= 1.0 + 0.12 * cos(angle * 2.0)
-				z *= 1.0 + 0.045 * sin(angle * 3.0)
-			"alien":
-				x *= 0.86 + 0.14 * cos(angle * 3.0)
-				z *= 0.84 + 0.16 * cos(angle * 4.0)
-			"orbital":
-				x += sin(angle * 5.0) * radius_x * 0.045
-				z += cos(angle * 3.0) * radius_z * 0.045
-			"mountain":
-				x += sin(angle * 5.0) * radius_x * 0.09
-				z += cos(angle * 4.0) * radius_z * 0.055
-			"volcanic":
-				x *= 1.0 + 0.1 * sin(angle * 3.0)
-				z += sin(angle * 5.0) * radius_z * 0.065
-			"canyon":
-				x = signf(sin(angle)) * pow(absf(sin(angle)), 0.62) * radius_x
-				z += sin(angle * 2.0) * radius_z * 0.045
+			"coastal": variation = sin(angle * 2.0) * 4.0
+			"forest": variation = sin(angle * 2.0) * 6.0
+			"metro": variation = sin(angle * 2.0) * 2.0
+			"desert": variation = cos(angle * 2.0) * 5.0
+			"alien", "orbital": variation = sin(angle * 2.0) * 3.0
+			"mountain", "volcanic", "canyon": variation = sin(angle * 2.0) * 7.0
+		x += variation * cos_a
+		z -= variation * sin_a
 		route.append(Vector3(x, 0.0, z))
 	var weather := sanitize_weather(str(safe_track.get("weather", "clear")))
 	var ground_color: Color = safe_track["ground"]
