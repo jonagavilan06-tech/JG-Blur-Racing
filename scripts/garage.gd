@@ -76,23 +76,26 @@ func _build_ui() -> void:
 	add_child(root)
 
 	panel = PanelContainer.new()
-	panel.anchor_left = 0.5
-	panel.anchor_top = 0.5
-	panel.anchor_right = 0.5
-	panel.anchor_bottom = 0.5
-	panel.offset_left = -245
-	panel.offset_top = -220
-	panel.offset_right = 245
-	panel.offset_bottom = 220
+	panel.anchor_left = 0.04
+	panel.anchor_top = 0.05
+	panel.anchor_right = 0.96
+	panel.anchor_bottom = 0.95
+	panel.offset_left = 0.0
+	panel.offset_top = 0.0
+	panel.offset_right = 0.0
+	panel.offset_bottom = 0.0
 	panel.visible = false
 	root.add_child(panel)
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(450, 390)
+	scroll.custom_minimum_size = Vector2.ZERO
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel.add_child(scroll)
 
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 8)
 	scroll.add_child(column)
 
