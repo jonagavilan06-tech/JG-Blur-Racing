@@ -142,7 +142,8 @@ func _physics_process(delta: float) -> void:
 	var drift_target := calculate_drift_intensity(current_speed, steering_input, base_grip)
 	drift_intensity = move_toward(drift_intensity, drift_target, delta * 2.8)
 	var steering_grip := lerpf(1.0, 0.78, drift_intensity)
-	rotate_y(-steering_input * steering_rate * steering_factor * clampf(base_grip * steering_grip, 0.55, 1.05) * delta)
+	var steering_direction := calculate_steering_direction_factor(current_speed)
+	rotate_y(-steering_input * steering_rate * steering_factor * clampf(base_grip * steering_grip, 0.55, 1.05) * steering_direction * delta)
 	var forward := -global_transform.basis.z
 	var right := global_transform.basis.x
 	var lateral_velocity := right * velocity.dot(right)
@@ -305,6 +306,11 @@ func _update_ai_inputs() -> void:
 		throttle_input = 1.0
 	else:
 		throttle_input = 0.0
+
+static func calculate_steering_direction_factor(speed: float) -> float:
+	if not is_finite(speed):
+		return 1.0
+	return -1.0 if speed < -0.5 else 1.0
 
 static func calculate_drift_intensity(speed: float, steering: float, grip: float) -> float:
 	var speed_factor := clampf((absf(speed) - 13.0) / 25.0, 0.0, 1.0)
