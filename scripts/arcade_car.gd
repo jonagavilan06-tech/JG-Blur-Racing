@@ -155,8 +155,10 @@ func _physics_process(delta: float) -> void:
 			var normal_velocity := velocity_before_collision.dot(collision_normal)
 			var impact := clampf(absf(normal_velocity) / maxf(max_forward_speed, 1.0), 0.0, 1.0)
 			current_speed = calculate_collision_speed(current_speed, impact)
-			if normal_velocity < -1.2:
-				velocity += collision_normal * calculate_collision_bounce(normal_velocity, impact)
+			var tangent_velocity := velocity_before_collision - collision_normal * normal_velocity
+			var retained_tangent := tangent_velocity * calculate_collision_tangent_retention(impact)
+			var rebound := calculate_collision_bounce(normal_velocity, impact) if normal_velocity < -1.2 else 0.0
+			velocity = retained_tangent + collision_normal * rebound
 			collision_recovery_time = 0.28
 	else:
 		collision_recovery_time = maxf(0.0, collision_recovery_time - delta)
@@ -298,6 +300,9 @@ static func calculate_collision_bounce(normal_velocity: float, impact: float) ->
 	var severity := clampf(impact, 0.0, 1.0)
 	return clampf(absf(normal_velocity) * 0.18 * severity, 0.0, 7.5)
 
+static func calculate_collision_tangent_retention(impact: float) -> float:
+	return lerpf(1.0, 0.38, clampf(impact, 0.0, 1.0))
+
 static func calculate_brake_light_energy(throttle: float) -> float:
 	return 2.7 if throttle < -0.05 else 1.6
 
@@ -380,7 +385,7 @@ func activate_powerup() -> void:
 					if global_position.distance_to(rival.global_position) <= PULSE_RADIUS and rival.has_method("apply_slow"):
 						rival.apply_slow(2.4, 0.5)
 		"shield":
-				shield_time = POWERUP_DURATION
+			activate_shield(POWERUP_DURATION)
 		"surge":
 				boost_time = maxf(boost_time, BOOST_DURATION * 2.0)
 		"emp":
@@ -390,6 +395,14 @@ func activate_powerup() -> void:
 				if global_position.distance_to(rival.global_position) <= 18.0 and rival.has_method("apply_emp"):
 					rival.apply_emp(1.8)
 	held_powerup = ""
+
+func activate_shield(duration: float) -> void:
+	shield_time = maxf(shield_time, maxf(duration, 0.0))
+	slow_time = 0.0
+	slow_multiplier = 1.0
+	oil_grip_time = 0.0
+	oil_grip_multiplier = 1.0
+	emp_time = 0.0
 
 func apply_emp(duration: float) -> void:
 	if shield_time > 0.0:
