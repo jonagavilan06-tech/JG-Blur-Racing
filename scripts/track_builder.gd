@@ -100,7 +100,34 @@ func _add_palm(at: Vector3, height: float) -> void:
 	_add_cone(at + Vector3.UP * (height + 0.8), 2.0, Color("#26834d"))
 
 func _add_building(at: Vector3, height: float) -> void:
-	_add_box("CityBlock", at + Vector3.UP * (height * 0.5), Vector3(4.0, height, 4.0), Color("#65758c"))
+	_add_box("CityBlock", at + Vector3.UP * (height * 0.5), Vector3(4.0, height, 4.0), Color("#35445b"))
+	var window_colors := [Color("#35d9f2"), Color("#ffb347"), Color("#b77cff")]
+	var rows := maxi(1, floori(height / 1.35))
+	for row in range(rows):
+		var y := 0.55 + float(row) * 1.15
+		for column in range(3):
+			var x := -1.25 + float(column) * 1.25
+			var glow: Color = window_colors[(row + column) % window_colors.size()]
+			_add_emissive_box("CityWindow", at + Vector3(x, y, -2.035), Vector3(0.48, 0.48, 0.045), glow)
+			if column < 2:
+				_add_emissive_box("CitySideWindow", at + Vector3(2.035, y, -0.75 + float(column) * 1.5), Vector3(0.045, 0.48, 0.48), glow)
+	_add_emissive_box("CityRoofSign", at + Vector3(0, height + 0.12, -1.2), Vector3(1.8, 0.12, 0.12), Color("#23cce8"))
+
+func _add_emissive_box(label: String, at: Vector3, dimensions: Vector3, color: Color) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = label
+	mesh_instance.position = at
+	var box := BoxMesh.new()
+	box.size = dimensions
+	mesh_instance.mesh = box
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = color
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = 1.8
+	mesh_instance.material_override = material
+	add_child(mesh_instance)
 
 func _add_rock(at: Vector3, height: float) -> void:
 	_add_box("DesertRock", at + Vector3.UP * (height * 0.35), Vector3(3.5, height * 0.7, 2.8), Color("#9c6538"))
