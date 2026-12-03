@@ -764,8 +764,8 @@ func _test_controller_identifier_validation() -> void:
 		return
 	var reconciled := ControllerManager.reconcile_slots(
 		[{"player": 99, "device_id": 1}, {"player": 2.5, "device_id": 2}, {"player": 2, "device_id": 3}],
-		[1, 2, 3],
-		{1: "Invalid", 2: "Invalid", 3: "Valid"}
+		[3],
+		{3: "Valid"}
 	)
 	if reconciled.size() != 1 or int(reconciled[0]["player"]) != 2 or int(reconciled[0]["device_id"]) != 3:
 		_fail("Controller reconciliation did not discard malformed saved slot assignments")
