@@ -40,6 +40,7 @@ func _run_all_tests() -> void:
 	_test_virtual_car_input()
 	_test_ai_driving_profiles()
 	_test_drift_and_collision_physics()
+	_test_powerup_and_effect_validation()
 	_test_race_time_formatting()
 	_test_split_camera_mapping()
 	_test_split_camera_frame_rate_smoothing()
@@ -611,6 +612,24 @@ func _test_drift_and_collision_physics() -> void:
 	if not is_equal_approx(no_collision_retention, 1.0) or hard_collision_retention >= no_collision_retention or hard_collision_retention < 0.35:
 		_fail("Collision response did not damp lateral movement within its safe range")
 		return
+
+func _test_powerup_and_effect_validation() -> void:
+	var car := ArcadeCar.new()
+	if car.collect_powerup("unknown") or car.held_powerup != "":
+		_fail("Unknown power-up type was accepted")
+		car.free()
+		return
+	if not car.collect_powerup("emp") or car.collect_powerup("pulse"):
+		_fail("Power-up inventory did not enforce one valid held item")
+		car.free()
+		return
+	car.held_powerup = ""
+	car.apply_slow(0.0, 0.2)
+	car.apply_emp(-1.0)
+	car.activate_shield(0.0)
+	if car.slow_time > 0.0 or car.emp_time > 0.0 or car.shield_time > 0.0 or not is_equal_approx(car.slow_multiplier, 1.0):
+		_fail("Zero or negative effect duration changed racer status")
+	car.free()
 
 func _test_race_time_formatting() -> void:
 	if GameManager.format_race_time(0.0) != "00:00.00":
