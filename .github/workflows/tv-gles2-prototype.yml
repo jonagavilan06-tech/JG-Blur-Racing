@@ -24,12 +24,12 @@ jobs:
         run: |
           curl -L --fail --retry 3 \
             -o godot3.zip \
-            https://github.com/godotengine/godot/releases/download/3.5.3-stable/Godot_v3.5.3-stable_linux.x86_64.zip
+            https://github.com/godotengine/godot/releases/download/3.5.3-stable/Godot_v3.5.3-stable_x11.64.zip
           unzip godot3.zip
-          chmod +x Godot_v3.5.3-stable_linux.x86_64
+          chmod +x Godot_v3.5.3-stable_x11.64
 
       - name: Import GLES2 prototype
-        run: ./Godot_v3.5.3-stable_linux.x86_64 --no-window --editor --path legacy_tv_gles2 --quit
+        run: xvfb-run -a ./Godot_v3.5.3-stable_x11.64 --editor --path legacy_tv_gles2 --quit
 
       - name: Run GLES2 prototype startup smoke test
-        run: ./Godot_v3.5.3-stable_linux.x86_64 --no-window --path legacy_tv_gles2 --quit-after 5
+        run: xvfb-run -a ./Godot_v3.5.3-stable_x11.64 --path legacy_tv_gles2 --quit-after 5
