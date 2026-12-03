@@ -99,6 +99,80 @@ func _build_player() -> void:
 	camera.current = true
 	camera.fov = 72
 	camera_rig.add_child(camera)
+	_build_weather_effects(camera_rig)
+
+func _build_weather_effects(parent: Node3D) -> void:
+	var weather: String = str(track_data.get("weather", "clear"))
+	if weather not in ["rain", "sandstorm", "ion_storm", "low_gravity"]:
+		return
+
+	var particles := CPUParticles3D.new()
+	particles.name = "TrackWeatherParticles"
+	particles.position = Vector3.ZERO
+	particles.local_coords = true
+	particles.emitting = true
+	particles.lifetime = 1.35
+	particles.preprocess = 0.8
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	particles.emission_box_extents = Vector3(26.0, 13.0, 26.0)
+
+	var process := ParticleProcessMaterial.new()
+	var particle_mesh: PrimitiveMesh
+	var particle_color := Color("#b8d8ee")
+	match weather:
+		"rain":
+			particles.amount = 90
+			process.direction = Vector3(0.0, -1.0, 0.0)
+			process.gravity = Vector3(0.0, -3.0, 0.0)
+			process.spread = 5.0
+			process.initial_velocity_min = 23.0
+			process.initial_velocity_max = 29.0
+			particle_mesh = BoxMesh.new()
+			(particle_mesh as BoxMesh).size = Vector3(0.025, 0.75, 0.025)
+			particle_color = Color(0.62, 0.78, 0.92, 0.62)
+		"sandstorm":
+			particles.amount = 62
+			process.direction = Vector3(1.0, 0.08, 0.25)
+			process.gravity = Vector3(0.0, -0.15, 0.0)
+			process.spread = 32.0
+			process.initial_velocity_min = 3.0
+			process.initial_velocity_max = 8.0
+			particle_mesh = SphereMesh.new()
+			(particle_mesh as SphereMesh).radius = 0.055
+			(particle_mesh as SphereMesh).height = 0.11
+			particle_color = Color("#d9a56b", 0.58)
+		"ion_storm":
+			particles.amount = 36
+			process.direction = Vector3(0.0, 0.4, 0.0)
+			process.gravity = Vector3(0.0, 0.25, 0.0)
+			process.spread = 55.0
+			process.initial_velocity_min = 1.0
+			process.initial_velocity_max = 4.0
+			particle_mesh = SphereMesh.new()
+			(particle_mesh as SphereMesh).radius = 0.09
+			(particle_mesh as SphereMesh).height = 0.18
+			particle_color = Color("#b96cff", 0.78)
+		"low_gravity":
+			particles.amount = 24
+			process.direction = Vector3(0.0, 1.0, 0.0)
+			process.gravity = Vector3.ZERO
+			process.spread = 65.0
+			process.initial_velocity_min = 0.3
+			process.initial_velocity_max = 1.5
+			particle_mesh = SphereMesh.new()
+			(particle_mesh as SphereMesh).radius = 0.07
+			(particle_mesh as SphereMesh).height = 0.14
+			particle_color = Color("#71caff", 0.65)
+
+	process.color = particle_color
+	particles.process_material = process
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = particle_color
+	particle_mesh.material = material
+	particles.mesh = particle_mesh
+	parent.add_child(particles)
 
 func _build_rivals() -> void:
 	for i in range(RIVAL_COUNT):
