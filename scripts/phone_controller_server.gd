@@ -163,8 +163,11 @@ func _handle_request(peer: StreamPeerTCP, method: String, path: String, body: St
 		if player_number < 0:
 			_respond(peer, 429, "Too Many Requests", "No quedan plazas libres para teléfonos")
 			return
-		client_data = {"player": player_number, "last_seen_ms": now}
+		client_data = {"player": player_number, "last_seen_ms": now, "client_key": str(randi_range(100000000000, 999999999999))}
 	else:
+		if str(parsed.get("client_key", "")) != str(client_data.get("client_key", "")):
+			_respond(peer, 403, "Forbidden", "Clave de sesión no válida")
+			return
 		client_data["last_seen_ms"] = now
 	phone_clients[client_id] = client_data
 	if is_new_phone:
@@ -173,10 +176,10 @@ func _handle_request(peer: StreamPeerTCP, method: String, path: String, body: St
 	for action in ACTIONS:
 		states[action] = bool(parsed.get(action, false))
 	phone_input_received.emit(client_id, player_number, states)
-	_respond(peer, 200, "OK", JSON.stringify({"connected": true, "player": player_number}), "application/json")
+	_respond(peer, 200, "OK", JSON.stringify({"connected": true, "player": player_number, "client_key": str(client_data.get("client_key", ""))}), "application/json")
 
 func _is_new_phone_session(client_data: Dictionary) -> bool:
-	return client_data.is_empty() or not client_data.has("player") or int(client_data.get("player", -1)) < 1
+	return client_data.is_empty() or not client_data.has("player") or not client_data.has("client_key") or int(client_data.get("player", -1)) < 1
 
 func _allocate_phone_slot() -> int:
 	var occupied: Array[int] = []
@@ -262,8 +265,8 @@ func _controller_page() -> String:
 <script>
 const state={accelerate:false,brake:false,steer_left:false,steer_right:false,boost:false,use_powerup:false,pause_game:false,change_camera:false};
 let clientId='';try{clientId=sessionStorage.getItem('jgbr-client-id')||'';if(!clientId){clientId='phone-'+Math.random().toString(36).slice(2)+Date.now().toString(36);sessionStorage.setItem('jgbr-client-id',clientId)}}catch(e){clientId='phone-'+Math.random().toString(36).slice(2)+Date.now().toString(36)}
-let busy=false;
-function send(){if(busy)return;busy=true;const payload=Object.assign({client_id:clientId},state);fetch(location.pathname+'/input',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(data=>{document.getElementById('status').textContent='Conectado · J'+data.player}).catch(()=>{document.getElementById('status').textContent='Sin plaza o conexión · revisa la TV'}).finally(()=>busy=false)}
+let busy=false;let clientKey='';try{clientKey=sessionStorage.getItem('jgbr-client-key')||''}catch(e){}
+function send(){if(busy)return;busy=true;const payload=Object.assign({client_id:clientId,client_key:clientKey},state);fetch(location.pathname+'/input',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(data=>{clientKey=data.client_key||clientKey;try{sessionStorage.setItem('jgbr-client-key',clientKey)}catch(e){}document.getElementById('status').textContent='Conectado · J'+data.player}).catch(()=>{document.getElementById('status').textContent='Sin plaza o conexión · revisa la TV'}).finally(()=>busy=false)}
 document.querySelectorAll('[data-a]').forEach(b=>{const a=b.dataset.a;const down=e=>{e.preventDefault();state[a]=true;b.classList.add('active');send()};const up=e=>{e.preventDefault();state[a]=false;b.classList.remove('active');send()};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up))});
 setInterval(send,120);window.addEventListener('pagehide',()=>{for(const k in state)state[k]=false;send()});
 </script></body></html>"""
