@@ -462,10 +462,10 @@ func _refresh_split_screen() -> void:
 		var split_render_scale := 0.75
 		if is_instance_valid(graphics_ui):
 			split_render_scale = minf(float(graphics_ui.get("render_scale")), 0.85)
+		container.add_child(sub_viewport)
 		RenderingServer.viewport_set_scaling_3d_mode(sub_viewport.get_viewport_rid(), Viewport.SCALING_3D_MODE_BILINEAR)
 		RenderingServer.viewport_set_scaling_3d_scale(sub_viewport.get_viewport_rid(), split_render_scale)
 		RenderingServer.viewport_set_msaa_3d(sub_viewport.get_viewport_rid(), Viewport.MSAA_DISABLED)
-		container.add_child(sub_viewport)
 		var split_camera := Camera3D.new()
 		split_camera.name = "PlayerCamera%d" % (index + 1)
 		split_camera.set_script(SplitScreenCamera)
@@ -520,6 +520,7 @@ func _sync_local_players() -> void:
 	for existing_id in local_player_cars.keys():
 		var old_car: Node = local_player_cars[existing_id]
 		if old_car != player and is_instance_valid(old_car):
+			old_car.remove_from_group("race_cars")
 			old_car.queue_free()
 	local_player_cars.clear()
 	player.local_player_controlled = not slots.is_empty()
