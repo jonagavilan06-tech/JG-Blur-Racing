@@ -7,6 +7,8 @@ El proyecto incluye el preset **Android - APK universal** en `export_presets.cfg
 - Identificador: `com.jgblur.racing`.
 - Nombre de aplicación: JG Blur Racing.
 - APK Android con arquitecturas ARMv7 y ARM64 habilitadas.
+- Orientación horizontal (landscape).
+- Android mínimo API 23 y objetivo API 35.
 - Visibilidad para Android TV activada.
 - Permisos de red `INTERNET`, `ACCESS_NETWORK_STATE` y `ACCESS_WIFI_STATE` para el servidor local del mando móvil y la detección de conectividad.
 - Vibración habilitada para futuras respuestas hápticas compatibles.
@@ -20,6 +22,7 @@ El preset no contiene claves privadas, contraseñas ni rutas locales de exportac
 3. Configurar OpenJDK 17 y Android SDK desde Editor > Editor Settings > Android.
 4. Abrir Proyecto > Exportar, seleccionar **Android - APK universal** y exportar como APK de depuración para las primeras pruebas.
 5. Instalar primero en un teléfono Android y después en el Android TV; comprobar controles, resolución, red local y rendimiento.
+6. En teléfonos, comprobar que los controles táctiles se adapten a la orientación y al tamaño de pantalla; el juego se configura en horizontal.
 
 La documentación de Godot 4.4 especifica OpenJDK 17, Android SDK y plantillas de exportación coincidentes. El preset por sí solo no instala esos componentes ni demuestra que el APK se haya generado.
 
@@ -40,6 +43,14 @@ La documentación de Godot 4.4 especifica OpenJDK 17, Android SDK y plantillas d
 ## Nota importante sobre el televisor TOKYO
 El Android 7.0 del televisor cumple la versión mínima del sistema operativo para Godot 4.4 Compatibility, pero el dato de OpenGL ES 2.0/Mali-450 informado para ese equipo está por debajo del requisito OpenGL ES 3.0. No se debe generar ni prometer una versión compatible con ese TV basándose solo en que tiene Android 7.0. La alternativa técnica requiere una evaluación separada (por ejemplo, una rama basada en Godot 3.x/GLES2) y no es una simple opción de exportación.
 
-## Exportación para PC Windows
+## Alcance Android exclusivo
 
-También se incluye el preset **Windows Desktop** para Windows x86_64. Instala las plantillas de exportación de la misma versión de Godot, abre Proyecto > Exportar, selecciona ese preset y elige una ruta de salida para el ejecutable. La validación de configuración comprueba que el preset existe, pero todavía no genera un ejecutable Windows en GitHub Actions.
+El proyecto se desarrolla y publica únicamente para teléfonos Android y Android TV. No existe preset de exportación para Windows. El APK Android es el único formato de entrega previsto.
+
+
+## Interfaz móvil
+
+- La orientación de juego está fijada en horizontal para aprovechar la pantalla durante las carreras.
+- Los controles táctiles se escalan según el tamaño disponible y se reconstruyen al cambiar la resolución u orientación: dirección, freno, acelerador, boost, poder, cámara y pausa.
+- El panel de gráficos ajusta su tamaño a pantallas Android pequeñas.
+- La configuración de exportación no sustituye la prueba de instalación ni la comprobación de controles en teléfonos reales.
