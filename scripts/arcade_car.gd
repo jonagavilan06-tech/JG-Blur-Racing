@@ -92,6 +92,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			throttle_input = Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
 			steering_input = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
+	if not ai_controlled:
 		_update_player_race_progress()
 
 	if not ai_controlled and emp_time <= 0.0 and _player_action_just_pressed("boost") and boost_time <= 0.0 and current_speed > 5.0:
@@ -390,15 +391,26 @@ static func should_ai_use_powerup(power_type: String, target_distance: float, cu
 static func choose_ai_overtake_side(relative_x: float) -> float:
 	return -3.1 if relative_x >= 0.0 else 3.1
 
+static func advance_race_progress(waypoint_index: int, laps: int, waypoint_count: int, distance_to_waypoint: float, threshold: float = 8.0) -> Dictionary:
+	if waypoint_count <= 0:
+		return {"waypoint_index": 0, "laps": clampi(laps, 0, 1000000000), "advanced": false}
+	var safe_index := clampi(waypoint_index, 0, waypoint_count - 1)
+	var safe_laps := clampi(laps, 0, 1000000000)
+	if not is_finite(distance_to_waypoint) or not is_finite(threshold) or threshold <= 0.0 or distance_to_waypoint >= threshold:
+		return {"waypoint_index": safe_index, "laps": safe_laps, "advanced": false}
+	var next_index := (safe_index + 1) % waypoint_count
+	if next_index < safe_index:
+		safe_laps = mini(safe_laps + 1, 1000000000)
+	return {"waypoint_index": next_index, "laps": safe_laps, "advanced": true}
+
 func _update_player_race_progress() -> void:
 	if ai_waypoints.is_empty():
 		return
-	race_waypoint_index = clampi(race_waypoint_index, 0, ai_waypoints.size() - 1)
-	if global_position.distance_to(ai_waypoints[race_waypoint_index]) < 8.0:
-		var previous_index := race_waypoint_index
-		race_waypoint_index = (race_waypoint_index + 1) % ai_waypoints.size()
-		if race_waypoint_index < previous_index:
-			race_laps += 1
+	var current_index := clampi(race_waypoint_index, 0, ai_waypoints.size() - 1)
+	var distance := global_position.distance_to(ai_waypoints[current_index])
+	var progress := advance_race_progress(current_index, race_laps, ai_waypoints.size(), distance)
+	race_waypoint_index = int(progress["waypoint_index"])
+	race_laps = int(progress["laps"])
 
 func collect_powerup(power_type: String) -> bool:
 	if not POWERUP_TYPES.has(power_type) or not held_powerup.is_empty():
