@@ -168,6 +168,9 @@ func _test_phone_input_type_validation() -> void:
 
 func _test_career_save_data_validation() -> void:
 	var career := CareerProgression.new()
+	if CareerProgression.sanitize_event_id(" coast_01 ") != "coast_01" or CareerProgression.sanitize_event_id("../coast") != "" or CareerProgression.sanitize_event_id(" ") != "" or CareerProgression.sanitize_event_id("x".repeat(65)) != "":
+		_fail("Career event identifiers were not normalized and restricted safely")
+		return
 	var valid: Dictionary = career.sanitize_event_wins({"coast": 3, "forest": 0, "metro": -2, "": 8, 7: 2})
 	if int(valid.get("coast", 0)) != 3 or int(valid.get("forest", -1)) != 0 or valid.has("metro") or valid.has("") or valid.has("7"):
 		_fail("Career event-win save data was not sanitized correctly")
