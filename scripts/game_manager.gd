@@ -377,7 +377,7 @@ func _build_hud() -> void:
 	_build_split_screen(canvas)
 	var panel := PanelContainer.new()
 	hud_info_panel = panel
-	panel.position = Vector2(22, 18)
+	panel.position = Vector2(12, 112)
 	panel.custom_minimum_size = Vector2(330, 140)
 	canvas.add_child(panel)
 	var stack := VBoxContainer.new()
@@ -404,59 +404,70 @@ func _build_hud() -> void:
 	power_label.text = "PODER: VACÍO  |  E / BOTÓN X"
 	stack.add_child(power_label)
 
+	# Menú adaptable: los botones se reorganizan en varias filas en móviles.
+	var top_menu := HFlowContainer.new()
+	top_menu.name = "ResponsiveRaceMenu"
+	top_menu.anchor_left = 0.0
+	top_menu.anchor_right = 1.0
+	top_menu.anchor_top = 0.0
+	top_menu.anchor_bottom = 0.0
+	top_menu.offset_left = 12.0
+	top_menu.offset_top = 12.0
+	top_menu.offset_right = -12.0
+	top_menu.offset_bottom = 100.0
+	top_menu.add_theme_constant_override("h_separation", 6)
+	top_menu.add_theme_constant_override("v_separation", 6)
+	canvas.add_child(top_menu)
+
 	var map_button := Button.new()
+	map_button.name = "TrackMenuButton"
 	map_button.text = "MAPA"
-	map_button.anchor_left = 1.0
-	map_button.anchor_right = 1.0
-	map_button.offset_left = -372
-	map_button.offset_top = 18
-	map_button.offset_right = -262
-	map_button.offset_bottom = 62
+	map_button.custom_minimum_size = Vector2(70, 42)
+	map_button.add_theme_font_size_override("font_size", 12)
 	map_button.pressed.connect(_cycle_track)
-	canvas.add_child(map_button)
+	top_menu.add_child(map_button)
 
 	var garage_button := Button.new()
+	garage_button.name = "GarageMenuButton"
 	garage_button.text = "GARAGE"
-	garage_button.anchor_left = 1.0
-	garage_button.anchor_right = 1.0
-	garage_button.offset_left = -252
-	garage_button.offset_top = 18
-	garage_button.offset_right = -142
-	garage_button.offset_bottom = 62
+	garage_button.custom_minimum_size = Vector2(76, 42)
+	garage_button.add_theme_font_size_override("font_size", 12)
 	garage_button.pressed.connect(_toggle_garage)
-	canvas.add_child(garage_button)
+	top_menu.add_child(garage_button)
 
 	var weather_button := Button.new()
+	weather_button.name = "WeatherMenuButton"
 	weather_button.text = "CLIMA"
-	weather_button.anchor_left = 1.0
-	weather_button.anchor_right = 1.0
-	weather_button.offset_left = -612
-	weather_button.offset_top = 18
-	weather_button.offset_right = -502
-	weather_button.offset_bottom = 62
+	weather_button.custom_minimum_size = Vector2(72, 42)
+	weather_button.add_theme_font_size_override("font_size", 12)
 	weather_button.pressed.connect(_cycle_weather)
-	canvas.add_child(weather_button)
+	top_menu.add_child(weather_button)
 
 	var graphics_button := Button.new()
+	graphics_button.name = "GraphicsMenuButton"
 	graphics_button.text = "GRÁFICOS"
-	graphics_button.anchor_left = 1.0
-	graphics_button.anchor_right = 1.0
-	graphics_button.offset_left = -492
-	graphics_button.offset_top = 18
-	graphics_button.offset_right = -382
-	graphics_button.offset_bottom = 62
+	graphics_button.custom_minimum_size = Vector2(92, 42)
+	graphics_button.add_theme_font_size_override("font_size", 11)
 	graphics_button.pressed.connect(_toggle_graphics)
-	canvas.add_child(graphics_button)
+	top_menu.add_child(graphics_button)
+
+	var career_button := Button.new()
+	career_button.name = "CareerMenuButton"
+	career_button.text = "CARRERA"
+	career_button.custom_minimum_size = Vector2(82, 42)
+	career_button.add_theme_font_size_override("font_size", 12)
+	career_button.pressed.connect(_toggle_career_panel)
+	top_menu.add_child(career_button)
 
 	phone_controller_button = Button.new()
 	phone_controller_button.text = "MANDO MÓVIL"
-	phone_controller_button.position = Vector2(22, 142)
+	phone_controller_button.position = Vector2(12, 264)
 	phone_controller_button.custom_minimum_size = Vector2(190, 48)
 	phone_controller_button.pressed.connect(_toggle_phone_controller)
 	canvas.add_child(phone_controller_button)
 
 	phone_controller_label = Label.new()
-	phone_controller_label.position = Vector2(22, 196)
+	phone_controller_label.position = Vector2(12, 318)
 	phone_controller_label.custom_minimum_size = Vector2(580, 44)
 	phone_controller_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	phone_controller_label.text = "Celular como mando: desactivado"
@@ -500,16 +511,7 @@ func _build_hud() -> void:
 	close_qr_button.pressed.connect(func(): phone_qr_panel.visible = false)
 	qr_stack.add_child(close_qr_button)
 
-	var career_button := Button.new()
-	career_button.text = "CARRERA"
-	career_button.anchor_left = 1.0
-	career_button.anchor_right = 1.0
-	career_button.offset_left = -732
-	career_button.offset_top = 18
-	career_button.offset_right = -622
-	career_button.offset_bottom = 62
-	career_button.pressed.connect(_toggle_career_panel)
-	canvas.add_child(career_button)
+
 
 	career_panel = PanelContainer.new()
 	career_panel.process_mode = Node.PROCESS_MODE_ALWAYS
