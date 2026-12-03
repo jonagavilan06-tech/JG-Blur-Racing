@@ -10,6 +10,7 @@ const TrackBuilder = preload("res://scripts/track_builder.gd")
 const GraphicsSettings = preload("res://scripts/graphics_settings.gd")
 const PhoneControllerServer = preload("res://scripts/phone_controller_server.gd")
 const QRCode = preload("res://addons/kenyoni/qr_code/qr_code.gd")
+const ControllerManager = preload("res://scripts/controller_manager.gd")
 
 const TRACK_POINT_COUNT := 48
 const TRACK_RADIUS_X := 36.0
@@ -38,6 +39,9 @@ var phone_controller_button: Button
 var phone_qr_panel: PanelContainer
 var phone_qr_texture: TextureRect
 var phone_qr_url_label: Label
+var controller_manager: Node
+var controller_status_panel: PanelContainer
+var controller_status_label: Label
 var camera_rig: Node3D
 var chase_camera: Camera3D
 var camera_mode := 0
@@ -62,6 +66,10 @@ func _ready() -> void:
 	_build_player()
 	_build_rivals()
 	_build_powerups()
+	controller_manager = ControllerManager.new()
+	controller_manager.name = "ControllerManager"
+	add_child(controller_manager)
+	controller_manager.assignments_changed.connect(_on_controller_assignments_changed)
 	_build_hud()
 	_build_garage()
 	_build_touch_controls()
@@ -322,6 +330,23 @@ func _build_hud() -> void:
 	phone_controller_label.text = "Celular como mando: desactivado"
 	canvas.add_child(phone_controller_label)
 
+	var controller_button := Button.new()
+	controller_button.text = "MANDOS"
+	controller_button.position = Vector2(22, 650)
+	controller_button.custom_minimum_size = Vector2(150, 42)
+	controller_button.pressed.connect(_toggle_controller_status)
+	canvas.add_child(controller_button)
+
+	controller_status_panel = PanelContainer.new()
+	controller_status_panel.position = Vector2(22, 470)
+	controller_status_panel.custom_minimum_size = Vector2(330, 150)
+	controller_status_panel.visible = false
+	canvas.add_child(controller_status_panel)
+	controller_status_label = Label.new()
+	controller_status_label.text = controller_manager.call("get_status_text")
+	controller_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	controller_status_panel.add_child(controller_status_label)
+
 	phone_qr_panel = PanelContainer.new()
 	phone_qr_panel.position = Vector2(22, 246)
 	phone_qr_panel.custom_minimum_size = Vector2(286, 340)
@@ -353,6 +378,17 @@ func _build_hud() -> void:
 	pause_button.offset_bottom = 62
 	pause_button.pressed.connect(_toggle_pause)
 	canvas.add_child(pause_button)
+
+func _on_controller_assignments_changed(_slots: Array[Dictionary]) -> void:
+	if is_instance_valid(controller_status_label) and is_instance_valid(controller_manager):
+		controller_status_label.text = controller_manager.call("get_status_text")
+
+func _toggle_controller_status() -> void:
+	if not is_instance_valid(controller_manager):
+		return
+	controller_manager.call("refresh_devices")
+	controller_status_label.text = controller_manager.call("get_status_text")
+	controller_status_panel.visible = not controller_status_panel.visible
 
 func _toggle_phone_controller() -> void:
 	if not is_instance_valid(phone_controller):
