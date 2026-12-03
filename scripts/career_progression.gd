@@ -14,6 +14,7 @@ var victories := 0
 var podiums := 0
 var best_position := 0
 var last_event := ""
+var unlocked_items: Array[String] = ["body_street", "body_coupe", "paint_solid", "wheel_basic"]
 
 func _init() -> void:
 	load_profile()
@@ -30,6 +31,11 @@ func load_profile() -> void:
 	podiums = maxi(0, int(config.get_value("career", "podiums", 0)))
 	best_position = maxi(0, int(config.get_value("career", "best_position", 0)))
 	last_event = str(config.get_value("career", "last_event", ""))
+	var saved_unlocks: Array = config.get_value("career", "unlocked_items", ["body_street", "body_coupe", "paint_solid", "wheel_basic"])
+	unlocked_items.clear()
+	for item_id in saved_unlocks:
+		if not unlocked_items.has(str(item_id)):
+			unlocked_items.append(str(item_id))
 
 func record_race(position: int, total_racers: int, event_id: String) -> Dictionary:
 	var safe_total := maxi(1, total_racers)
@@ -74,7 +80,37 @@ func save_profile() -> void:
 	config.set_value("career", "podiums", podiums)
 	config.set_value("career", "best_position", best_position)
 	config.set_value("career", "last_event", last_event)
+	config.set_value("career", "unlocked_items", unlocked_items)
 	config.save(save_path)
+
+func has_item(item_id: String) -> bool:
+	return unlocked_items.has(item_id)
+
+func purchase_item(item_id: String, price: int, required_level: int = 1) -> Dictionary:
+	if item_id.strip_edges().is_empty() or price < 0 or required_level < 1:
+		return {"ok": false, "reason": "invalid"}
+	if has_item(item_id):
+		return {"ok": false, "reason": "owned"}
+	if level < required_level:
+		return {"ok": false, "reason": "level", "required_level": required_level}
+	if credits < price:
+		return {"ok": false, "reason": "credits", "required_credits": price}
+	credits -= price
+	unlocked_items.append(item_id)
+	save_profile()
+	return {"ok": true, "item_id": item_id, "remaining_credits": credits}
+
+func grant_item(item_id: String) -> void:
+	if item_id.strip_edges().is_empty() or has_item(item_id):
+		return
+	unlocked_items.append(item_id)
+	save_profile()
+
+func get_unlocked_items() -> PackedStringArray:
+	var result := PackedStringArray()
+	for item_id in unlocked_items:
+		result.append(item_id)
+	return result
 
 func get_summary() -> String:
 	var best_text := "—" if best_position == 0 else str(best_position)
