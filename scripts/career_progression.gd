@@ -100,7 +100,7 @@ func record_race(position: int, total_racers: int, event_id: String) -> Dictiona
 		best_position = safe_position
 	last_event = safe_event_id
 	if safe_position == 1 and not safe_event_id.is_empty():
-		event_wins[safe_event_id] = int(event_wins.get(safe_event_id, 0)) + 1
+		event_wins[safe_event_id] = mini(int(event_wins.get(safe_event_id, 0)) + 1, 1000000000)
 	while experience >= level * XP_PER_LEVEL:
 		experience -= level * XP_PER_LEVEL
 		level += 1
