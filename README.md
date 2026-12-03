@@ -43,3 +43,7 @@ All code and placeholder geometry in this repository are original. No Blur game 
 
 
 The phone controller now generates an offline QR code inside the game from the local session URL; no external QR service or cloud account is used. The QR encoder is included under `addons/kenyoni/qr_code/` with its MIT license. The QR/session flow still requires runtime testing on the target TV and phone.
+
+
+## Detección de mandos y asignación inicial
+El juego detecta mandos físicos Bluetooth/USB conectados y muestra hasta cuatro dispositivos en ranuras J1–J4, usando los identificadores que expone Godot. Los dispositivos adicionales se indican como no asignados. Esta capa es preparación para multijugador local: todavía no implementa vehículos independientes, pantalla dividida ni asignación de acciones por jugador, y requiere pruebas con mandos reales.
