@@ -54,6 +54,21 @@ func _ready() -> void:
 	add_child(visual)
 	body_entered.connect(_on_body_entered)
 
+static func get_oldest_trigger_id(history: Dictionary) -> int:
+	var oldest_id := -1
+	var oldest_time := 9223372036854775807
+	for raw_id in history.keys():
+		if typeof(raw_id) != TYPE_INT:
+			continue
+		var raw_time: Variant = history[raw_id]
+		if typeof(raw_time) != TYPE_INT:
+			continue
+		if int(raw_time) < oldest_time:
+			oldest_time = int(raw_time)
+			oldest_id = int(raw_id)
+	return oldest_id
+
+
 static func is_retrigger_blocked(last_trigger_value: Variant, now_ms: int, cooldown_ms: int = REENTRY_COOLDOWN_MS) -> bool:
 	if typeof(last_trigger_value) != TYPE_INT or now_ms < 0 or cooldown_ms <= 0:
 		return false
@@ -75,7 +90,9 @@ func _on_body_entered(body: Node3D) -> void:
 			if now - stored_time > 60000 or not is_instance_valid(instance_from_id(int(stored_id))):
 				last_trigger_by_car.erase(stored_id)
 		if last_trigger_by_car.size() >= 128:
-			last_trigger_by_car.clear()
+			var oldest_id := get_oldest_trigger_id(last_trigger_by_car)
+			if oldest_id >= 0:
+				last_trigger_by_car.erase(oldest_id)
 	last_trigger_by_car[car_id] = now
 	var effect := get_effect_profile(hazard_type)
 	if hazard_type == "boost" and body.has_method("grant_track_boost"):
