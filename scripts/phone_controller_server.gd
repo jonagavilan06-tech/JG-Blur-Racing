@@ -49,6 +49,11 @@ func start_server() -> String:
 	return local_url
 
 func stop_server() -> void:
+	for client_id in phone_clients.keys():
+		var data: Dictionary = phone_clients[client_id]
+		var player_number := int(data.get("player", -1))
+		if player_number >= 1 and player_number <= 4:
+			phone_input_received.emit(str(client_id), player_number, neutral_controller_states())
 	for client in clients:
 		var peer: StreamPeerTCP = client.get("peer")
 		if is_instance_valid(peer):
@@ -184,6 +189,12 @@ static func is_valid_client_key(client_key: String) -> bool:
 			return false
 	return true
 
+static func neutral_controller_states() -> Dictionary:
+	var states: Dictionary = {}
+	for action in ACTIONS:
+		states[action] = false
+	return states
+
 static func parse_controller_states(payload: Dictionary) -> Dictionary:
 	var states: Dictionary = {}
 	for action in ACTIONS:
@@ -300,6 +311,9 @@ func _expire_phone_clients() -> void:
 	for client_id in phone_clients.keys():
 		var data: Dictionary = phone_clients[client_id]
 		if now - int(data.get("last_seen_ms", now)) > PHONE_TIMEOUT_MS:
+			var player_number := int(data.get("player", -1))
+			if player_number >= 1 and player_number <= 4:
+				phone_input_received.emit(str(client_id), player_number, neutral_controller_states())
 			phone_clients.erase(client_id)
 			changed = true
 	if changed:
