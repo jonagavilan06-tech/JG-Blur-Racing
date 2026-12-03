@@ -15,6 +15,10 @@ var current_speed := 0.0
 var boost_time := 0.0
 var steering_input := 0.0
 var throttle_input := 0.0
+var ai_controlled := false
+var ai_waypoints: PackedVector3Array = PackedVector3Array()
+var ai_target_index := 0
+var ai_cruise_speed := 27.0
 
 func _ready() -> void:
 	name = "ArcadeCar"
@@ -25,9 +29,14 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if get_tree().paused:
 		return
-	throttle_input = Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
-	steering_input = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
-	if Input.is_action_just_pressed("boost") and boost_time <= 0.0 and current_speed > 5.0:
+
+	if ai_controlled:
+		_update_ai_inputs()
+	else:
+		throttle_input = Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
+		steering_input = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
+
+	if not ai_controlled and Input.is_action_just_pressed("boost") and boost_time <= 0.0 and current_speed > 5.0:
 		boost_time = BOOST_DURATION
 	if boost_time > 0.0:
 		boost_time = maxf(0.0, boost_time - delta)
@@ -35,6 +44,8 @@ func _physics_process(delta: float) -> void:
 	var speed_limit := MAX_FORWARD_SPEED
 	if boost_time > 0.0:
 		speed_limit *= BOOST_MULTIPLIER
+	if ai_controlled:
+		speed_limit = ai_cruise_speed
 	if throttle_input > 0.0:
 		current_speed = move_toward(current_speed, speed_limit, ACCELERATION * delta)
 	elif throttle_input < 0.0:
@@ -54,6 +65,26 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor():
 		velocity.y = -0.5
+
+func _update_ai_inputs() -> void:
+	if ai_waypoints.is_empty():
+		throttle_input = 0.0
+		steering_input = 0.0
+		return
+
+	ai_target_index = ai_target_index % ai_waypoints.size()
+	var target := ai_waypoints[ai_target_index]
+	var local_target := global_transform.affine_inverse() * target
+	if Vector2(local_target.x, local_target.z).length() < 8.0:
+		ai_target_index = (ai_target_index + 1) % ai_waypoints.size()
+		target = ai_waypoints[ai_target_index]
+		local_target = global_transform.affine_inverse() * target
+
+	var heading_error := atan2(local_target.x, -local_target.z)
+	steering_input = clampf(heading_error * 1.6, -1.0, 1.0)
+	throttle_input = 1.0
+	if absf(heading_error) > 1.0:
+		throttle_input = 0.45
 
 func _build_placeholder_car() -> void:
 	var chassis := MeshInstance3D.new()
