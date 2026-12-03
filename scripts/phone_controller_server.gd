@@ -1,22 +1,34 @@
 extends Node
 class_name PhoneControllerServer
-## Lightweight HTTP controller hosted by the game on the local Wi-Fi network.
-## A phone browser opens the session URL and sends held-button states.
+## Local Wi-Fi phone controllers with separate client identities and player slots.
+
+signal phone_slots_changed(assignments: Array[Dictionary])
+signal phone_input_received(client_id: String, player_number: int, states: Dictionary)
 
 const PORT := 8765
 const ACTIONS := ["accelerate", "brake", "steer_left", "steer_right", "boost", "use_powerup", "pause_game", "change_camera"]
-const INPUT_TIMEOUT_MS := 1600
+const PHONE_TIMEOUT_MS := 4000
 const CLIENT_TIMEOUT_MS := 5000
 const MAX_REQUEST_BYTES := 8192
 const MAX_BODY_BYTES := 2048
+const PHONE_PLAYER_NUMBERS := [2, 3, 4]
 
 var server := TCPServer.new()
 var clients: Array[Dictionary] = []
+var phone_clients: Dictionary = {}
+var reserved_players: Array[int] = [1]
 var session_token := ""
 var local_url := ""
 var active := false
-var last_input_ms := 0
-var current_states: Dictionary = {}
+
+func set_reserved_players(player_numbers: Array) -> void:
+	var next_reserved: Array[int] = [1]
+	for value in player_numbers:
+		var number := int(value)
+		if number >= 1 and number <= 4 and not next_reserved.has(number):
+			next_reserved.append(number)
+	reserved_players = next_reserved
+	_reassign_phone_slots()
 
 func start_server() -> String:
 	if active:
@@ -31,14 +43,9 @@ func start_server() -> String:
 		return "No se encontró una dirección Wi-Fi local"
 	local_url = "http://%s:%d/%s" % [address, PORT, session_token]
 	active = true
-	last_input_ms = Time.get_ticks_msec()
-	for action in ACTIONS:
-		current_states[action] = false
 	return local_url
 
 func stop_server() -> void:
-	for action in ACTIONS:
-		Input.action_release(action)
 	for client in clients:
 		var peer: StreamPeerTCP = client.get("peer")
 		if is_instance_valid(peer):
@@ -48,6 +55,8 @@ func stop_server() -> void:
 	active = false
 	local_url = ""
 	session_token = ""
+	phone_clients.clear()
+	phone_slots_changed.emit(get_player_assignments())
 
 func _exit_tree() -> void:
 	stop_server()
@@ -120,8 +129,7 @@ func _process(_delta: float) -> void:
 			continue
 		_handle_request(peer, method, path, body)
 		clients.remove_at(index)
-	if Time.get_ticks_msec() - last_input_ms > INPUT_TIMEOUT_MS:
-		_release_all_actions()
+	_expire_phone_clients()
 
 func _handle_request(peer: StreamPeerTCP, method: String, path: String, body: String) -> void:
 	var expected_path := "/" + session_token
@@ -138,22 +146,81 @@ func _handle_request(peer: StreamPeerTCP, method: String, path: String, body: St
 	if typeof(parsed) != TYPE_DICTIONARY:
 		_respond(peer, 400, "Bad Request", "Datos no válidos")
 		return
+	var client_id := str(parsed.get("client_id", "")).strip_edges()
+	if client_id.is_empty() or client_id.length() > 64:
+		_respond(peer, 400, "Bad Request", "Identificador de teléfono no válido")
+		return
+	var client_data: Dictionary = phone_clients.get(client_id, {})
+	var player_number := int(client_data.get("player", -1))
+	var now := Time.get_ticks_msec()
+	if player_number < 2:
+		player_number = _allocate_phone_slot()
+		if player_number < 0:
+			_respond(peer, 429, "Too Many Requests", "No quedan plazas libres para teléfonos")
+			return
+		client_data = {"player": player_number, "last_seen_ms": now}
+	else:
+		client_data["last_seen_ms"] = now
+	phone_clients[client_id] = client_data
+	var states: Dictionary = {}
 	for action in ACTIONS:
-		var pressed := bool(parsed.get(action, false))
-		if pressed != bool(current_states.get(action, false)):
-			if pressed:
-				Input.action_press(action)
-			else:
-				Input.action_release(action)
-			current_states[action] = pressed
-	last_input_ms = Time.get_ticks_msec()
-	_respond(peer, 200, "OK", "{\"connected\":true}", "application/json")
+		states[action] = bool(parsed.get(action, false))
+	phone_input_received.emit(client_id, player_number, states)
+	_respond(peer, 200, "OK", JSON.stringify({"connected": true, "player": player_number}), "application/json")
 
-func _release_all_actions() -> void:
-	for action in ACTIONS:
-		if bool(current_states.get(action, false)):
-			Input.action_release(action)
-		current_states[action] = false
+func _allocate_phone_slot() -> int:
+	var occupied: Array[int] = []
+	for client_id in phone_clients.keys():
+		var data: Dictionary = phone_clients[client_id]
+		occupied.append(int(data.get("player", -1)))
+	return _find_free_phone_slot(occupied)
+
+func _find_free_phone_slot(occupied: Array[int]) -> int:
+	for player_number in PHONE_PLAYER_NUMBERS:
+		if not reserved_players.has(player_number) and not occupied.has(player_number):
+			return player_number
+	return -1
+
+func _reassign_phone_slots() -> void:
+	if phone_clients.is_empty():
+		phone_slots_changed.emit(get_player_assignments())
+		return
+	var occupied: Array[int] = []
+	var client_ids: Array = phone_clients.keys()
+	client_ids.sort()
+	for client_id in client_ids:
+		var data: Dictionary = phone_clients[client_id]
+		var player_number := int(data.get("player", -1))
+		if player_number < 2 or reserved_players.has(player_number) or occupied.has(player_number):
+			player_number = _find_free_phone_slot(occupied)
+		if player_number < 0:
+			phone_clients.erase(client_id)
+			continue
+		data["player"] = player_number
+		phone_clients[client_id] = data
+		occupied.append(player_number)
+	phone_slots_changed.emit(get_player_assignments())
+
+func _expire_phone_clients() -> void:
+	var now := Time.get_ticks_msec()
+	var changed := false
+	for client_id in phone_clients.keys():
+		var data: Dictionary = phone_clients[client_id]
+		if now - int(data.get("last_seen_ms", now)) > PHONE_TIMEOUT_MS:
+			phone_clients.erase(client_id)
+			changed = true
+	if changed:
+		phone_slots_changed.emit(get_player_assignments())
+
+func get_player_assignments() -> Array[Dictionary]:
+	var assignments: Array[Dictionary] = []
+	for client_id in phone_clients.keys():
+		var data: Dictionary = phone_clients[client_id]
+		assignments.append({"client_id": str(client_id), "player": int(data.get("player", -1))})
+	assignments.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["player"]) < int(b["player"])
+	)
+	return assignments
 
 func _respond(peer: StreamPeerTCP, status: int, reason: String, body: String, content_type: String = "text/plain; charset=utf-8") -> void:
 	var body_bytes := body.to_utf8_buffer()
@@ -185,11 +252,13 @@ func _controller_page() -> String:
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101827"><title>JG Blur Racing Controller</title>
 <style>
 *{box-sizing:border-box;touch-action:none}body{margin:0;background:radial-gradient(circle at top,#263b59,#101827 65%);color:#fff;font-family:Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;user-select:none}.top{text-align:center;margin-bottom:18px}.top b{letter-spacing:2px;color:#59dcff}.top small{display:block;color:#b8c6d8;margin-top:6px}.pad{width:min(100%,650px);display:grid;grid-template-columns:1fr 1fr;gap:14px}.group{display:grid;gap:12px}.steer{grid-template-columns:1fr 1fr}.btn{border:1px solid #ffffff35;border-radius:20px;background:#ffffff18;color:white;font-weight:800;font-size:clamp(18px,4vw,26px);min-height:82px;box-shadow:0 8px 24px #0005;backdrop-filter:blur(8px)}.btn.active,.btn:active{background:#168bbd;border-color:#75e3ff;transform:scale(.97)}.small{font-size:16px;min-height:66px}.status{margin-top:16px;color:#b9d4e8;font-size:13px}
-</style></head><body><div class="top"><b>JG BLUR RACING</b><small>MANDO MÓVIL · Mantén pulsados los controles</small></div>
+</style></head><body><div class="top"><b>JG BLUR RACING</b><small>MANDO MÓVIL · Cada teléfono ocupa su propia plaza</small></div>
 <div class="pad"><div class="group steer"><button class="btn" data-a="steer_left">◀</button><button class="btn" data-a="steer_right">▶</button><button class="btn small" data-a="brake">FRENO</button><button class="btn small" data-a="accelerate">ACELERAR</button></div><div class="group"><button class="btn" data-a="boost">BOOST</button><button class="btn" data-a="use_powerup">PODER</button><button class="btn small" data-a="change_camera">CÁMARA</button><button class="btn small" data-a="pause_game">PAUSA</button><div class="status" id="status">Conectando con la TV…</div></div></div>
 <script>
-const state={accelerate:false,brake:false,steer_left:false,steer_right:false,boost:false,use_powerup:false,pause_game:false,change_camera:false};let busy=false;
-function send(){if(busy)return;busy=true;fetch(location.pathname+'/input',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(state),cache:'no-store'}).then(r=>{document.getElementById('status').textContent=r.ok?'Conectado a la TV':'Reconectando…'}).catch(()=>{document.getElementById('status').textContent='Sin conexión · revisa el Wi-Fi'}).finally(()=>busy=false)}
+const state={accelerate:false,brake:false,steer_left:false,steer_right:false,boost:false,use_powerup:false,pause_game:false,change_camera:false};
+let clientId='';try{clientId=sessionStorage.getItem('jgbr-client-id')||'';if(!clientId){clientId='phone-'+Math.random().toString(36).slice(2)+Date.now().toString(36);sessionStorage.setItem('jgbr-client-id',clientId)}}catch(e){clientId='phone-'+Math.random().toString(36).slice(2)+Date.now().toString(36)}
+let busy=false;
+function send(){if(busy)return;busy=true;const payload=Object.assign({client_id:clientId},state);fetch(location.pathname+'/input',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(data=>{document.getElementById('status').textContent='Conectado · J'+data.player}).catch(()=>{document.getElementById('status').textContent='Sin plaza o conexión · revisa la TV'}).finally(()=>busy=false)}
 document.querySelectorAll('[data-a]').forEach(b=>{const a=b.dataset.a;const down=e=>{e.preventDefault();state[a]=true;b.classList.add('active');send()};const up=e=>{e.preventDefault();state[a]=false;b.classList.remove('active');send()};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up))});
 setInterval(send,120);window.addEventListener('pagehide',()=>{for(const k in state)state[k]=false;send()});
 </script></body></html>"""
