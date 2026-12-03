@@ -1,33 +1,75 @@
 extends CanvasLayer
-## On-screen controls for phones/tablets. They feed the same Input actions as
-## keyboard and gamepads, so gameplay code remains platform-independent.
+## Responsive phone controls. Uses the same actions as gamepads and keyboard.
+
+var controls_root: Control
 
 func _ready() -> void:
-	var root := Control.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(root)
-	_add_hold_button(root, "◀", "steer_left", Vector2(24, -112), Vector2(82, 82), true)
-	_add_hold_button(root, "▶", "steer_right", Vector2(116, -112), Vector2(82, 82), true)
-	_add_hold_button(root, "FRENO", "brake", Vector2(-206, -112), Vector2(88, 82), false)
-	_add_hold_button(root, "GAS", "accelerate", Vector2(-108, -112), Vector2(88, 82), false)
-	_add_hold_button(root, "BOOST", "boost", Vector2(-108, -210), Vector2(88, 76), false)
-	_add_hold_button(root, "PODER", "use_powerup", Vector2(-206, -210), Vector2(88, 76), false)
+	layer = 20
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build_controls()
+	get_viewport().size_changed.connect(_rebuild_controls)
 
-func _add_hold_button(parent: Control, caption: String, action: String, offset: Vector2, dimensions: Vector2, left_side: bool) -> void:
+func _rebuild_controls() -> void:
+	if is_instance_valid(controls_root):
+		controls_root.queue_free()
+	_build_controls()
+
+func _build_controls() -> void:
+	controls_root = Control.new()
+	controls_root.name = "ResponsiveTouchControls"
+	controls_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	controls_root.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(controls_root)
+	var viewport_size := get_viewport().get_visible_rect().size
+	var scale_factor := clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.62, 1.0)
+	var button_size := Vector2(82.0, 76.0) * scale_factor
+	var gap := 9.0 * scale_factor
+	var margin := 20.0 * scale_factor
+	var left_x := margin
+	var bottom_y := -margin
+	_add_button(controls_root, "◀", "steer_left", Vector2(left_x, bottom_y - button_size.y), button_size, true)
+	_add_button(controls_root, "▶", "steer_right", Vector2(left_x + button_size.x + gap, bottom_y - button_size.y), button_size, true)
+	var right_size := Vector2(88.0, 76.0) * scale_factor
+	var right_x := -margin - right_size.x
+	_add_button(controls_root, "FRENO", "brake", Vector2(right_x - right_size.x - gap, bottom_y - right_size.y), right_size, false)
+	_add_button(controls_root, "GAS", "accelerate", Vector2(right_x, bottom_y - right_size.y), right_size, false)
+	_add_button(controls_root, "PODER", "use_powerup", Vector2(right_x - right_size.x - gap, bottom_y - right_size.y - right_size.y - gap), right_size, false)
+	_add_button(controls_root, "BOOST", "boost", Vector2(right_x, bottom_y - right_size.y - right_size.y - gap), right_size, false)
+	var utility_size := Vector2(68.0, 48.0) * scale_factor
+	_add_button(controls_root, "CÁMARA", "change_camera", Vector2(-margin - utility_size.x, margin), utility_size, false)
+	_add_button(controls_root, "PAUSA", "pause_game", Vector2(-margin - utility_size.x * 2.0 - gap, margin), utility_size, false)
+
+func _add_button(parent: Control, caption: String, action: String, offset: Vector2, dimensions: Vector2, left_side: bool) -> void:
 	var button := Button.new()
 	button.text = caption
 	button.custom_minimum_size = dimensions
 	button.size = dimensions
 	button.anchor_left = 0.0 if left_side else 1.0
 	button.anchor_right = 0.0 if left_side else 1.0
-	button.anchor_top = 1.0
-	button.anchor_bottom = 1.0
+	button.anchor_top = 1.0 if offset.y < 0.0 else 0.0
+	button.anchor_bottom = button.anchor_top
 	button.offset_left = offset.x
 	button.offset_top = offset.y
 	button.offset_right = offset.x + dimensions.x
 	button.offset_bottom = offset.y + dimensions.y
 	button.focus_mode = Control.FOCUS_NONE
-	button.modulate = Color(1, 1, 1, 0.78)
+	button.mouse_filter = Control.MOUSE_FILTER_STOP
+	button.add_theme_font_size_override("font_size", maxi(12, roundi(17.0 * dimensions.x / 88.0)))
+	button.add_theme_color_override("font_color", Color("#ffffff"))
+	button.add_theme_color_override("font_hover_color", Color("#ffffff"))
+	button.add_theme_color_override("font_pressed_color", Color("#dff8ff"))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.035, 0.12, 0.2, 0.72)
+	normal.border_color = Color(0.25, 0.78, 0.96, 0.82)
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(15)
+	normal.shadow_color = Color(0, 0, 0, 0.28)
+	normal.shadow_size = 5
+	button.add_theme_stylebox_override("normal", normal)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.05, 0.42, 0.62, 0.94)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("hover", normal)
 	button.button_down.connect(_press_action.bind(action))
 	button.button_up.connect(_release_action.bind(action))
 	parent.add_child(button)
