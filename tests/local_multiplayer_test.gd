@@ -13,6 +13,7 @@ const GraphicsSettings = preload("res://scripts/graphics_settings.gd")
 const CareerEventCatalog = preload("res://scripts/career_event_catalog.gd")
 const CareerShopCatalog = preload("res://scripts/career_shop_catalog.gd")
 const ControllerManager = preload("res://scripts/controller_manager.gd")
+const Garage = preload("res://scripts/garage.gd")
 const GameManager = preload("res://scripts/game_manager.gd")
 const SplitScreenCamera = preload("res://scripts/split_screen_camera.gd")
 
@@ -29,6 +30,7 @@ func _run_all_tests() -> void:
 	_test_phone_input_type_validation()
 	_test_career_save_data_validation()
 	_test_controller_slot_stability()
+	_test_garage_saved_index_validation()
 	_test_career_progression()
 	_test_career_events_and_economy()
 	_test_career_shop_catalog()
@@ -206,6 +208,22 @@ func _test_controller_slot_stability() -> void:
 	var replacement_connected := ControllerManager.reconcile_slots(one_disconnected, [7, 9], {7: "Xbox", 9: "DualSense"})
 	if replacement_connected.size() != 2 or int(replacement_connected[0]["player"]) != 1 or int(replacement_connected[0]["device_id"]) != 9 or int(replacement_connected[1]["player"]) != 2:
 		_fail("A replacement controller did not take the free slot while preserving J2")
+		return
+	if ControllerManager.sanitize_device_name("  DualSense\\n\\tWireless  ") != "DualSenseWireless":
+		_fail("Controller display names did not remove control characters and surrounding whitespace")
+		return
+	if ControllerManager.sanitize_device_name("\\n\\t").is_empty() or ControllerManager.sanitize_device_name("X".repeat(80)).length() > 32:
+		_fail("Controller display names did not use a safe fallback or maximum length")
+
+func _test_garage_saved_index_validation() -> void:
+	if Garage.sanitize_index(-20, 7) != 0 or Garage.sanitize_index(99, 7) != 7:
+		_fail("Garage saved indices were not clamped to their available options")
+		return
+	if Garage.sanitize_index("corrupt", 7, 2) != 2 or Garage.sanitize_index(INF, 7, 1) != 1:
+		_fail("Garage invalid saved values did not fall back safely")
+		return
+	if Garage.sanitize_index(2.6, 7) != 3:
+		_fail("Garage numeric saved indices were not normalized consistently")
 
 func _test_career_progression() -> void:
 	var career := CareerProgression.new()
