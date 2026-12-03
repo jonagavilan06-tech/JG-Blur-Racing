@@ -545,21 +545,21 @@ func _test_vehicle_performance_profiles() -> void:
 	customization.vehicle_class = 3
 	var car := ArcadeCar.new()
 	car.apply_customization(customization)
-	if not is_equal_approx(car.max_forward_speed, 42.0):
+	if not is_equal_approx(car.max_forward_speed, 70.83):
 		_fail("Drift class top speed was not applied")
 		car.free()
 		return
-	if not is_equal_approx(car.steering_rate, 2.15) or not is_equal_approx(car.vehicle_grip, 0.78):
+	if not is_equal_approx(car.steering_rate, 1.72) or not is_equal_approx(car.vehicle_grip, 0.78):
 		_fail("Drift class steering or grip was not applied")
 		car.free()
 		return
 	customization.vehicle_class = 1
 	car.apply_customization(customization)
-	if not is_equal_approx(car.max_forward_speed, 46.0) or not is_equal_approx(car.acceleration_force, 27.0):
+	if not is_equal_approx(car.max_forward_speed, 75.0) or not is_equal_approx(car.acceleration_force, 47.0):
 		_fail("Sprint class speed or acceleration was not applied")
 	customization.vehicle_class = 6
 	car.apply_customization(customization)
-	if not is_equal_approx(car.max_forward_speed, 53.0) or not is_equal_approx(car.acceleration_force, 29.0):
+	if not is_equal_approx(car.max_forward_speed, 77.78) or not is_equal_approx(car.acceleration_force, 49.0):
 		_fail("Hypercar handling profile was not applied")
 		car.free()
 		return
@@ -571,13 +571,13 @@ func _test_vehicle_performance_profiles() -> void:
 		return
 	customization.vehicle_class = 8
 	car.apply_customization(customization)
-	if not is_equal_approx(car.acceleration_force, 31.0):
+	if not is_equal_approx(car.acceleration_force, 50.0):
 		_fail("Electric handling profile did not provide its acceleration")
 		car.free()
 		return
 	customization.vehicle_class = 9
 	car.apply_customization(customization)
-	if not is_equal_approx(car.brake_force, 46.0) or not is_equal_approx(car.vehicle_grip, 1.14):
+	if not is_equal_approx(car.brake_force, 66.0) or not is_equal_approx(car.vehicle_grip, 1.14):
 		_fail("Track prototype handling profile was not applied")
 		car.free()
 		return
@@ -661,7 +661,7 @@ func _test_vehicle_visual_meshes() -> void:
 
 func _test_track_catalog() -> void:
 	var safe_dimensions := TrackBuilder.sanitize_dimensions({"radius_x": -5, "radius_z": 1000.0, "width": "invalid"})
-	if not is_equal_approx(float(safe_dimensions["radius_x"]), 60.0) or not is_equal_approx(float(safe_dimensions["radius_z"]), 170.0) or not is_equal_approx(float(safe_dimensions["width"]), 19.0):
+	if not is_equal_approx(float(safe_dimensions["radius_x"]), 120.0) or not is_equal_approx(float(safe_dimensions["radius_z"]), 650.0) or not is_equal_approx(float(safe_dimensions["width"]), 19.0):
 		_fail("Procedural track dimensions were not safely clamped")
 		return
 	var missing_barrier := TrackBuilder.sanitize_visuals({"ground": Color.GREEN, "road": Color.DARK_GRAY})
