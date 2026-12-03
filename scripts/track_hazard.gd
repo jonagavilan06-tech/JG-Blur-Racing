@@ -50,15 +50,15 @@ func _on_body_entered(body: Node3D) -> void:
 		return
 	last_trigger_by_car[car_id] = now
 	var effect := get_effect_profile(hazard_type)
-	if hazard_type == "oil" and body.has_method("apply_slow"):
-		body.apply_slow(float(effect["duration"]), float(effect["multiplier"]))
-	elif hazard_type == "boost":
-		body.set("boost_time", maxf(float(body.get("boost_time")), float(effect["boost_seconds"])))
+	if hazard_type == "oil" and body.has_method("apply_oil_effect"):
+		body.apply_oil_effect(float(effect["duration"]), float(effect["multiplier"]), float(effect["grip_multiplier"]))
+	elif hazard_type == "boost" and body.has_method("grant_track_boost"):
+		body.grant_track_boost(float(effect["boost_seconds"]))
 
 static func get_effect_profile(type: String) -> Dictionary:
 	match type:
 		"oil":
-			return {"duration": 1.5, "multiplier": 0.72}
+			return {"duration": 1.5, "multiplier": 0.72, "grip_multiplier": 0.62}
 		"boost":
 			return {"boost_seconds": 0.8}
 	return {}
