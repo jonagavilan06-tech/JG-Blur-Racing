@@ -29,7 +29,7 @@ jobs:
           chmod +x Godot_v3.5.3-stable_linux.x86_64
 
       - name: Import GLES2 prototype
-        run: ./Godot_v3.5.3-stable_linux.x86_64 --headless --editor --path legacy_tv_gles2 --quit
+        run: ./Godot_v3.5.3-stable_linux.x86_64 --no-window --editor --path legacy_tv_gles2 --quit
 
       - name: Run GLES2 prototype startup smoke test
-        run: ./Godot_v3.5.3-stable_linux.x86_64 --headless --path legacy_tv_gles2 --quit-after 5
+        run: ./Godot_v3.5.3-stable_linux.x86_64 --no-window --path legacy_tv_gles2 --quit-after 5
