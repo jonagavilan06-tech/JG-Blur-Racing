@@ -58,9 +58,9 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 8. Optimization, device testing, accessibility, and integrated release builds.
 
 ## Current status
-- Godot 4 project with a procedural racing greybox, player vehicle, three waypoint AI rivals, basic lap/position tracking, camera, HUD, touch overlay and keyboard/gamepad actions.
-- Six selectable biome presets with distinct procedural route silhouettes and low-poly landmark sets.
+- Godot 4 project with a procedural racing greybox, player vehicle, three waypoint AI rivals, basic lap/position tracking, camera, HUD, touch overlay and keyboard/gamepad actions, including corrected boost, power-up and pause input entries.
+- Six selectable biome presets with distinct procedural route silhouettes and low-poly landmark sets; the neon-city biome now has emissive window grids and rooftop signs.
 - Four graphics presets and lightweight weather particles whose density scales with quality level.
-- Garage includes paint, wheels, body-kit parts, three prototype body silhouettes, window tint, neon and vinyl choices; settings persist locally.
+- Garage includes paint, wheels, body-kit parts, three prototype body silhouettes, window tint, neon and vinyl choices; settings persist locally. The greybox vehicle also has original emissive headlight and taillight details.
 - Arcade controller includes basic acceleration/braking/reverse, steering, boost and low-grip lateral sliding. Handling and AI still need playtesting and tuning.
 - GitHub Actions validates project import/parse only. Android APK export, real-device testing, detailed final vehicle art, phone-as-controller networking, multiplayer and full championship progression are not complete. No finished or device-tested game build is claimed.
