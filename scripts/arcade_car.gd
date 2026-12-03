@@ -79,7 +79,7 @@ func _physics_process(delta: float) -> void:
 
 	if ai_controlled:
 		_update_ai_inputs()
-		_update_ai_powerup_usage()
+		_update_ai_powerup_usage(delta)
 	else:
 		if external_input_enabled:
 			_read_external_inputs()
@@ -318,7 +318,7 @@ static func calculate_ai_corner_speed_factor(corner_angle: float, grip: float, s
 	var skill_factor := lerpf(0.94, 1.0, clampf(skill, 0.0, 1.0))
 	return clampf((1.0 - severity * 0.38) * grip_factor * skill_factor, 0.48, 1.0)
 
-func _update_ai_powerup_usage() -> void:
+func _update_ai_powerup_usage(delta: float) -> void:
 	if held_powerup.is_empty():
 		ai_power_scan_timer = 0.0
 		return
@@ -330,7 +330,7 @@ func _update_ai_powerup_usage() -> void:
 		return
 	if held_powerup != "emp" and held_powerup != "pulse":
 		return
-	ai_power_scan_timer -= get_physics_process_delta_time()
+	ai_power_scan_timer -= delta
 	if ai_power_scan_timer > 0.0:
 		return
 	ai_power_scan_timer = 0.2
