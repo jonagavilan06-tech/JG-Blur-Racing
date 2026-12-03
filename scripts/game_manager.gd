@@ -66,6 +66,12 @@ var race_lap_target := 3
 var current_event_id := ""
 var current_event_data: Dictionary = {}
 var event_panel: PanelContainer
+var lap_time_label: Label
+var race_elapsed_seconds := 0.0
+var current_lap_seconds := 0.0
+var last_lap_seconds := 0.0
+var best_lap_seconds := 0.0
+var last_observed_laps := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -83,6 +89,9 @@ func _ready() -> void:
 	if track_config.load("user://jg_blur_track.cfg") == OK and current_event_id.is_empty():
 		current_track_id = str(track_config.get_value("track", "selected", "coast"))
 	track_data = TrackCatalog.get_track(current_track_id)
+	var timing_config := ConfigFile.new()
+	if timing_config.load("user://jg_blur_timing.cfg") == OK:
+		best_lap_seconds = maxf(0.0, float(timing_config.get_value("timing", "best_lap", 0.0)))
 	var weather_config := ConfigFile.new()
 	if weather_config.load("user://jg_blur_weather.cfg") == OK:
 		current_weather_id = str(weather_config.get_value("weather", "selected", track_data.get("weather", "clear")))
@@ -293,7 +302,7 @@ func _build_hud() -> void:
 	var panel := PanelContainer.new()
 	hud_info_panel = panel
 	panel.position = Vector2(22, 18)
-	panel.custom_minimum_size = Vector2(270, 112)
+	panel.custom_minimum_size = Vector2(330, 140)
 	canvas.add_child(panel)
 	var stack := VBoxContainer.new()
 	panel.add_child(stack)
@@ -306,6 +315,10 @@ func _build_hud() -> void:
 	status_label = Label.new()
 	status_label.text = "JG BLUR RACING  •  %s / %s" % [str(current_event_data.get("name", track_data.get("name", "Circuito"))), str(track_data.get("weather", "clear")).to_upper()]
 	stack.add_child(status_label)
+
+	lap_time_label = Label.new()
+	lap_time_label.text = "VUELTA: 00:00.00  |  MEJOR: --:--.--"
+	stack.add_child(lap_time_label)
 
 	position_label = Label.new()
 	position_label.text = "POSICIÓN: 1 / 4"
@@ -943,7 +956,25 @@ func _add_oriented_box(label: String, at: Vector3, dimensions: Vector3, yaw: flo
 	body.add_child(collision)
 	add_child(body)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not paused and not race_finished:
+		race_elapsed_seconds += delta
+		current_lap_seconds += delta
+		if is_instance_valid(player):
+			var completed_laps := int(player.get("race_laps"))
+			if completed_laps > last_observed_laps:
+				last_lap_seconds = current_lap_seconds
+				current_lap_seconds = 0.0
+				last_observed_laps = completed_laps
+				if best_lap_seconds <= 0.0 or last_lap_seconds < best_lap_seconds:
+					best_lap_seconds = last_lap_seconds
+					var timing_config := ConfigFile.new()
+					timing_config.set_value("timing", "best_lap", best_lap_seconds)
+					timing_config.save("user://jg_blur_timing.cfg")
+		if is_instance_valid(lap_time_label):
+			var current_time_text := format_race_time(current_lap_seconds)
+			var best_time_text := format_race_time(best_lap_seconds) if best_lap_seconds > 0.0 else "--:--.--"
+			lap_time_label.text = "VUELTA: %s  |  MEJOR: %s" % [current_time_text, best_time_text]
 	var primary_uses_gamepad: bool = is_instance_valid(player) and bool(player.get("local_player_controlled"))
 	if not primary_uses_gamepad:
 		if Input.is_action_just_pressed("pause_game"):
@@ -1081,6 +1112,12 @@ func _finish_race() -> void:
 	race_result_panel.visible = true
 	paused = true
 	get_tree().paused = true
+
+static func format_race_time(time_seconds: float) -> String:
+	var safe_time := maxf(0.0, time_seconds)
+	var minutes := floori(safe_time / 60.0)
+	var seconds := fmod(safe_time, 60.0)
+	return "%02d:%05.2f" % [minutes, seconds]
 
 func _toggle_event_panel() -> void:
 	if not is_instance_valid(event_panel):
