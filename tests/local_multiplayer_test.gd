@@ -866,6 +866,16 @@ func _test_mobile_touch_controls() -> void:
 			_fail("Touch control was positioned outside the visible phone screen: %s" % action)
 			controls.free()
 			return
+	for utility_action in ["change_camera", "pause_game"]:
+		var utility_bounds: Rect2 = controls.control_hitboxes[utility_action]
+		if utility_bounds.position.y < 112.0:
+			_fail("Touch utility control overlaps the top race menu: %s" % utility_action)
+			controls.free()
+			return
+	if not controls._action_at_position(Vector2(20.0, 30.0)).is_empty():
+		_fail("Top race menu tap was intercepted by the mobile touch layer")
+		controls.free()
+		return
 	var brake_bounds: Rect2 = controls.control_hitboxes["brake"]
 	var pedal_bounds: Rect2 = controls.control_hitboxes["accelerate"]
 	if brake_bounds.size.x < 100.0 or pedal_bounds.size.y < 150.0:
