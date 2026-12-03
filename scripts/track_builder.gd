@@ -1,8 +1,8 @@
 extends Node3D
 class_name TrackBuilder
-## Builds compact original low-poly circuits from TrackCatalog data.
+## Builds expanded original arcade-racing environments from TrackCatalog data.
 
-const POINT_COUNT := 48
+const POINT_COUNT := 64
 
 static func _safe_dimension(value: Variant, fallback: float, minimum: float, maximum: float) -> float:
 	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
@@ -22,9 +22,9 @@ static func sanitize_weather(value: String) -> String:
 
 static func sanitize_dimensions(track: Dictionary) -> Dictionary:
 	return {
-		"radius_x": _safe_dimension(track.get("radius_x", 36.0), 36.0, 20.0, 70.0),
-		"radius_z": _safe_dimension(track.get("radius_z", 48.0), 48.0, 24.0, 80.0),
-		"width": _safe_dimension(track.get("width", 18.0), 18.0, 10.0, 24.0)
+		"radius_x": _safe_dimension(track.get("radius_x", 82.0), 82.0, 60.0, 150.0),
+		"radius_z": _safe_dimension(track.get("radius_z", 108.0), 108.0, 70.0, 170.0),
+		"width": _safe_dimension(track.get("width", 19.0), 19.0, 14.0, 24.0)
 	}
 
 static func sanitize_visuals(track: Dictionary) -> Dictionary:
@@ -85,7 +85,8 @@ func build(track: Dictionary) -> PackedVector3Array:
 	var ground_color: Color = safe_track["ground"]
 	if weather == "snow":
 		ground_color = Color("#dce7ef")
-	_add_box("Ground", Vector3(0, -0.72, 0), Vector3(170, 0.5, 170), ground_color)
+	var ground_extent := maxf(radius_x, radius_z) * 3.0 + 100.0
+	_add_box("Ground", Vector3(0, -0.72, 0), Vector3(ground_extent, 0.5, ground_extent), ground_color)
 	for i in range(route.size()):
 		var a := route[i]
 		var b := route[(i + 1) % route.size()]
@@ -129,7 +130,79 @@ func build(track: Dictionary) -> PackedVector3Array:
 	_add_box("StartFinish", route[0] + Vector3.UP * -0.19, Vector3(width - 0.5, 0.035, 0.8), Color("#f4f2e8"), -PI * 0.5)
 	_build_start_finish_gate(route, width)
 	_build_landmarks(route, safe_track)
+	_build_horizon(route, safe_track, dimensions)
+	if weather == "night" or str(safe_track.get("biome", "")) in ["city", "space"]:
+		_build_roadside_lighting(route, width)
 	return route
+
+
+func _build_horizon(route: PackedVector3Array, track: Dictionary, dimensions: Dictionary) -> void:
+	var biome := str(track.get("biome", "coast"))
+	var horizon_radius := maxf(float(dimensions["radius_x"]), float(dimensions["radius_z"])) + 62.0
+	var feature_count := 20
+	for index in range(feature_count):
+		var angle := TAU * float(index) / float(feature_count)
+		var distance_variant := 1.0 + float(index % 3) * 0.12
+		var at := Vector3(cos(angle) * horizon_radius * distance_variant, 0.0, sin(angle) * horizon_radius * distance_variant)
+		var height := 13.0 + float((index * 7) % 17)
+		match biome:
+			"city":
+				_add_horizon_building(at, height, index)
+			"forest":
+				_add_tree(at, height)
+			"desert", "canyon":
+				_add_cone(at + Vector3.UP * (height * 0.5), height, Color("#8f6046") if biome == "canyon" else Color("#a97943"))
+			"mountain":
+				_add_snow_pine(at, height)
+			"volcano":
+				_add_lava_spire(at, height)
+			"alien":
+				_add_crystal(at, height)
+			"space":
+				_add_star_pylon(at, height)
+			_:
+				_add_palm(at, height * 0.62)
+
+func _add_horizon_building(at: Vector3, height: float, index: int) -> void:
+	var building := MeshInstance3D.new()
+	building.name = "DistantCityTower_%02d" % index
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(8.0 + float(index % 3) * 2.0, height, 8.0)
+	building.mesh = mesh
+	building.position = at + Vector3.UP * (height * 0.5)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#202d42") if index % 2 == 0 else Color("#2b354a")
+	material.roughness = 0.88
+	building.material_override = material
+	add_child(building)
+	for row in range(1, mini(5, floori(height / 4.0))):
+		var window := MeshInstance3D.new()
+		window.name = "DistantTowerWindow"
+		var window_mesh := BoxMesh.new()
+		window_mesh.size = Vector3(0.42, 0.75, 0.08)
+		window.mesh = window_mesh
+		window.position = at + Vector3(-2.0 + float(row % 3) * 1.8, float(row) * 3.0, -4.06)
+		var window_material := StandardMaterial3D.new()
+		window_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		window_material.albedo_color = Color("#48cce8") if (row + index) % 2 == 0 else Color("#ffbd68")
+		window_material.emission_enabled = true
+		window_material.emission = window_material.albedo_color
+		window_material.emission_energy_multiplier = 1.15
+		window.material_override = window_material
+		add_child(window)
+
+func _build_roadside_lighting(route: PackedVector3Array, width: float) -> void:
+	for index in range(0, route.size(), 4):
+		var previous := route[(index - 1 + route.size()) % route.size()]
+		var next := route[(index + 1) % route.size()]
+		var forward := (next - previous).normalized()
+		var side := Vector3(-forward.z, 0.0, forward.x)
+		var center := route[index]
+		for direction in [-1.0, 1.0]:
+			var base := center + side * direction * (width * 0.72 + 2.8)
+			_add_visual_box("StreetLightPole", base + Vector3.UP * 3.0, Vector3(0.16, 6.0, 0.16), Color("#26384b"))
+			_add_visual_box("StreetLightArm", base + Vector3.UP * 5.7 - forward * 0.65, Vector3(0.14, 0.14, 1.45), Color("#26384b"))
+			_add_emissive_box("StreetLightGlow", base + Vector3.UP * 5.58 - forward * 1.15, Vector3(0.72, 0.16, 0.38), Color("#8cecff"))
 
 func _build_start_finish_gate(route: PackedVector3Array, width: float) -> void:
 	if route.size() < 2:
@@ -225,12 +298,12 @@ func _add_track_reflector(at: Vector3, track: Dictionary) -> void:
 func _build_landmarks(route: PackedVector3Array, track: Dictionary) -> void:
 	var biome: String = track.get("biome", "coast")
 	# Populate both sides of the circuit so the track does not look empty.
-	for i in range(0, route.size(), 4):
+	for i in range(0, route.size(), 3):
 		var p := route[i]
 		var outward := Vector3(p.x, 0.0, p.z).normalized()
 		var lateral := Vector3(-outward.z, 0.0, outward.x)
 		for side in [-1.0, 1.0]:
-			var offset: Vector3 = outward * 18.0 + lateral * side * 6.5
+			var offset: Vector3 = outward * 24.0 + lateral * side * 9.0
 			var landmark_position: Vector3 = p + offset
 			var height_variant := 3.0 + float(posmod(i + int(side * 2.0), 3))
 			match biome:
