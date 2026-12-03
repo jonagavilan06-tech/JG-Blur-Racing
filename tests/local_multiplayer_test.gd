@@ -332,6 +332,10 @@ func _test_android_graphics_defaults() -> void:
 		_fail("Non-touch display fallback should use the TV performance profile")
 	if GraphicsSettings.get_default_render_scale("tv") < 0.82:
 		_fail("TV graphics default resolution is too low for a clean image")
+	var tv_particles := GraphicsSettings.get_scaled_particle_amount(16, "tv")
+	var ultra_particles := GraphicsSettings.get_scaled_particle_amount(16, "ultra")
+	if tv_particles >= ultra_particles or tv_particles < 4:
+		_fail("Graphics profiles did not scale particle budgets safely for TV performance")
 
 func _test_virtual_car_input() -> void:
 	var car := ArcadeCar.new()
