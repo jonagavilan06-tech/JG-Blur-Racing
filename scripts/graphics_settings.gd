@@ -44,6 +44,10 @@ func _ready() -> void:
 static func get_default_profile(is_android: bool, has_touchscreen: bool) -> String:
 	return "balanced" if is_android and has_touchscreen else "tv"
 
+static func get_default_render_scale(profile_id: String) -> float:
+	var profile: Dictionary = PRESETS.get(profile_id, PRESETS["tv"])
+	return float(profile["scale"])
+
 func configure(environment_node: WorldEnvironment, light_node: DirectionalLight3D) -> void:
 	world_environment = environment_node
 	key_light = light_node
