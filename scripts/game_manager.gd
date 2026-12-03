@@ -522,48 +522,58 @@ func _sync_local_players() -> void:
 	if not is_instance_valid(controller_manager) or not is_instance_valid(player):
 		return
 	var slots: Array = controller_manager.get("slots")
-	for existing_id in local_player_cars.keys():
-		var old_car: Node = local_player_cars[existing_id]
-		if old_car != player and is_instance_valid(old_car):
-			old_car.remove_from_group("race_cars")
-			old_car.queue_free()
-	local_player_cars.clear()
+	var previous_cars: Dictionary = local_player_cars.duplicate()
+	var next_cars: Dictionary = {}
 	player.local_player_controlled = not slots.is_empty()
 	player.player_device_id = int(slots[0]["device_id"]) if not slots.is_empty() else -1
 	player.local_player_number = 1
 	if not slots.is_empty():
-		local_player_cars[player.player_device_id] = player
+		next_cars[player.player_device_id] = player
 	for index in range(1, slots.size()):
 		var slot: Dictionary = slots[index]
 		var player_number := int(slot["player"])
 		var device_id := int(slot["device_id"])
-		var extra_car := ArcadeCar.new()
-		extra_car.name = "LocalPlayer%d" % player_number
-		extra_car.local_player_controlled = true
-		extra_car.player_device_id = device_id
-		extra_car.local_player_number = player_number
-		extra_car.ai_waypoints = route
-		extra_car.surface_grip = float(track_data.get("grip", 1.0))
-		extra_car.race_waypoint_index = 1
-		extra_car.camera_change_requested.connect(_on_player_camera_requested)
-		extra_car.pause_requested.connect(_on_player_pause_requested)
-		var spawn_position := route[0] + Vector3(float(player_number - 1) * 2.4, 0.1, -5.0)
-		if player.current_speed > 2.0:
-			spawn_position = player.global_position + player.global_basis * Vector3(float(player_number - 1) * 2.4, 0.1, 4.0)
-			extra_car.race_laps = player.race_laps
-			extra_car.race_waypoint_index = _nearest_route_index(spawn_position)
-		extra_car.position = spawn_position
-		extra_car.rotation.y = player.rotation.y
-		add_child(extra_car)
-		var player_appearance = VehicleCustomization.new()
-		var player_colors := [Color("#ff6b35"), Color("#a8e063"), Color("#bd7cff")]
-		var player_accents := [Color("#ffd166"), Color("#d9ff70"), Color("#f5a3ff")]
-		player_appearance.paint_color = player_colors[clampi(player_number - 2, 0, player_colors.size() - 1)]
-		player_appearance.accent_color = player_accents[clampi(player_number - 2, 0, player_accents.size() - 1)]
-		player_appearance.neon_enabled = true
-		player_appearance.neon_color = player_appearance.accent_color
-		extra_car.apply_customization(player_appearance)
-		local_player_cars[device_id] = extra_car
+		var extra_car: ArcadeCar
+		if previous_cars.has(device_id) and previous_cars[device_id] != player and is_instance_valid(previous_cars[device_id]):
+			extra_car = previous_cars[device_id] as ArcadeCar
+			extra_car.local_player_number = player_number
+			extra_car.player_device_id = device_id
+			extra_car.local_player_controlled = true
+		else:
+			extra_car = ArcadeCar.new()
+			extra_car.name = "LocalPlayer%d" % player_number
+			extra_car.local_player_controlled = true
+			extra_car.player_device_id = device_id
+			extra_car.local_player_number = player_number
+			extra_car.ai_waypoints = route
+			extra_car.surface_grip = float(track_data.get("grip", 1.0))
+			extra_car.race_waypoint_index = 1
+			extra_car.camera_change_requested.connect(_on_player_camera_requested)
+			extra_car.pause_requested.connect(_on_player_pause_requested)
+			var spawn_position := route[0] + Vector3(float(player_number - 1) * 2.4, 0.1, -5.0)
+			if player.current_speed > 2.0:
+				spawn_position = player.global_position + player.global_basis * Vector3(float(player_number - 1) * 2.4, 0.1, 4.0)
+				extra_car.race_laps = player.race_laps
+				extra_car.race_waypoint_index = _nearest_route_index(spawn_position)
+			extra_car.position = spawn_position
+			extra_car.rotation.y = player.rotation.y
+			add_child(extra_car)
+			var player_appearance = VehicleCustomization.new()
+			var player_colors := [Color("#ff6b35"), Color("#a8e063"), Color("#bd7cff")]
+			var player_accents := [Color("#ffd166"), Color("#d9ff70"), Color("#f5a3ff")]
+			var color_index := clampi(player_number - 2, 0, player_colors.size() - 1)
+			player_appearance.paint_color = player_colors[color_index]
+			player_appearance.accent_color = player_accents[color_index]
+			player_appearance.neon_enabled = true
+			player_appearance.neon_color = player_appearance.accent_color
+			extra_car.apply_customization(player_appearance)
+		next_cars[device_id] = extra_car
+	for existing_id in previous_cars.keys():
+		var old_car: Node = previous_cars[existing_id]
+		if old_car != player and not next_cars.has(existing_id) and is_instance_valid(old_car):
+			old_car.remove_from_group("race_cars")
+			old_car.queue_free()
+	local_player_cars = next_cars
 	if is_instance_valid(controller_status_label):
 		controller_status_label.text = controller_manager.call("get_status_text")
 	if is_instance_valid(phone_controller):
@@ -579,46 +589,52 @@ func _get_reserved_player_numbers() -> Array:
 	return reserved
 
 func _sync_phone_players(_assignments: Array[Dictionary] = []) -> void:
-	for client_id in phone_player_cars.keys():
-		var old_car: Node = phone_player_cars[client_id]
-		if is_instance_valid(old_car):
-			old_car.remove_from_group("race_cars")
-			old_car.queue_free()
-	phone_player_cars.clear()
-	if not is_instance_valid(phone_controller) or not bool(phone_controller.get("active")):
-		_refresh_split_screen()
-		return
-	var assignments: Array = phone_controller.call("get_player_assignments")
+	var assignments: Array = []
+	if is_instance_valid(phone_controller) and bool(phone_controller.get("active")):
+		assignments = phone_controller.call("get_player_assignments")
+	var previous_cars: Dictionary = phone_player_cars.duplicate()
+	var next_cars: Dictionary = {}
 	for assignment in assignments:
 		var client_id := str(assignment["client_id"])
 		var player_number := int(assignment["player"])
-		var phone_car := ArcadeCar.new()
-		phone_car.name = "PhonePlayer%d" % player_number
-		phone_car.external_input_enabled = true
-		phone_car.local_player_number = player_number
-		phone_car.ai_waypoints = route
-		phone_car.surface_grip = float(track_data.get("grip", 1.0))
-		phone_car.race_waypoint_index = 1
-		phone_car.camera_change_requested.connect(_on_player_camera_requested)
-		phone_car.pause_requested.connect(_on_player_pause_requested)
-		var spawn_position := route[0] + Vector3(float(player_number - 1) * 2.4, 0.1, -5.0)
-		if player.current_speed > 2.0:
-			spawn_position = player.global_position + player.global_basis * Vector3(float(player_number - 1) * 2.4, 0.1, 4.0)
-			phone_car.race_laps = player.race_laps
-			phone_car.race_waypoint_index = _nearest_route_index(spawn_position)
-		phone_car.position = spawn_position
-		phone_car.rotation.y = player.rotation.y
-		add_child(phone_car)
-		var phone_appearance = VehicleCustomization.new()
-		var phone_colors := [Color("#ff6b35"), Color("#a8e063"), Color("#bd7cff")]
-		var phone_accents := [Color("#ffd166"), Color("#d9ff70"), Color("#f5a3ff")]
-		var color_index := clampi(player_number - 2, 0, phone_colors.size() - 1)
-		phone_appearance.paint_color = phone_colors[color_index]
-		phone_appearance.accent_color = phone_accents[color_index]
-		phone_appearance.neon_enabled = true
-		phone_appearance.neon_color = phone_appearance.accent_color
-		phone_car.apply_customization(phone_appearance)
-		phone_player_cars[client_id] = phone_car
+		var phone_car: ArcadeCar
+		if previous_cars.has(client_id) and is_instance_valid(previous_cars[client_id]):
+			phone_car = previous_cars[client_id] as ArcadeCar
+			phone_car.local_player_number = player_number
+		else:
+			phone_car = ArcadeCar.new()
+			phone_car.name = "PhonePlayer%d" % player_number
+			phone_car.external_input_enabled = true
+			phone_car.local_player_number = player_number
+			phone_car.ai_waypoints = route
+			phone_car.surface_grip = float(track_data.get("grip", 1.0))
+			phone_car.race_waypoint_index = 1
+			phone_car.camera_change_requested.connect(_on_player_camera_requested)
+			phone_car.pause_requested.connect(_on_player_pause_requested)
+			var spawn_position := route[0] + Vector3(float(player_number - 1) * 2.4, 0.1, -5.0)
+			if player.current_speed > 2.0:
+				spawn_position = player.global_position + player.global_basis * Vector3(float(player_number - 1) * 2.4, 0.1, 4.0)
+				phone_car.race_laps = player.race_laps
+				phone_car.race_waypoint_index = _nearest_route_index(spawn_position)
+			phone_car.position = spawn_position
+			phone_car.rotation.y = player.rotation.y
+			add_child(phone_car)
+			var phone_appearance = VehicleCustomization.new()
+			var phone_colors := [Color("#ff6b35"), Color("#a8e063"), Color("#bd7cff")]
+			var phone_accents := [Color("#ffd166"), Color("#d9ff70"), Color("#f5a3ff")]
+			var color_index := clampi(player_number - 2, 0, phone_colors.size() - 1)
+			phone_appearance.paint_color = phone_colors[color_index]
+			phone_appearance.accent_color = phone_accents[color_index]
+			phone_appearance.neon_enabled = true
+			phone_appearance.neon_color = phone_appearance.accent_color
+			phone_car.apply_customization(phone_appearance)
+		next_cars[client_id] = phone_car
+	for old_id in previous_cars.keys():
+		var old_car: Node = previous_cars[old_id]
+		if not next_cars.has(old_id) and is_instance_valid(old_car):
+			old_car.remove_from_group("race_cars")
+			old_car.queue_free()
+	phone_player_cars = next_cars
 	_refresh_split_screen()
 
 func _on_phone_input_received(client_id: String, _player_number: int, states: Dictionary) -> void:
