@@ -274,6 +274,17 @@ func _test_vehicle_visual_meshes() -> void:
 		car.queue_free()
 		await process_frame
 		return
+	if car.rear_light_material == null or not is_equal_approx(ArcadeCar.calculate_brake_light_energy(-1.0), 2.7) or not is_equal_approx(ArcadeCar.calculate_brake_light_energy(1.0), 1.6):
+		_fail("Brake lights do not brighten consistently when braking")
+		car.queue_free()
+		await process_frame
+		return
+	var baseline_height := float(chassis.get_meta("base_position_y", -1.0))
+	if baseline_height <= 0.0:
+		_fail("Vehicle suspension baseline was not stored for impact animation")
+		car.queue_free()
+		await process_frame
+		return
 	var rounded_bumper := car.get_node_or_null("BodyKit/FrontBumper") as MeshInstance3D
 	var rounded_headlight := car.get_node_or_null("OriginalPlaceholderBody/Headlight") as MeshInstance3D
 	if rounded_bumper == null or not rounded_bumper.mesh is SphereMesh or rounded_headlight == null or not rounded_headlight.mesh is SphereMesh:
