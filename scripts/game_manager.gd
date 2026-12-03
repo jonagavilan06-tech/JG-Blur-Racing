@@ -893,7 +893,7 @@ func _process(_delta: float) -> void:
 		var racer_progress := int(racer.get("race_laps")) * route.size() + int(racer.get("race_waypoint_index"))
 		if racer_progress > player_progress:
 			place += 1
-	position_label.text = "VUELTA: %d  |  POSICIÓN: %d / %d" % [player.race_laps + 1, place, racers.size()]
+	position_label.text = "VUELTA: %d / %d  |  POSICIÓN: %d / %d" % [mini(player.race_laps + 1, race_lap_target), race_lap_target, place, racers.size()]
 	var power_name := "VACÍO"
 	match player.held_powerup:
 		"pulse": power_name = "PULSO"
@@ -915,10 +915,11 @@ func _process(_delta: float) -> void:
 			var held_power := str(split_car.get("held_powerup")).to_upper()
 			if held_power.is_empty():
 				held_power = "VACÍO"
-			split_hud_labels[index].text = "J%d | %03d km/h | V%d | P%d/%d | %s" % [
+			split_hud_labels[index].text = "J%d | %03d km/h | V%d/%d | P%d/%d | %s" % [
 				int(split_car.get("local_player_number")),
 				roundi(float(split_car.get("current_speed")) * 3.6),
-				int(split_car.get("race_laps")) + 1,
+				mini(int(split_car.get("race_laps")) + 1, race_lap_target),
+				race_lap_target,
 				split_place,
 				all_racers.size(),
 				held_power
