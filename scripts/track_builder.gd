@@ -12,6 +12,14 @@ static func _safe_dimension(value: Variant, fallback: float, minimum: float, max
 		return fallback
 	return clampf(numeric, minimum, maximum)
 
+static func sanitize_layout(value: String) -> String:
+	var candidate := value.strip_edges().to_lower()
+	return candidate if candidate in ["coastal", "forest", "metro", "desert", "alien", "orbital", "mountain", "volcanic", "canyon"] else "coastal"
+
+static func sanitize_weather(value: String) -> String:
+	var candidate := value.strip_edges().to_lower()
+	return candidate if candidate in ["clear", "mist", "rain", "snow", "sandstorm", "ion_storm", "low_gravity", "night"] else "clear"
+
 static func sanitize_dimensions(track: Dictionary) -> Dictionary:
 	return {
 		"radius_x": _safe_dimension(track.get("radius_x", 36.0), 36.0, 20.0, 70.0),
@@ -25,7 +33,7 @@ func build(track: Dictionary) -> PackedVector3Array:
 	var radius_x: float = dimensions["radius_x"]
 	var radius_z: float = dimensions["radius_z"]
 	var width: float = dimensions["width"]
-	var layout: String = str(track.get("layout", "coastal"))
+	var layout := sanitize_layout(str(track.get("layout", "coastal")))
 	for i in range(POINT_COUNT):
 		var angle := TAU * float(i) / float(POINT_COUNT)
 		var x := sin(angle) * radius_x
@@ -59,7 +67,7 @@ func build(track: Dictionary) -> PackedVector3Array:
 				x = signf(sin(angle)) * pow(absf(sin(angle)), 0.62) * radius_x
 				z += sin(angle * 2.0) * radius_z * 0.045
 		route.append(Vector3(x, 0.0, z))
-	var weather: String = str(track.get("weather", "clear"))
+	var weather := sanitize_weather(str(track.get("weather", "clear")))
 	var ground_color: Color = track.get("ground", Color.GREEN)
 	if weather == "snow":
 		ground_color = Color("#dce7ef")
