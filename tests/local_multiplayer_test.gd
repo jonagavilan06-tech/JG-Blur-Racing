@@ -27,6 +27,7 @@ func _run_all_tests() -> void:
 	_test_phone_session_identity()
 	_test_phone_disconnect_safety()
 	_test_http_request_line_validation()
+	_test_http_header_validation()
 	_test_http_content_length_validation()
 	_test_phone_input_type_validation()
 	_test_career_save_data_validation()
@@ -54,6 +55,7 @@ func _run_all_tests() -> void:
 	_test_drift_and_collision_physics()
 	_test_powerup_and_effect_validation()
 	_test_race_time_formatting()
+	_test_race_progress_ranking()
 	_test_player_race_progress()
 	_test_best_lap_records()
 	_test_split_camera_mapping()
@@ -159,6 +161,27 @@ func _test_http_request_line_validation() -> void:
 	]:
 		if bool(PhoneControllerServer.parse_request_line(malformed_line).get("ok", false)):
 			_fail("Malformed HTTP request line was accepted: %s" % malformed_line)
+			return
+
+func _test_http_header_validation() -> void:
+	var valid := PhoneControllerServer.validate_http_headers(PackedStringArray([
+		"POST /session/input HTTP/1.1",
+		"Host: 192.168.1.2:8765",
+		"Content-Type: application/json",
+		"Content-Length: 64"
+	]))
+	if not bool(valid.get("ok", false)):
+		_fail("Valid browser HTTP headers were rejected")
+		return
+	for invalid_headers in [
+		PackedStringArray(["POST / HTTP/1.1", " malformed: value"]),
+		PackedStringArray(["POST / HTTP/1.1", "MissingColon"]),
+		PackedStringArray(["POST / HTTP/1.1", "Bad Header: value"]),
+		PackedStringArray(["POST / HTTP/1.1", "Host: local", "host: duplicate"]),
+		PackedStringArray(["POST / HTTP/1.1", "X-Test: safe\u0001value"])
+	]:
+		if bool(PhoneControllerServer.validate_http_headers(invalid_headers).get("ok", false)):
+			_fail("Malformed or ambiguous HTTP header fields were accepted")
 			return
 
 func _test_http_content_length_validation() -> void:
@@ -908,6 +931,20 @@ func _test_race_time_formatting() -> void:
 		return
 	if GameManager.format_race_time(-3.0) != "00:00.00":
 		_fail("Race timer did not clamp negative times to zero")
+
+func _test_race_progress_ranking() -> void:
+	var before_waypoint := GameManager.calculate_race_progress_score(1, 8, 48, 0.2, 10.0)
+	var after_waypoint := GameManager.calculate_race_progress_score(1, 9, 48, 9.8, 10.0)
+	if absf(before_waypoint - after_waypoint) > 0.001:
+		_fail("Race progress ranking jumped when crossing a waypoint")
+		return
+	var closer_to_next := GameManager.calculate_race_progress_score(1, 9, 48, 2.0, 10.0)
+	var farther_from_next := GameManager.calculate_race_progress_score(1, 9, 48, 8.0, 10.0)
+	if closer_to_next <= farther_from_next:
+		_fail("Race standings did not distinguish racers on the same waypoint segment")
+		return
+	if GameManager.calculate_race_progress_score(-3, 90, 48, NAN, 0.0) != 0.0:
+		_fail("Race progress ranking did not safely handle invalid route measurements")
 
 func _test_player_race_progress() -> void:
 	var before_line := ArcadeCar.advance_race_progress(12, 2, 48, 9.0)
