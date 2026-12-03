@@ -982,9 +982,11 @@ func _add_light_strip(parent: Node3D, label: String, at: Vector3, dimensions: Ve
 func _add_kit_box(parent: Node3D, label: String, at: Vector3, dimensions: Vector3, material: StandardMaterial3D) -> void:
 	var part := MeshInstance3D.new()
 	part.name = label
-	var solid_part := BoxMesh.new()
-	solid_part.size = dimensions
-	part.mesh = solid_part
+	var rounded_part := SphereMesh.new()
+	rounded_part.radial_segments = 16
+	rounded_part.rings = 8
+	part.mesh = rounded_part
+	part.scale = dimensions * 0.5
 	part.position = at
 	part.material_override = material
 	parent.add_child(part)
