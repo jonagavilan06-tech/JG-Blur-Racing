@@ -24,7 +24,8 @@ func _initialize() -> void:
 	var required := {
 		"package/unique_name": "com.jgblur.racing",
 		"package/name": "JG Blur Racing",
-		"package/show_in_android_tv": true,
+		"package/show_in_android_tv": false,
+		"gradle_build/use_gradle_build": false,
 		"permissions/internet": true,
 		"permissions/access_network_state": true,
 		"permissions/access_wifi_state": true,
