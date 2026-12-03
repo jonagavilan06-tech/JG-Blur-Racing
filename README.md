@@ -33,6 +33,13 @@ Development is organized into integrated milestones. The current prototype inclu
 - Touch overlay, keyboard and per-device physical gamepad input for up to four local players.
 - Three original pickup powers: pulse (temporarily slows nearby rivals), shield (blocks incoming pulse effects), and surge (extended speed burst). Pickups respawn after a cooldown; one power can be carried at a time.
 
+## Carrera, eventos y desbloqueos
+- Calendario local con doce eventos progresivos: sprint, circuito, contrarreloj, duelo, resistencia y campeonatos en los nueve biomas.
+- Los eventos exigen nivel y victorias; cada uno selecciona su mapa y número de vueltas, y la dificultad aumenta la velocidad objetivo de los rivales.
+- Las recompensas de evento se suman a los créditos y XP normales según la posición final. La carrera, las victorias, el nivel, la experiencia y los créditos se guardan en el dispositivo.
+- El garaje usa créditos ganados jugando para desbloquear estilos avanzados de alerón, parachoques, faldones y capó. Los estilos base siguen disponibles sin coste; las piezas compradas permanecen desbloqueadas.
+- No hay compras reales, microtransacciones ni conexión obligatoria a Internet para esta progresión.
+
 ## Build validation
 GitHub Actions imports the project, recursively loads every GDScript file, instantiates the main scene, starts a headless smoke test and runs gameplay, multiplayer, career, vehicle, track and Android-export configuration tests. These checks do not simulate connected controllers, verify rendered split-screen output, Wi-Fi networking or physical devices. An Android APK export preset is included with ARMv7/ARM64, API 23 minimum, API 35 target, landscape orientation, Android TV visibility and local-network permissions. The preset is not itself an APK: export templates, JDK/SDK setup and a real device build are still required. See `docs/ANDROID_EXPORT.md`.
 
