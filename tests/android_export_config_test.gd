@@ -20,16 +20,15 @@ func _initialize() -> void:
 		"permissions/access_network_state": true,
 		"permissions/access_wifi_state": true,
 		"architectures/armeabi-v7a": true,
-		"architectures/arm64-v8a": true
+		"architectures/arm64-v8a": true,
+		"version/minimum_sdk": 23,
+		"version/target_sdk": 35,
+		"screen/orientation": 0
 	}
 	for key in required:
 		if config.get_value(options, key, null) != required[key]:
 			push_error("Android export preset option is missing or incorrect: %s" % key)
 			quit(1)
 			return
-	if str(config.get_value("preset.1", "platform", "")) != "Windows Desktop":
-		push_error("Windows desktop export preset is missing")
-		quit(1)
-		return
-	print("JG Blur Racing Android and Windows export preset tests: PASS")
+	print("JG Blur Racing Android-only export preset tests: PASS")
 	quit(0)
