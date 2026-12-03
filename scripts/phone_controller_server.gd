@@ -52,7 +52,6 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	if not active:
 		return
-	server.poll()
 	while server.is_connection_available():
 		var peer := server.take_connection()
 		if peer:
@@ -73,7 +72,8 @@ func _process(_delta: float) -> void:
 				buffer.append_array(packet[1])
 				client["buffer"] = buffer
 				clients[index] = client
-		var request_text: String = (client["buffer"] as PackedByteArray).get_string_from_utf8()
+		var request_buffer: PackedByteArray = client["buffer"]
+		var request_text: String = request_buffer.get_string_from_utf8()
 		var header_end := request_text.find("\r\n\r\n")
 		if header_end < 0:
 			continue
