@@ -53,11 +53,15 @@ static func sanitize_fps_limit(value: int) -> int:
 static func sanitize_msaa_level(value: int) -> int:
 	return clampi(value, Viewport.MSAA_DISABLED, Viewport.MSAA_4X)
 
+static func sanitize_profile_id(profile_id: String) -> String:
+	var candidate := profile_id.strip_edges().to_lower()
+	return candidate if PRESETS.has(candidate) else "tv"
+
 static func get_default_profile(is_android: bool, has_touchscreen: bool) -> String:
 	return "balanced" if is_android and has_touchscreen else "tv"
 
 static func get_default_render_scale(profile_id: String) -> float:
-	var profile: Dictionary = PRESETS.get(profile_id, PRESETS["tv"])
+	var profile: Dictionary = PRESETS[sanitize_profile_id(profile_id)]
 	return float(profile["scale"])
 
 func configure(environment_node: WorldEnvironment, light_node: DirectionalLight3D) -> void:
@@ -67,6 +71,8 @@ func configure(environment_node: WorldEnvironment, light_node: DirectionalLight3
 		_apply_settings()
 
 func register_weather_particles(particles: CPUParticles3D) -> void:
+	if not is_instance_valid(particles):
+		return
 	particles.add_to_group("graphics_weather")
 	particles.set_meta("base_amount", particles.amount)
 	_apply_weather_quality()
@@ -79,8 +85,10 @@ func _apply_weather_quality() -> void:
 
 static func get_scaled_particle_amount(base_amount: int, profile_id: String) -> int:
 	var factors := {"tv": 0.35, "balanced": 0.65, "realistic": 1.0, "ultra": 1.35}
-	var factor: float = float(factors.get(profile_id, 0.35))
-	return clampi(roundi(float(maxi(0, base_amount)) * factor), 4, 128)
+	var factor: float = float(factors.get(sanitize_profile_id(profile_id), 0.35))
+	if base_amount <= 0:
+		return 0
+	return clampi(roundi(float(mini(base_amount, 512)) * factor), 4, 128)
 
 func _build_panel() -> void:
 	var root := Control.new()
