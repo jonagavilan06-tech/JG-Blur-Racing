@@ -39,3 +39,7 @@ La documentación de Godot 4.4 especifica OpenJDK 17, Android SDK y plantillas d
 
 ## Nota importante sobre el televisor TOKYO
 El Android 7.0 del televisor cumple la versión mínima del sistema operativo para Godot 4.4 Compatibility, pero el dato de OpenGL ES 2.0/Mali-450 informado para ese equipo está por debajo del requisito OpenGL ES 3.0. No se debe generar ni prometer una versión compatible con ese TV basándose solo en que tiene Android 7.0. La alternativa técnica requiere una evaluación separada (por ejemplo, una rama basada en Godot 3.x/GLES2) y no es una simple opción de exportación.
+
+## Exportación para PC Windows
+
+También se incluye el preset **Windows Desktop** para Windows x86_64. Instala las plantillas de exportación de la misma versión de Godot, abre Proyecto > Exportar, selecciona ese preset y elige una ruta de salida para el ejecutable. La validación de configuración comprueba que el preset existe, pero todavía no genera un ejecutable Windows en GitHub Actions.
