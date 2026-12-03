@@ -11,7 +11,7 @@ func _ready() -> void:
 
 func _rebuild_controls() -> void:
 	if is_instance_valid(controls_root):
-		controls_root.queue_free()
+		controls_root.free()
 	_build_controls()
 
 func _build_controls() -> void:
