@@ -147,8 +147,14 @@ func get_unlocked_items() -> PackedStringArray:
 func get_event_win_count(event_id: String) -> int:
 	return maxi(0, int(event_wins.get(event_id, 0)))
 
+func get_total_event_wins() -> int:
+	var total := 0
+	for count in event_wins.values():
+		total += maxi(0, int(count))
+	return total
+
 func get_summary() -> String:
 	var best_text := "—" if best_position == 0 else str(best_position)
-	return "NIVEL %d  |  XP %d/%d\nCRÉDITOS %d\nCARRERAS %d  |  VICTORIAS %d  |  PODIOS %d\nMEJOR POSICIÓN: %s" % [
-		level, experience, level * XP_PER_LEVEL, credits, races_completed, victories, podiums, best_text
+	return "NIVEL %d  |  XP %d/%d\nCRÉDITOS %d\nCARRERAS %d  |  VICTORIAS %d  |  PODIOS %d\nCAMPEONATOS GANADOS: %d\nMEJOR POSICIÓN: %s" % [
+		level, experience, level * XP_PER_LEVEL, credits, races_completed, victories, podiums, get_total_event_wins(), best_text
 	]
