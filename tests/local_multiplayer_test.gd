@@ -409,7 +409,6 @@ func _test_career_result_validation() -> void:
 	if bool(rejected_reward.get("ok", false)) or career.credits != 900 or career.races_completed != 3:
 		_fail("Rejected race result incorrectly changed career rewards or statistics")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
-	career.free()
 
 func _test_career_progression() -> void:
 	var career := CareerProgression.new()
