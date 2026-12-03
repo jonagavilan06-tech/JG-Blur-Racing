@@ -95,9 +95,9 @@ static func sanitize_best_lap_records(value: Variant) -> Dictionary:
 		if typeof(raw_key) != TYPE_STRING:
 			continue
 		var key := CareerProgression.sanitize_event_id(str(raw_key))
-			var raw_time: Variant = value[raw_key]
-			if key.is_empty() or (typeof(raw_time) != TYPE_INT and typeof(raw_time) != TYPE_FLOAT):
-				continue
+		var raw_time: Variant = value[raw_key]
+		if key.is_empty() or (typeof(raw_time) != TYPE_INT and typeof(raw_time) != TYPE_FLOAT):
+			continue
 		var lap_time := float(raw_time)
 		if not is_finite(lap_time) or lap_time <= 0.0 or lap_time > 86400.0:
 			continue
