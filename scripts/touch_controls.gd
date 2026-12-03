@@ -27,20 +27,20 @@ func _build_controls() -> void:
 	add_child(controls_root)
 	var viewport_size := get_viewport().get_visible_rect().size
 	var scale_factor := clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.62, 1.0)
-	var button_size := Vector2(82.0, 76.0) * scale_factor
-	var gap := 9.0 * scale_factor
-	var margin := 20.0 * scale_factor
+	var button_size := Vector2(104.0, 92.0) * scale_factor
+	var gap := 12.0 * scale_factor
+	var margin := 26.0 * scale_factor
 	var left_x := margin
 	var bottom_y := -margin
 	_add_button(controls_root, "◀", "steer_left", Vector2(left_x, bottom_y - button_size.y), button_size, true)
 	_add_button(controls_root, "▶", "steer_right", Vector2(left_x + button_size.x + gap, bottom_y - button_size.y), button_size, true)
-	var right_size := Vector2(88.0, 76.0) * scale_factor
+	var right_size := Vector2(116.0, 92.0) * scale_factor
 	var right_x := -margin - right_size.x
 	_add_button(controls_root, "FRENO", "brake", Vector2(right_x - right_size.x - gap, bottom_y - right_size.y), right_size, false)
 	_add_button(controls_root, "GAS", "accelerate", Vector2(right_x, bottom_y - right_size.y), right_size, false)
 	_add_button(controls_root, "PODER", "use_powerup", Vector2(right_x - right_size.x - gap, bottom_y - right_size.y - right_size.y - gap), right_size, false)
 	_add_button(controls_root, "BOOST", "boost", Vector2(right_x, bottom_y - right_size.y - right_size.y - gap), right_size, false)
-	var utility_size := Vector2(68.0, 48.0) * scale_factor
+	var utility_size := Vector2(82.0, 56.0) * scale_factor
 	_add_button(controls_root, "CÁMARA", "change_camera", Vector2(-margin - utility_size.x, margin), utility_size, false)
 	_add_button(controls_root, "PAUSA", "pause_game", Vector2(-margin - utility_size.x * 2.0 - gap, margin), utility_size, false)
 
@@ -59,15 +59,15 @@ func _add_button(parent: Control, caption: String, action: String, offset: Vecto
 	button.offset_bottom = offset.y + dimensions.y
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_filter = Control.MOUSE_FILTER_STOP
-	button.add_theme_font_size_override("font_size", maxi(12, roundi(17.0 * dimensions.x / 88.0)))
+	button.add_theme_font_size_override("font_size", maxi(12, roundi(19.0 * dimensions.x / 116.0)))
 	button.add_theme_color_override("font_color", Color("#ffffff"))
 	button.add_theme_color_override("font_hover_color", Color("#ffffff"))
 	button.add_theme_color_override("font_pressed_color", Color("#dff8ff"))
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.035, 0.12, 0.2, 0.72)
-	normal.border_color = Color(0.25, 0.78, 0.96, 0.82)
+	normal.bg_color = Color(0.025, 0.075, 0.12, 0.66)
+	normal.border_color = Color(0.16, 0.72, 1.0, 0.9)
 	normal.set_border_width_all(2)
-	normal.set_corner_radius_all(15)
+	normal.set_corner_radius_all(22)
 	normal.shadow_color = Color(0, 0, 0, 0.28)
 	normal.shadow_size = 5
 	button.add_theme_stylebox_override("normal", normal)
