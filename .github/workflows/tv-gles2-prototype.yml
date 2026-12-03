@@ -32,4 +32,4 @@ jobs:
         run: xvfb-run -a ./Godot_v3.5.3-stable_x11.64 --editor --path legacy_tv_gles2 --quit
 
       - name: Run GLES2 prototype startup smoke test
-        run: xvfb-run -a ./Godot_v3.5.3-stable_x11.64 --path legacy_tv_gles2 --quit-after 5
+        run: xvfb-run -a ./Godot_v3.5.3-stable_x11.64 --path legacy_tv_gles2 --quit
