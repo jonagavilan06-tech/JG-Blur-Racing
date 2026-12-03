@@ -87,6 +87,8 @@ func build(track: Dictionary) -> PackedVector3Array:
 		ground_color = Color("#dce7ef")
 	var ground_extent := maxf(radius_x, radius_z) * 3.0 + 100.0
 	_add_box("Ground", Vector3(0, -0.72, 0), Vector3(ground_extent, 0.5, ground_extent), ground_color)
+	_build_continuous_road_surface(route, width, safe_track, weather)
+	_build_curve_curbs(route, width)
 	for i in range(route.size()):
 		var a := route[i]
 		var b := route[(i + 1) % route.size()]
@@ -137,6 +139,109 @@ func build(track: Dictionary) -> PackedVector3Array:
 	if weather == "night" or str(safe_track.get("biome", "")) in ["city", "space"]:
 		_build_roadside_lighting(route, width)
 	return route
+
+
+
+func _build_continuous_road_surface(route: PackedVector3Array, width: float, track: Dictionary, weather: String) -> void:
+	if route.size() < 3:
+		return
+	var road_color: Color = track.get("road", Color.DARK_GRAY)
+	if weather == "snow":
+		road_color = Color("#9eabb6")
+	var wetness := 0.0
+	if weather == "rain":
+		wetness = 0.82
+	elif weather == "mist" or weather == "night":
+		wetness = 0.18
+	elif weather == "snow":
+		wetness = 0.28
+	var surface_tool := SurfaceTool.new()
+	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var accumulated_distance := 0.0
+	var previous_center := route[0]
+	for index in range(route.size()):
+		var previous := route[(index - 1 + route.size()) % route.size()]
+		var next := route[(index + 1) % route.size()]
+		var tangent := (next - previous).normalized()
+		var side := Vector3(-tangent.z, 0.0, tangent.x).normalized()
+		var center := route[index] + Vector3.UP * -0.222
+		if index > 0:
+			accumulated_distance += previous_center.distance_to(route[index])
+		previous_center = route[index]
+		var left := center - side * (width * 0.5)
+		var right := center + side * (width * 0.5)
+		var next_index := (index + 1) % route.size()
+		var next_previous := route[(next_index - 1 + route.size()) % route.size()]
+		var next_next := route[(next_index + 1) % route.size()]
+		var next_tangent := (next_next - next_previous).normalized()
+		var next_side := Vector3(-next_tangent.z, 0.0, next_tangent.x).normalized()
+		var next_center := route[next_index] + Vector3.UP * -0.222
+		var next_left := next_center - next_side * (width * 0.5)
+		var next_right := next_center + next_side * (width * 0.5)
+		var next_distance := accumulated_distance + center.distance_to(next_center)
+		surface_tool.set_uv(Vector2(0.0, accumulated_distance / 5.0))
+		surface_tool.add_vertex(left)
+		surface_tool.set_uv(Vector2(1.0, accumulated_distance / 5.0))
+		surface_tool.add_vertex(right)
+		surface_tool.set_uv(Vector2(1.0, next_distance / 5.0))
+		surface_tool.add_vertex(next_right)
+		surface_tool.set_uv(Vector2(0.0, accumulated_distance / 5.0))
+		surface_tool.add_vertex(left)
+		surface_tool.set_uv(Vector2(1.0, next_distance / 5.0))
+		surface_tool.add_vertex(next_right)
+		surface_tool.set_uv(Vector2(0.0, next_distance / 5.0))
+		surface_tool.add_vertex(next_left)
+	surface_tool.generate_normals()
+	var road_instance := MeshInstance3D.new()
+	road_instance.name = "ContinuousAsphaltSurface"
+	road_instance.mesh = surface_tool.commit()
+	var asphalt_shader := Shader.new()
+	asphalt_shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform vec4 asphalt_color : source_color = vec4(0.12, 0.14, 0.17, 1.0);
+uniform float wetness : hint_range(0.0, 1.0) = 0.0;
+float asphalt_hash(vec2 point) {
+	return fract(sin(dot(point, vec2(127.1, 311.7))) * 43758.5453);
+}
+void fragment() {
+	vec2 fine_uv = floor(UV * vec2(145.0, 260.0));
+	vec2 broad_uv = floor(UV * vec2(9.0, 17.0));
+	float grain = asphalt_hash(fine_uv);
+	float variation = asphalt_hash(broad_uv);
+	float surface_value = 0.91 + (grain - 0.5) * 0.13 + (variation - 0.5) * 0.055;
+	ALBEDO = asphalt_color.rgb * surface_value;
+	ROUGHNESS = mix(0.94, 0.27, wetness);
+	METALLIC = wetness * 0.22;
+}
+"""
+	var road_material := ShaderMaterial.new()
+	road_material.shader = asphalt_shader
+	road_material.set_shader_parameter("asphalt_color", road_color)
+	road_material.set_shader_parameter("wetness", wetness)
+	road_instance.material_override = road_material
+	add_child(road_instance)
+
+
+func _build_curve_curbs(route: PackedVector3Array, width: float) -> void:
+	if route.size() < 4:
+		return
+	for index in range(route.size()):
+		var previous := route[(index - 1 + route.size()) % route.size()]
+		var center := route[index]
+		var next := route[(index + 1) % route.size()]
+		var incoming := (center - previous).normalized()
+		var outgoing := (next - center).normalized()
+		var turn_strength := incoming.cross(outgoing).y
+		if absf(turn_strength) < 0.035:
+			continue
+		var forward := (next - previous).normalized()
+		var side := Vector3(-forward.z, 0.0, forward.x).normalized()
+		var outer_side := -signf(turn_strength)
+		var midpoint := center + side * outer_side * (width * 0.455) + Vector3.UP * -0.125
+		var yaw := atan2(-forward.x, -forward.z)
+		var curb_color := Color("#e84b48") if index % 2 == 0 else Color("#f0eee6")
+		_add_visual_box("CurveRumbleStrip_%02d" % index, midpoint, Vector3(0.82, 0.11, 5.6), curb_color, yaw)
 
 
 func _build_horizon(route: PackedVector3Array, track: Dictionary, dimensions: Dictionary) -> void:
