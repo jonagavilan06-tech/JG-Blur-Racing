@@ -135,6 +135,8 @@ func _test_career_events_and_economy() -> void:
 	career.save_path = "user://jg_blur_economy_test.cfg"
 	career.credits = 1000
 	career.level = 3
+	career.victories = 0
+	career.experience = 0
 	career.unlocked_items = ["body_street", "body_coupe", "paint_solid", "wheel_basic"]
 	var purchase := career.purchase_item("spoiler_carbon", 450, 2)
 	if not bool(purchase["ok"]) or career.credits != 550 or not career.has_item("spoiler_carbon"):
@@ -161,7 +163,7 @@ func _test_career_events_and_economy() -> void:
 		_fail("Unlocked career event did not award its configured first-place bonus")
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
 		return
-	var poor_purchase := career.purchase_item("turbo_stage_2", 900, 1)
+	var poor_purchase := career.purchase_item("turbo_stage_2", 2000, 1)
 	if str(poor_purchase["reason"]) != "credits" or career.credits != 1230:
 		_fail("Unaffordable item purchase incorrectly changed the balance")
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
