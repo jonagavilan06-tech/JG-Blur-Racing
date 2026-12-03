@@ -71,7 +71,7 @@ func _build_environment() -> void:
 	environment.background_color = track_data.get("sky", Color("#72bde8"))
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.62, 0.66, 0.72)
-	environment.ambient_light_energy = 0.7
+	environment.ambient_light_energy = 0.24 if current_weather_id == "night" else 0.7
 	var fog_density: float = track_data.get("fog", 0.0)
 	if fog_density > 0.0:
 		environment.fog_enabled = true
