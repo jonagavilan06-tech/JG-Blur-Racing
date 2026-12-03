@@ -112,11 +112,11 @@ func build(track: Dictionary) -> PackedVector3Array:
 		if i % 3 == 0:
 			_add_visual_box("LaneMark_%02d" % i, midpoint + Vector3.UP * -0.205, Vector3(0.16, 0.025, length * 0.34), Color("#d7dce2"), yaw)
 		var side := Vector3(-direction.z, 0.0, direction.x)
-		_add_barrier("BarrierOuter_%02d" % i, midpoint + side * (width * 0.56) + Vector3.UP * 0.15, length, track.get("barrier", Color.RED), yaw)
-		_add_barrier("BarrierInner_%02d" % i, midpoint - side * (width * 0.56) + Vector3.UP * 0.15, length, track.get("barrier", Color.RED), yaw)
+		_add_barrier("BarrierOuter_%02d" % i, midpoint + side * (width * 0.56) + Vector3.UP * 0.15, length, safe_track["barrier"], yaw)
+		_add_barrier("BarrierInner_%02d" % i, midpoint - side * (width * 0.56) + Vector3.UP * 0.15, length, safe_track["barrier"], yaw)
 		if i % 6 == 0:
-			_add_track_reflector(midpoint + side * (width * 0.56) + Vector3.UP * 0.82, track)
-			_add_track_reflector(midpoint - side * (width * 0.56) + Vector3.UP * 0.82, track)
+			_add_track_reflector(midpoint + side * (width * 0.56) + Vector3.UP * 0.82, safe_track)
+			_add_track_reflector(midpoint - side * (width * 0.56) + Vector3.UP * 0.82, safe_track)
 	_add_box("StartFinish", route[0] + Vector3.UP * -0.19, Vector3(width - 0.5, 0.035, 0.8), Color("#f4f2e8"), -PI * 0.5)
 	_build_landmarks(route, safe_track)
 	return route
