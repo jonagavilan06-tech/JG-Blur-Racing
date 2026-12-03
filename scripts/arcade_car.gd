@@ -20,6 +20,8 @@ signal pause_requested(player_number: int)
 
 var surface_grip := 1.0
 var vehicle_grip := 1.0
+var suspension_response := 1.0
+var body_roll_factor := 1.0
 var max_forward_speed := MAX_FORWARD_SPEED
 var max_reverse_speed := MAX_REVERSE_SPEED
 var acceleration_force := ACCELERATION
@@ -228,8 +230,8 @@ func _update_visual_handling(delta: float) -> void:
 	if chassis:
 		var base_body_height := float(chassis.get_meta("base_position_y", chassis.position.y))
 		var impact_compression := -0.055 if collision_recovery_time > 0.0 else 0.0
-		chassis.position.y = lerpf(chassis.position.y, base_body_height + impact_compression, clampf(delta * 16.0, 0.0, 1.0))
-		var target_roll := -steering_input * clampf(absf(current_speed) / max_forward_speed, 0.0, 1.0) * 0.075
+		chassis.position.y = lerpf(chassis.position.y, base_body_height + impact_compression, clampf(delta * 16.0 * suspension_response, 0.0, 1.0))
+		var target_roll := -steering_input * clampf(absf(current_speed) / max_forward_speed, 0.0, 1.0) * 0.075 * body_roll_factor
 		chassis.rotation.z = lerpf(chassis.rotation.z, target_roll, clampf(delta * 7.0, 0.0, 1.0))
 		var drift_yaw := -steering_input * drift_intensity * 0.12
 		chassis.rotation.y = lerpf(chassis.rotation.y, drift_yaw, clampf(delta * 5.0, 0.0, 1.0))
@@ -446,6 +448,8 @@ func apply_customization(config) -> void:
 	brake_force = float(vehicle_profile["braking"])
 	steering_rate = float(vehicle_profile["steering"])
 	vehicle_grip = float(vehicle_profile["grip"])
+	suspension_response = float(vehicle_profile.get("suspension_response", 1.0))
+	body_roll_factor = float(vehicle_profile.get("body_roll_factor", 1.0))
 	var chassis := get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
 	var cabin := get_node_or_null("Cabin") as MeshInstance3D
 	var style_index := clampi(int(config.vehicle_style), 0, 2)
