@@ -66,6 +66,7 @@ func _physics_process(delta: float) -> void:
 
 	if ai_controlled:
 		_update_ai_inputs()
+		_update_ai_powerup_usage()
 	else:
 		if external_input_enabled:
 			_read_external_inputs()
@@ -239,6 +240,34 @@ static func calculate_ai_corner_speed_factor(corner_angle: float, grip: float, s
 	var grip_factor := clampf(grip, 0.55, 1.1)
 	var skill_factor := lerpf(0.94, 1.0, clampf(skill, 0.0, 1.0))
 	return clampf((1.0 - severity * 0.38) * grip_factor * skill_factor, 0.48, 1.0)
+
+func _update_ai_powerup_usage() -> void:
+	if held_powerup.is_empty():
+		return
+	if held_powerup == "shield" and slow_time > 0.0:
+		activate_powerup()
+		return
+	if held_powerup == "surge" and current_speed > ai_cruise_speed * 0.6 and boost_time <= 0.0:
+		activate_powerup()
+		return
+	if held_powerup == "pulse":
+		var nearest_human_distance := INF
+		for other in get_tree().get_nodes_in_group("race_cars"):
+			if other == self or not is_instance_valid(other) or bool(other.get("ai_controlled")):
+				continue
+			nearest_human_distance = minf(nearest_human_distance, global_position.distance_to((other as Node3D).global_position))
+		if nearest_human_distance <= PULSE_RADIUS:
+			activate_powerup()
+
+static func should_ai_use_powerup(power_type: String, target_distance: float, current_speed_value: float, cruise_speed: float, slowed: bool, boosting: bool) -> bool:
+	match power_type:
+		"pulse":
+			return target_distance <= PULSE_RADIUS
+		"shield":
+			return slowed
+		"surge":
+			return current_speed_value > cruise_speed * 0.6 and not boosting
+	return false
 
 static func choose_ai_overtake_side(relative_x: float) -> float:
 	return -3.1 if relative_x >= 0.0 else 3.1
