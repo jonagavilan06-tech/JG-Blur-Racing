@@ -661,7 +661,7 @@ func _test_vehicle_visual_meshes() -> void:
 
 func _test_track_catalog() -> void:
 	var safe_dimensions := TrackBuilder.sanitize_dimensions({"radius_x": -5, "radius_z": 1000.0, "width": "invalid"})
-	if not is_equal_approx(float(safe_dimensions["radius_x"]), 60.0) or not is_equal_approx(float(safe_dimensions["radius_z"]), 170.0) or not is_equal_approx(float(safe_dimensions["width"]), 18.0):
+	if not is_equal_approx(float(safe_dimensions["radius_x"]), 60.0) or not is_equal_approx(float(safe_dimensions["radius_z"]), 170.0) or not is_equal_approx(float(safe_dimensions["width"]), 19.0):
 		_fail("Procedural track dimensions were not safely clamped")
 		return
 	var missing_barrier := TrackBuilder.sanitize_visuals({"ground": Color.GREEN, "road": Color.DARK_GRAY})
