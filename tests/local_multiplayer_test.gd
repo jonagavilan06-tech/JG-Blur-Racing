@@ -543,6 +543,15 @@ func _test_mobile_touch_controls() -> void:
 	controls.free()
 
 func _test_android_graphics_defaults() -> void:
+	if not is_equal_approx(GraphicsSettings.sanitize_render_scale(-2.0), 0.85) or not is_equal_approx(GraphicsSettings.sanitize_render_scale(2.0), 1.0) or not is_equal_approx(GraphicsSettings.sanitize_render_scale(NAN), 0.85):
+		_fail("Invalid saved 3D render scale was not normalized")
+		return
+	if GraphicsSettings.sanitize_fps_limit(999) != 30 or GraphicsSettings.sanitize_fps_limit(45) != 45:
+		_fail("Invalid saved FPS limit was not normalized")
+		return
+	if GraphicsSettings.sanitize_msaa_level(999) != Viewport.MSAA_4X or GraphicsSettings.sanitize_msaa_level(-1) != Viewport.MSAA_DISABLED:
+		_fail("Invalid saved MSAA setting was not clamped")
+		return
 	if GraphicsSettings.get_default_profile(true, true) != "balanced":
 		_fail("Android phone should default to balanced graphics")
 		return
