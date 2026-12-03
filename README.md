@@ -21,7 +21,7 @@ Development is organized into integrated milestones. The current prototype inclu
 
 ## Current playable greybox
 - Six selectable procedural environments: Costa Azul, Bosque Profundo, Distrito Neón, Desierto Solar, Planeta Violeta and Órbita Estelar. Each has its own ground/road/barrier palette and biome landmarks; map selection persists locally.
-- Track climate profiles include clear, mist, rain, sandstorm, ion storm and low-gravity ambience. Fog and lighting are configured where applicable; grip profiles alter steering response. Visual precipitation, ice/snow driving and full weather simulation remain future work.
+- Track climate profiles include clear, mist, rain, sandstorm, ion storm and low-gravity ambience. Lightweight rain streaks, blowing sand, alien energy motes and low-gravity floating particles follow the player camera; their particle counts scale down automatically with the TV graphics preset. Fog and lighting are configured where applicable; grip profiles currently alter steering response. Wet-road reflections, snow/ice driving, lightning strikes and full weather simulation remain future work.
 - Closed procedural asphalt circuit, ground, inner/outer barriers and start/finish line.
 - Three AI rivals following circuit waypoints, with basic lap and position tracking.
 - In-race garage UI with selectable paint, wheel colors, suspension height, wheel size, spoiler, front/rear bumper, side skirts and hood styles. Body-kit parts are visible on the car and selections persist locally.
