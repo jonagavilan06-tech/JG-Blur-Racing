@@ -92,6 +92,12 @@ func _physics_process(delta: float) -> void:
 		else:
 			throttle_input = Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
 			steering_input = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
+	throttle_input = sanitize_control_axis(throttle_input)
+	steering_input = sanitize_control_axis(steering_input)
+	if not is_finite(current_speed):
+		current_speed = 0.0
+	if not is_finite(velocity.x) or not is_finite(velocity.y) or not is_finite(velocity.z):
+		velocity = Vector3.ZERO
 	if not ai_controlled:
 		_update_player_race_progress()
 
@@ -312,10 +318,20 @@ static func calculate_steering_direction_factor(speed: float) -> float:
 		return 1.0
 	return -1.0 if speed < -0.5 else 1.0
 
+static func sanitize_control_axis(value: float) -> float:
+	if not is_finite(value):
+		return 0.0
+	return clampf(value, -1.0, 1.0)
+
 static func calculate_drift_intensity(speed: float, steering: float, grip: float) -> float:
-	var speed_factor := clampf((absf(speed) - 13.0) / 25.0, 0.0, 1.0)
-	var steering_factor := clampf((absf(steering) - 0.28) / 0.72, 0.0, 1.0)
-	var low_grip_factor := clampf(1.18 - grip, 0.35, 0.9)
+	if not is_finite(speed) or not is_finite(steering) or not is_finite(grip):
+		return 0.0
+	var safe_speed := clampf(absf(speed), 0.0, 1000.0)
+	var safe_steering := sanitize_control_axis(steering)
+	var safe_grip := clampf(grip, 0.3, 1.5)
+	var speed_factor := clampf((safe_speed - 13.0) / 25.0, 0.0, 1.0)
+	var steering_factor := clampf((absf(safe_steering) - 0.28) / 0.72, 0.0, 1.0)
+	var low_grip_factor := clampf(1.18 - safe_grip, 0.35, 0.9)
 	return clampf(speed_factor * steering_factor * low_grip_factor * 1.65, 0.0, 1.0)
 
 static func sanitize_collision_impact(impact: float) -> float:
@@ -353,10 +369,12 @@ static func calculate_effective_grip(surface_value: float, vehicle_value: float,
 	return safe_surface * safe_vehicle * safe_oil
 
 static func calculate_ai_corner_speed_factor(corner_angle: float, grip: float, skill: float = 0.88) -> float:
-	var severity := clampf((corner_angle - 0.12) / 1.35, 0.0, 1.0)
-	var grip_factor := clampf(grip, 0.55, 1.1)
-	var skill_factor := lerpf(0.94, 1.0, clampf(skill, 0.0, 1.0))
-	return clampf((1.0 - severity * 0.38) * grip_factor * skill_factor, 0.48, 1.0)
+	var safe_angle := clampf(corner_angle, 0.0, PI) if is_finite(corner_angle) else 0.0
+	var safe_grip := clampf(grip, 0.55, 1.1) if is_finite(grip) else 1.0
+	var safe_skill := clampf(skill, 0.0, 1.0) if is_finite(skill) else 0.88
+	var severity := clampf((safe_angle - 0.12) / 1.35, 0.0, 1.0)
+	var skill_factor := lerpf(0.94, 1.0, safe_skill)
+	return clampf((1.0 - severity * 0.38) * safe_grip * skill_factor, 0.48, 1.0)
 
 func _update_ai_powerup_usage(delta: float) -> void:
 	if held_powerup.is_empty():
@@ -404,6 +422,8 @@ static func should_ai_use_powerup(power_type: String, target_distance: float, cu
 	return false
 
 static func choose_ai_overtake_side(relative_x: float) -> float:
+	if not is_finite(relative_x):
+		return -3.1
 	return -3.1 if relative_x >= 0.0 else 3.1
 
 static func advance_race_progress(waypoint_index: int, laps: int, waypoint_count: int, distance_to_waypoint: float, threshold: float = 8.0) -> Dictionary:
