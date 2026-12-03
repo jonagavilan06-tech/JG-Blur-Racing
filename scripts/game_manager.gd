@@ -964,19 +964,26 @@ static func get_track_hazard_lane_offset(index: int) -> float:
 		_:
 			return 0.0
 
+static func is_finite_vector3(value: Vector3) -> bool:
+	return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)
+
 static func calculate_track_hazard_position(track_route: PackedVector3Array, route_index: int, lane_offset: float) -> Vector3:
 	if track_route.size() < 3 or not is_finite(lane_offset):
 		return Vector3.ZERO
 	var safe_index := posmod(route_index, track_route.size())
 	var previous := track_route[(safe_index - 1 + track_route.size()) % track_route.size()]
+	var center := track_route[safe_index]
 	var next := track_route[(safe_index + 1) % track_route.size()]
+	if not is_finite_vector3(previous) or not is_finite_vector3(center) or not is_finite_vector3(next):
+		return Vector3.ZERO
 	var forward := next - previous
 	forward.y = 0.0
 	if forward.length_squared() <= 0.0001:
-		return track_route[safe_index] + Vector3.UP * -0.12
+		return center + Vector3.UP * -0.12
 	forward = forward.normalized()
 	var lateral := Vector3(-forward.z, 0.0, forward.x)
-	return track_route[safe_index] + lateral * clampf(lane_offset, -5.0, 5.0) + Vector3.UP * -0.12
+	var position := center + lateral * clampf(lane_offset, -5.0, 5.0) + Vector3.UP * -0.12
+	return position if is_finite_vector3(position) else Vector3.ZERO
 
 func _build_track_hazards() -> void:
 	var hazard_points := [8, 17, 22, 30, 38, 43]
@@ -1187,7 +1194,7 @@ static func calculate_race_progress_score(laps: int, waypoint_index: int, waypoi
 	return float(safe_laps * waypoint_count + safe_index) - segment_fraction
 
 func _get_race_progress_score(racer: Node3D) -> float:
-	if route.size() < 2 or not is_instance_valid(racer):
+	if route.size() < 2 or not is_instance_valid(racer) or not is_finite_vector3(racer.global_position):
 		return 0.0
 	var waypoint_index := clampi(int(racer.get("race_waypoint_index")), 0, route.size() - 1)
 	var previous_index := (waypoint_index - 1 + route.size()) % route.size()
