@@ -47,8 +47,10 @@ func sanitize_event_wins(value: Variant) -> Dictionary:
 		var key := str(event_id).strip_edges()
 		if key.is_empty() or key.length() > 64 or typeof(event_id) != TYPE_STRING:
 			continue
+		if typeof(value[event_id]) != TYPE_INT:
+			continue
 		var wins := int(value[event_id])
-		if wins >= 0:
+		if wins >= 0 and wins <= 1000000000:
 			sanitized[key] = wins
 	return sanitized
 
