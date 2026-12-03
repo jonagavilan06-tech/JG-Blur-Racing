@@ -53,6 +53,7 @@ func _run_all_tests() -> void:
 	_test_android_graphics_defaults()
 	_test_virtual_car_input()
 	_test_ai_driving_profiles()
+	_test_driving_input_sanitization()
 	_test_drift_and_collision_physics()
 	_test_powerup_and_effect_validation()
 	_test_race_time_formatting()
@@ -930,6 +931,23 @@ func _test_ai_driving_profiles() -> void:
 	if not ArcadeCar.should_ai_use_powerup("pulse", 25.0, 20.0, 27.0, false, false) or ArcadeCar.should_ai_use_powerup("pulse", 26.0, 20.0, 27.0, false, false):
 		_fail("AI pulse tactical range is incorrect")
 		return
+func _test_driving_input_sanitization() -> void:
+	if ArcadeCar.sanitize_control_axis(NAN) != 0.0 or ArcadeCar.sanitize_control_axis(INF) != 0.0:
+		_fail("Non-finite driving control axes were not neutralized")
+		return
+	if ArcadeCar.sanitize_control_axis(-2.0) != -1.0 or ArcadeCar.sanitize_control_axis(2.0) != 1.0:
+		_fail("Driving control axes escaped the normalized -1..1 range")
+		return
+	if ArcadeCar.calculate_drift_intensity(INF, 1.0, 0.7) != 0.0 or ArcadeCar.calculate_drift_intensity(30.0, NAN, 0.7) != 0.0 or ArcadeCar.calculate_drift_intensity(30.0, 1.0, INF) != 0.0:
+		_fail("Drift calculation propagated non-finite driving inputs")
+		return
+	var safe_corner := ArcadeCar.calculate_ai_corner_speed_factor(NAN, INF, NAN)
+	if not is_finite(safe_corner) or safe_corner < 0.48 or safe_corner > 1.0:
+		_fail("AI corner speed calculation did not recover from invalid tuning inputs")
+		return
+	if ArcadeCar.choose_ai_overtake_side(NAN) != -3.1:
+		_fail("AI overtake side did not use its deterministic fallback for invalid traffic position")
+
 func _test_drift_and_collision_physics() -> void:
 	var straight_grip := ArcadeCar.calculate_drift_intensity(32.0, 0.0, 1.0)
 	var corner_drift := ArcadeCar.calculate_drift_intensity(32.0, 1.0, 1.0)
