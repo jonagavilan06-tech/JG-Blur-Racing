@@ -36,6 +36,7 @@ var speed_label: Label
 var status_label: Label
 var position_label: Label
 var power_label: Label
+var last_displayed_powerup := ""
 var garage_ui: CanvasLayer
 var paused := false
 var graphics_ui: CanvasLayer
@@ -1171,6 +1172,12 @@ func _process(delta: float) -> void:
 	power_label.text = "PODER: %s  |  TOCAR PODER / X" % power_name
 	var power_colors := {"PULSO": Color("#ff795f"), "ESCUDO": Color("#53d7ff"), "SOBRECARGA": Color("#ffe06a"), "EMP": Color("#d6a0ff"), "VACÍO": Color("#dce7f0")}
 	power_label.add_theme_color_override("font_color", power_colors.get(power_name, Color.WHITE))
+	var held_powerup_id := str(player.get("held_powerup"))
+	if held_powerup_id != last_displayed_powerup:
+		last_displayed_powerup = held_powerup_id
+		var touch_layer := get_node_or_null("TouchControls")
+		if is_instance_valid(touch_layer) and touch_layer.has_method("set_powerup_type"):
+			touch_layer.call("set_powerup_type", held_powerup_id)
 	for index in range(mini(split_player_cars.size(), split_hud_labels.size())):
 		var split_car := split_player_cars[index]
 		if is_instance_valid(split_car):
