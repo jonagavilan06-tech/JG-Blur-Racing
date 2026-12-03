@@ -61,6 +61,7 @@ func _run_all_tests() -> void:
 	_test_reverse_steering()
 	_test_track_hazard_lane_layout()
 	_test_track_hazard_invalid_coordinates()
+	_test_powerup_pickup_lane_layout()
 	_test_player_race_progress()
 	_test_best_lap_records()
 	_test_split_camera_mapping()
@@ -1085,6 +1086,28 @@ func _test_track_hazard_invalid_coordinates() -> void:
 	if not GameManager.is_finite_vector3(safe_position) or safe_position.distance_to(valid_route[0]) > 5.1:
 		_fail("Track hazard lane offset escaped its bounded safe range")
 		return
+
+func _test_powerup_pickup_lane_layout() -> void:
+	var sample_route := PackedVector3Array([
+		Vector3(0.0, 0.0, 0.0),
+		Vector3(0.0, 0.0, 10.0),
+		Vector3(10.0, 0.0, 10.0),
+		Vector3(10.0, 0.0, 0.0)
+	])
+	var left := GameManager.calculate_powerup_pickup_position(sample_route, 0, -3.2)
+	var right := GameManager.calculate_powerup_pickup_position(sample_route, 0, 3.2)
+	var center := GameManager.calculate_powerup_pickup_position(sample_route, 0, 0.0)
+	if not GameManager.is_finite_vector3(left) or not GameManager.is_finite_vector3(right) or not GameManager.is_finite_vector3(center):
+		_fail("Power-up pickup placement produced non-finite coordinates")
+		return
+	if left.distance_to(right) < 6.0 or center.distance_to(left) < 2.5 or center.distance_to(right) < 2.5:
+		_fail("Power-up pickups did not spread across the road lanes")
+		return
+	if not is_equal_approx(left.y, 1.2) or not is_equal_approx(right.y, 1.2) or not is_equal_approx(center.y, 1.2):
+		_fail("Power-up pickups did not keep their intended height above the road")
+		return
+	if GameManager.calculate_powerup_pickup_position(PackedVector3Array(), 0, 0.0) != Vector3.ZERO:
+		_fail("Power-up placement did not safely handle an empty route")
 
 func _test_player_race_progress() -> void:
 	var before_line := ArcadeCar.advance_race_progress(12, 2, 48, 9.0)
