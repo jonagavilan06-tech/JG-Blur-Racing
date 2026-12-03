@@ -135,6 +135,8 @@ func _build_player() -> void:
 	player.surface_grip = float(track_data.get("grip", 1.0))
 	player.race_waypoint_index = 1
 	player.rotation.y = -PI * 0.5
+	player.camera_change_requested.connect(_on_player_camera_requested)
+	player.pause_requested.connect(_on_player_pause_requested)
 	add_child(player)
 
 	camera_rig = Node3D.new()
@@ -435,7 +437,7 @@ func _refresh_split_screen() -> void:
 	for index in range(players.size()):
 		split_player_cars.append(players[index])
 		var left := float(index % columns) / float(columns)
-		var top := float(index / columns) / float(rows)
+		var top := float(int(index / columns)) / float(rows)
 		var container := SubViewportContainer.new()
 		container.name = "PlayerView%d" % (index + 1)
 		container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -509,6 +511,8 @@ func _sync_local_players() -> void:
 		extra_car.ai_waypoints = route
 		extra_car.surface_grip = float(track_data.get("grip", 1.0))
 		extra_car.race_waypoint_index = 1
+		extra_car.camera_change_requested.connect(_on_player_camera_requested)
+		extra_car.pause_requested.connect(_on_player_pause_requested)
 		extra_car.position = route[0] + Vector3(float(player_number - 1) * 2.4, 0.1, -5.0)
 		extra_car.rotation.y = -PI * 0.5
 		add_child(extra_car)
@@ -516,6 +520,25 @@ func _sync_local_players() -> void:
 	if is_instance_valid(controller_status_label):
 		controller_status_label.text = controller_manager.call("get_status_text")
 	_refresh_split_screen()
+
+func _on_player_camera_requested(player_number: int) -> void:
+	if split_cameras.is_empty():
+		_toggle_camera()
+		return
+	var camera_index := clampi(player_number - 1, 0, split_cameras.size() - 1)
+	var split_camera := split_cameras[camera_index]
+	var is_front_view := float(split_camera.get("follow_distance")) > 0.0
+	if is_front_view:
+		split_camera.set("follow_height", 1.45)
+		split_camera.set("follow_distance", -0.35)
+		split_camera.fov = 88.0
+	else:
+		split_camera.set("follow_height", 3.8)
+		split_camera.set("follow_distance", 8.5)
+		split_camera.fov = 72.0
+
+func _on_player_pause_requested(_player_number: int) -> void:
+	_toggle_pause()
 
 func _toggle_controller_status() -> void:
 	if not is_instance_valid(controller_manager):
