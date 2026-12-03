@@ -9,7 +9,7 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 - Windows PC
 
 ## Compatibility targets
-- Android 5.0 minimum target where the selected engine/export toolchain permits it.
+- Current Godot 4.4 Compatibility target: Android 6.0 (API 23) or newer with OpenGL ES 3.0. Android 5.0 is outside this engine's supported minimum.
 - Test current Android versions and newer versions as SDK/toolchain support becomes available.
 - Runtime graphics profiles: TV performance, balanced, realistic and ultra, with render scaling, FPS caps, shadow toggle, MSAA and weather-particle scaling. Actual performance still requires device profiling.
 - 60 FPS is a performance goal on capable hardware, not a universal guarantee.
@@ -63,8 +63,10 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 - Four graphics presets and lightweight weather particles whose density scales with quality level.
 - Garage includes paint, wheels, body-kit parts, three prototype body silhouettes, window tint, neon and vinyl choices; settings persist locally. The greybox vehicle also has original emissive headlight and taillight details.
 - Arcade controller includes basic acceleration/braking/reverse, steering, boost and low-grip lateral sliding. Handling and AI still need playtesting and tuning.
-- The phone-controller prototype hosts a token-protected HTTP controller page over local Wi-Fi and displays an offline-generated QR code. Each browser session receives an independent client identity and player slot; up to four total participants can combine phones and physical controllers. The first phone can control J1 when no physical controller reserves it. Reconnection behavior, Android network permission/export configuration and physical device testing remain outstanding.
-- GitHub Actions imports/parses the project, performs a brief headless game-startup smoke test and runs logic tests for phone-slot allocation and virtual vehicle input; connected controllers, rendered split-screen output, network transport and physical devices are not covered. Android APK export, real-device testing, detailed final vehicle art, online multiplayer and full championship progression are not complete. No finished or device-tested game build is claimed.
+- The phone-controller prototype hosts a token-protected HTTP controller page over local Wi-Fi and displays an offline-generated QR code. Each browser session receives an independent client identity and player slot; up to four total participants can combine phones and physical controllers. A J1 session identity regression was fixed, pending HTTP connections are capped, and regression tests cover persistent player slots. Android export preset now includes local network permissions and Android TV visibility; actual phone/TV networking remains untested.
+- A local career profile now persists credits, XP, level, races, wins, podiums and best finish. The first race loop is three laps; finishing shows a result screen and awards offline progression rewards. Career reward and save/load logic is covered by automated tests; full event/championship selection and vehicle unlock shop remain future work.
+- Android and Windows Desktop export presets are included and validated by CI. They do not constitute exported builds. Godot 4.4 Compatibility requires OpenGL ES 3.0; the target TOKYO TV reports Mali-450/OpenGL ES 2.0, so the current Godot 4 build is not considered compatible with that TV without a separate GLES2/Godot 3.x technical route.
+- GitHub Actions imports/parses the project, performs a brief headless game-startup smoke test and runs logic tests for phone-slot allocation and virtual vehicle input; connected controllers, rendered split-screen output, network transport and physical devices are not covered. Android APK and Windows executable export, real-device testing, detailed final vehicle art, online multiplayer, complete event selection, championship progression and vehicle unlock shop are not complete. No finished or device-tested game build is claimed.
 
 
 ## Offline QR for phone controller
