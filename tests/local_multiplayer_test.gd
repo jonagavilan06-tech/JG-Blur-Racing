@@ -25,6 +25,7 @@ func _initialize() -> void:
 func _run_all_tests() -> void:
 	_test_phone_slot_allocation()
 	_test_phone_session_identity()
+	_test_phone_disconnect_safety()
 	_test_http_request_line_validation()
 	_test_http_content_length_validation()
 	_test_phone_input_type_validation()
@@ -116,6 +117,16 @@ func _test_phone_session_identity() -> void:
 		_fail("A phone session without its private client key was accepted")
 		return
 	server.free()
+
+func _test_phone_disconnect_safety() -> void:
+	var neutral := PhoneControllerServer.neutral_controller_states()
+	if neutral.size() != PhoneControllerServer.ACTIONS.size():
+		_fail("Phone disconnect safety did not release every supported control")
+		return
+	for action in PhoneControllerServer.ACTIONS:
+		if not neutral.has(action) or bool(neutral[action]):
+			_fail("Phone disconnect safety left a control active: %s" % action)
+			return
 
 func _test_http_request_line_validation() -> void:
 	var valid := PhoneControllerServer.parse_request_line("POST /12345678/input HTTP/1.1")
