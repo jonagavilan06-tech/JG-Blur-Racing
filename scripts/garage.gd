@@ -2,6 +2,7 @@ extends CanvasLayer
 ## In-race vehicle customization with persistent local selections.
 
 const Customization = preload("res://scripts/vehicle_customization.gd")
+const VehicleCatalog = preload("res://scripts/vehicle_catalog.gd")
 const SAVE_PATH := "user://jg_blur_garage.cfg"
 
 var target_car: Node
@@ -16,6 +17,7 @@ var bumper_index := 0
 var skirt_index := 0
 var hood_index := 0
 var vehicle_index := 0
+var vehicle_class_index := 0
 var tint_index := 1
 var neon_index := 0
 var vinyl_index := 0
@@ -32,6 +34,7 @@ var ride_heights: Array[float] = [-0.05, 0.0, 0.12, 0.24]
 var wheel_scales: Array[float] = [0.9, 1.0, 1.1, 1.18]
 var body_styles: Array[String] = ["Original", "Street", "Sport", "Racing"]
 var vehicle_styles: Array[String] = ["Coupé", "Muscle", "Compacto deportivo"]
+var vehicle_classes: Array[String] = ["Callejero", "Velocista", "Muscle", "Drift", "Rally", "Gran Turismo"]
 var tint_styles: Array[String] = ["Claro", "Oscuro", "Muy oscuro", "Azulado"]
 var vinyl_styles: Array[String] = ["Sin vinilo", "Dos franjas", "Carrera", "Personalizado"]
 var neon_colors: Array[Color] = [Color("#20d8ff"), Color("#ff2f92"), Color("#7cff3a"), Color("#b45cff")]
@@ -45,6 +48,7 @@ var bumper_label: Label
 var skirt_label: Label
 var hood_label: Label
 var vehicle_label: Label
+var vehicle_class_label: Label
 var tint_label: Label
 var neon_label: Label
 var vinyl_label: Label
@@ -102,6 +106,7 @@ func _build_ui() -> void:
 	skirt_label = _add_option(column, "FALDONES", "Cambiar estilo")
 	hood_label = _add_option(column, "CAPÓ", "Cambiar estilo")
 	vehicle_label = _add_option(column, "CARROCERÍA", "Cambiar modelo")
+	vehicle_class_label = _add_option(column, "CLASE DE VEHÍCULO", "Cambiar rendimiento")
 	tint_label = _add_option(column, "CRISTALES", "Cambiar tono")
 	neon_label = _add_option(column, "NEONES", "Activar / cambiar")
 	vinyl_label = _add_option(column, "VINILOS", "Cambiar diseño")
@@ -178,6 +183,7 @@ func _update_settings_from_indices() -> void:
 	settings.skirt_style = skirt_index
 	settings.hood_style = hood_index
 	settings.vehicle_style = vehicle_index
+	settings.vehicle_class = vehicle_class_index
 	settings.window_tint = tint_index
 	settings.neon_enabled = neon_index > 0
 	settings.neon_color = neon_colors[(neon_index - 1) % neon_colors.size()] if neon_index > 0 else neon_colors[0]
@@ -196,6 +202,7 @@ func _update_labels() -> void:
 	skirt_label.text = body_styles[skirt_index]
 	hood_label.text = body_styles[hood_index]
 	vehicle_label.text = vehicle_styles[vehicle_index]
+	vehicle_class_label.text = vehicle_classes[vehicle_class_index]
 	tint_label.text = tint_styles[tint_index]
 	neon_label.text = "Desactivado" if neon_index == 0 else neon_colors[neon_index - 1].to_html(false)
 	vinyl_label.text = vinyl_styles[vinyl_index]
@@ -217,6 +224,7 @@ func _save_settings() -> void:
 	file.set_value("garage", "skirt_index", skirt_index)
 	file.set_value("garage", "hood_index", hood_index)
 	file.set_value("garage", "vehicle_index", vehicle_index)
+	file.set_value("garage", "vehicle_class_index", vehicle_class_index)
 	file.set_value("garage", "tint_index", tint_index)
 	file.set_value("garage", "neon_index", neon_index)
 	file.set_value("garage", "vinyl_index", vinyl_index)
@@ -234,6 +242,7 @@ func _load_settings() -> void:
 		skirt_index = clampi(int(file.get_value("garage", "skirt_index", 0)), 0, 3)
 		hood_index = clampi(int(file.get_value("garage", "hood_index", 0)), 0, 3)
 		vehicle_index = clampi(int(file.get_value("garage", "vehicle_index", 0)), 0, vehicle_styles.size() - 1)
+		vehicle_class_index = clampi(int(file.get_value("garage", "vehicle_class_index", 0)), 0, vehicle_classes.size() - 1)
 		tint_index = clampi(int(file.get_value("garage", "tint_index", 1)), 0, tint_styles.size() - 1)
 		neon_index = clampi(int(file.get_value("garage", "neon_index", 0)), 0, neon_colors.size())
 		vinyl_index = clampi(int(file.get_value("garage", "vinyl_index", 0)), 0, vinyl_styles.size() - 1)
