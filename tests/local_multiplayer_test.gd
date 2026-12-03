@@ -58,6 +58,7 @@ func _run_all_tests() -> void:
 	_test_powerup_and_effect_validation()
 	_test_race_time_formatting()
 	_test_race_progress_ranking()
+	_test_multiplayer_finish_gate()
 	_test_reverse_steering()
 	_test_track_hazard_lane_layout()
 	_test_track_hazard_invalid_coordinates()
@@ -1026,6 +1027,25 @@ func _test_race_progress_ranking() -> void:
 		return
 	if GameManager.calculate_race_progress_score(-3, 90, 48, NAN, 0.0) != 0.0:
 		_fail("Race progress ranking did not safely handle invalid route measurements")
+
+func _test_multiplayer_finish_gate() -> void:
+	if GameManager.should_finish_race_for_humans([3], 3, 0.0):
+		_fail("Race finish gate incorrectly waits when the only human player has finished")
+		return
+	if not GameManager.should_finish_race_for_humans([3, 3], 3, 0.0):
+		_fail("Race finish gate did not finish when every human player completed the target laps")
+		return
+	if GameManager.should_finish_race_for_humans([3, 2], 3, 20.0, 45.0):
+		_fail("Race finish gate ended before the remaining human player had time to finish")
+		return
+	if not GameManager.should_finish_race_for_humans([3, 2], 3, 45.0, 45.0):
+		_fail("Race finish gate did not enforce the maximum wait after a human player finished")
+		return
+	if GameManager.should_finish_race_for_humans([], 3, 90.0, 45.0):
+		_fail("Race finish gate accepted an empty human-player roster")
+		return
+	if GameManager.should_finish_race_for_humans([3, "3"], 3, 0.0):
+		_fail("Race finish gate accepted a malformed human lap counter")
 
 func _test_reverse_steering() -> void:
 	if ArcadeCar.calculate_steering_direction_factor(25.0) != 1.0:
