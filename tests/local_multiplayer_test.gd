@@ -19,7 +19,7 @@ func _initialize() -> void:
 	if test_failed:
 		quit(1)
 		return
-	print("JG Blur Racing local multiplayer tests: PASS")
+	print("JG Blur Racing automated logic tests: PASS")
 	quit(0)
 
 func _test_phone_slot_allocation() -> void:
@@ -54,6 +54,7 @@ func _test_phone_slot_allocation() -> void:
 		_fail("Phone sessions were not removed when all four physical slots were reserved")
 		return
 	server.stop_server()
+	server.free()
 
 func _test_phone_session_identity() -> void:
 	var server := PhoneControllerServer.new()
@@ -68,6 +69,7 @@ func _test_phone_session_identity() -> void:
 		return
 	if not server._is_new_phone_session({"player": -1}):
 		_fail("A phone with an invalid player slot was not detected as new")
+	server.free()
 
 func _test_career_progression() -> void:
 	var career := CareerProgression.new()
@@ -111,14 +113,17 @@ func _test_vehicle_performance_profiles() -> void:
 	car.apply_customization(customization)
 	if not is_equal_approx(car.max_forward_speed, 42.0):
 		_fail("Drift class top speed was not applied")
+		car.free()
 		return
 	if not is_equal_approx(car.steering_rate, 2.15) or not is_equal_approx(car.vehicle_grip, 0.78):
 		_fail("Drift class steering or grip was not applied")
+		car.free()
 		return
 	customization.vehicle_class = 1
 	car.apply_customization(customization)
 	if not is_equal_approx(car.max_forward_speed, 46.0) or not is_equal_approx(car.acceleration_force, 27.0):
 		_fail("Sprint class speed or acceleration was not applied")
+	car.free()
 
 func _test_track_catalog() -> void:
 	var ids := TrackCatalog.get_ids()
@@ -151,18 +156,22 @@ func _test_virtual_car_input() -> void:
 	car._read_external_inputs()
 	if not is_equal_approx(car.throttle_input, 1.0) or not is_equal_approx(car.steering_input, 1.0):
 		_fail("Phone controls did not produce independent throttle and steering values")
+		car.free()
 		return
 	if not car._player_action_just_pressed("boost"):
 		_fail("Phone boost press was not detected")
+		car.free()
 		return
 	if car._player_action_just_pressed("boost"):
 		_fail("Held phone boost was incorrectly repeated as a new press")
+		car.free()
 		return
 	car.set_external_input({"boost": false})
 	car._player_action_just_pressed("boost")
 	car.set_external_input({"boost": true})
 	if not car._player_action_just_pressed("boost"):
 		_fail("Phone boost did not re-arm after release")
+	car.free()
 
 func _fail(message: String) -> void:
 	test_failed = true
