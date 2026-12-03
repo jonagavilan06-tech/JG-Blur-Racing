@@ -63,7 +63,7 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 - Four graphics presets and lightweight weather particles whose density scales with quality level.
 - Garage includes paint, wheels, body-kit parts, three prototype body silhouettes, window tint, neon and vinyl choices; settings persist locally. The greybox vehicle also has original emissive headlight and taillight details.
 - Arcade controller includes basic acceleration/braking/reverse, steering, boost and low-grip lateral sliding. Handling and AI still need playtesting and tuning.
-- A first phone-controller prototype is integrated: the game can host a token-protected HTTP controller page over the local network, display its URL in the HUD, and map phone touch buttons to the same gameplay input actions. This is a URL-based prototype only; Multiple independent phones, robust reconnection, Android network permission/export configuration and physical device testing remain outstanding.
+- A first phone-controller prototype is integrated: the game can host a token-protected HTTP controller page over the local network, display its URL in the HUD, and map phone touch buttons to the same gameplay input actions. The QR is generated offline. Multiple independent phones, robust reconnection, Android network permission/export configuration and physical device testing remain outstanding.
 - GitHub Actions validates project import/parse only. Android APK export, real-device testing, detailed final vehicle art, multiplayer and full championship progression are not complete. No finished or device-tested game build is claimed.
 
 
