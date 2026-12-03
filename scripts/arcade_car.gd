@@ -13,6 +13,7 @@ const BOOST_DURATION := 1.1
 const POWERUP_DURATION := 3.0
 const PULSE_RADIUS := 25.0
 const POWERUP_TYPES := ["pulse", "shield", "surge", "emp"]
+const EXTERNAL_ACTIONS := ["accelerate", "brake", "steer_left", "steer_right", "boost", "use_powerup", "pause_game", "change_camera"]
 const Customization = preload("res://scripts/vehicle_customization.gd")
 const VehicleCatalog = preload("res://scripts/vehicle_catalog.gd")
 
@@ -173,8 +174,20 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(drift_particles):
 		drift_particles.emitting = drift_intensity > 0.32 and absf(current_speed) > 16.0
 
+static func sanitize_external_inputs(states: Dictionary) -> Dictionary:
+	var safe_states: Dictionary = {}
+	for action in EXTERNAL_ACTIONS:
+		var value: Variant = states.get(action, false)
+		safe_states[action] = value if typeof(value) == TYPE_BOOL else false
+	return safe_states
+
+static func sanitize_effect_duration(value: float, maximum: float = 30.0) -> float:
+	if not is_finite(value):
+		return 0.0
+	return clampf(value, 0.0, maximum)
+
 func set_external_input(states: Dictionary) -> void:
-	external_input_states = states.duplicate()
+	external_input_states = sanitize_external_inputs(states)
 
 func _read_external_inputs() -> void:
 	throttle_input = float(bool(external_input_states.get("accelerate", false))) - float(bool(external_input_states.get("brake", false)))
@@ -417,9 +430,10 @@ func activate_powerup() -> void:
 	held_powerup = ""
 
 func activate_shield(duration: float) -> void:
-	if duration <= 0.0:
+	var safe_duration := sanitize_effect_duration(duration)
+	if safe_duration <= 0.0:
 		return
-	shield_time = maxf(shield_time, duration)
+	shield_time = maxf(shield_time, safe_duration)
 	slow_time = 0.0
 	slow_multiplier = 1.0
 	oil_grip_time = 0.0
@@ -427,31 +441,37 @@ func activate_shield(duration: float) -> void:
 	emp_time = 0.0
 
 func apply_emp(duration: float) -> void:
-	if duration <= 0.0 or shield_time > 0.0:
+	var safe_duration := sanitize_effect_duration(duration)
+	if safe_duration <= 0.0 or shield_time > 0.0:
 		return
-	emp_time = maxf(emp_time, duration)
+	emp_time = maxf(emp_time, safe_duration)
 	boost_time = 0.0
 
 func apply_slow(duration: float, multiplier: float) -> void:
-	if duration <= 0.0 or shield_time > 0.0:
+	var safe_duration := sanitize_effect_duration(duration)
+	if safe_duration <= 0.0 or shield_time > 0.0:
 		return
-	slow_time = maxf(slow_time, duration)
-	slow_multiplier = minf(slow_multiplier, clampf(multiplier, 0.2, 1.0))
+	var safe_multiplier := sanitize_grip_component(multiplier, 1.0, 0.2, 1.0)
+	slow_time = maxf(slow_time, safe_duration)
+	slow_multiplier = minf(slow_multiplier, safe_multiplier)
 
 func apply_oil_effect(duration: float, speed_multiplier: float, grip_multiplier: float) -> void:
 	apply_surface_effect(duration, speed_multiplier, grip_multiplier)
 
 func apply_surface_effect(duration: float, speed_multiplier: float, grip_multiplier: float) -> void:
-	if shield_time > 0.0 or duration <= 0.0:
+	var safe_duration := sanitize_effect_duration(duration)
+	if shield_time > 0.0 or safe_duration <= 0.0:
 		return
-	apply_slow(duration, speed_multiplier)
-	oil_grip_time = maxf(oil_grip_time, duration)
-	oil_grip_multiplier = minf(oil_grip_multiplier, clampf(grip_multiplier, 0.35, 1.0))
+	apply_slow(safe_duration, speed_multiplier)
+	var safe_grip := sanitize_grip_component(grip_multiplier, 1.0, 0.35, 1.0)
+	oil_grip_time = maxf(oil_grip_time, safe_duration)
+	oil_grip_multiplier = minf(oil_grip_multiplier, safe_grip)
 
 func grant_track_boost(duration: float) -> bool:
-	if emp_time > 0.0 or duration <= 0.0:
+	var safe_duration := sanitize_effect_duration(duration, 10.0)
+	if emp_time > 0.0 or safe_duration <= 0.0:
 		return false
-	boost_time = maxf(boost_time, duration)
+	boost_time = maxf(boost_time, safe_duration)
 	return true
 
 func apply_customization(config) -> void:
