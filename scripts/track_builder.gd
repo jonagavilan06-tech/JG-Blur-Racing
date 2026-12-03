@@ -27,13 +27,27 @@ static func sanitize_dimensions(track: Dictionary) -> Dictionary:
 		"width": _safe_dimension(track.get("width", 18.0), 18.0, 10.0, 24.0)
 	}
 
+static func sanitize_visuals(track: Dictionary) -> Dictionary:
+	var safe_track := track.duplicate(true)
+	var ground_value: Variant = track.get("ground", Color.GREEN)
+	var road_value: Variant = track.get("road", Color.DARK_GRAY)
+	var barrier_value: Variant = safe_track["barrier"]
+	safe_track["ground"] = ground_value if typeof(ground_value) == TYPE_COLOR else Color.GREEN
+	safe_track["road"] = road_value if typeof(road_value) == TYPE_COLOR else Color.DARK_GRAY
+	safe_track["barrier"] = barrier_value if typeof(barrier_value) == TYPE_COLOR else Color.RED
+	var biome := str(track.get("biome", "coast")).strip_edges().to_lower()
+	var allowed_biomes := ["coast", "forest", "city", "desert", "alien", "space", "mountain", "volcano", "canyon"]
+	safe_track["biome"] = biome if biome in allowed_biomes else "coast"
+	return safe_track
+
 func build(track: Dictionary) -> PackedVector3Array:
 	var route := PackedVector3Array()
-	var dimensions := sanitize_dimensions(track)
+	var safe_track := sanitize_visuals(track)
+	var dimensions := sanitize_dimensions(safe_track)
 	var radius_x: float = dimensions["radius_x"]
 	var radius_z: float = dimensions["radius_z"]
 	var width: float = dimensions["width"]
-	var layout := sanitize_layout(str(track.get("layout", "coastal")))
+	var layout := sanitize_layout(str(safe_track.get("layout", "coastal")))
 	for i in range(POINT_COUNT):
 		var angle := TAU * float(i) / float(POINT_COUNT)
 		var x := sin(angle) * radius_x
@@ -67,8 +81,8 @@ func build(track: Dictionary) -> PackedVector3Array:
 				x = signf(sin(angle)) * pow(absf(sin(angle)), 0.62) * radius_x
 				z += sin(angle * 2.0) * radius_z * 0.045
 		route.append(Vector3(x, 0.0, z))
-	var weather := sanitize_weather(str(track.get("weather", "clear")))
-	var ground_color: Color = track.get("ground", Color.GREEN)
+	var weather := sanitize_weather(str(safe_track.get("weather", "clear")))
+	var ground_color: Color = safe_track["ground"]
 	if weather == "snow":
 		ground_color = Color("#dce7ef")
 	_add_box("Ground", Vector3(0, -0.72, 0), Vector3(170, 0.5, 170), ground_color)
@@ -81,7 +95,7 @@ func build(track: Dictionary) -> PackedVector3Array:
 		var length := a.distance_to(b) + 1.5
 		var road_roughness := 0.72
 		var road_metallic := 0.0
-		var road_color: Color = track.get("road", Color.DARK_GRAY)
+		var road_color: Color = safe_track["road"]
 		if weather == "snow":
 			road_color = Color("#9eabb6")
 			road_roughness = 0.42
@@ -104,7 +118,7 @@ func build(track: Dictionary) -> PackedVector3Array:
 			_add_track_reflector(midpoint + side * (width * 0.56) + Vector3.UP * 0.82, track)
 			_add_track_reflector(midpoint - side * (width * 0.56) + Vector3.UP * 0.82, track)
 	_add_box("StartFinish", route[0] + Vector3.UP * -0.19, Vector3(width - 0.5, 0.035, 0.8), Color("#f4f2e8"), -PI * 0.5)
-	_build_landmarks(route, track)
+	_build_landmarks(route, safe_track)
 	return route
 
 func _add_barrier(label: String, at: Vector3, length: float, color: Color, yaw: float) -> void:
