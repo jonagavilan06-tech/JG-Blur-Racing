@@ -164,3 +164,9 @@ The Android TV version remains 3D, with a clean image and rounded vehicle silhou
 - El servidor de mandos acepta IDs de cliente limitados a caracteres alfanuméricos, guion y guion bajo, con longitud máxima de 64.
 - Los cálculos de agarre normalizan valores no finitos y limitan los multiplicadores de superficie, vehículo y aceite para evitar parámetros extremos.
 - Las pruebas automatizadas cubren identificadores válidos/inválidos y límites de agarre.
+
+
+## Seguridad de desconexión del mando móvil
+- Cuando una sesión de teléfono supera el tiempo límite, el servidor envía un estado neutral al coche antes de liberar su plaza.
+- Al cerrar el servidor también se liberan acelerador, freno, dirección, boost, poder, pausa y cambio de cámara para todos los teléfonos conectados.
+- La prueba automatizada comprueba que el estado neutral incluya todas las acciones de control y que ninguna quede pulsada.
