@@ -24,6 +24,7 @@ func _run_all_tests() -> void:
 	_test_career_events_and_economy()
 	_test_career_shop_catalog()
 	_test_vehicle_performance_profiles()
+	await _test_vehicle_visual_meshes()
 	_test_track_catalog()
 	_test_mobile_touch_controls()
 	_test_android_graphics_defaults()
@@ -232,6 +233,26 @@ func _test_vehicle_performance_profiles() -> void:
 		_fail("Track prototype handling profile was not applied")
 	car.free()
 
+func _test_vehicle_visual_meshes() -> void:
+	var car := ArcadeCar.new()
+	root.add_child(car)
+	await process_frame
+	var chassis := car.get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
+	var cabin := car.get_node_or_null("Cabin") as MeshInstance3D
+	if chassis == null or cabin == null or not chassis.mesh is SphereMesh or not cabin.mesh is SphereMesh:
+		_fail("Vehicle body and cabin must use rounded 3D meshes instead of block-shaped boxes")
+		car.queue_free()
+		await process_frame
+		return
+	var street_scale := chassis.scale
+	var customization := VehicleCustomization.new()
+	customization.vehicle_class = 7
+	car.apply_customization(customization)
+	if is_equal_approx(chassis.scale.x, street_scale.x):
+		_fail("Off-road class did not receive its wider visual silhouette")
+	car.queue_free()
+	await process_frame
+
 func _test_track_catalog() -> void:
 	var ids := TrackCatalog.get_ids()
 	if ids.size() != 9:
@@ -281,6 +302,8 @@ func _test_android_graphics_defaults() -> void:
 		return
 	if GraphicsSettings.get_default_profile(false, false) != "tv":
 		_fail("Non-touch display fallback should use the TV performance profile")
+	if GraphicsSettings.get_default_render_scale("tv") < 0.75:
+		_fail("TV graphics default resolution is too low for a clean image")
 
 func _test_virtual_car_input() -> void:
 	var car := ArcadeCar.new()
