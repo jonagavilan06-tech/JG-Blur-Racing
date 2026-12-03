@@ -817,6 +817,7 @@ func _copy_local_car_state(source: ArcadeCar, target: ArcadeCar) -> void:
 	target.shield_time = source.shield_time
 	target.slow_time = source.slow_time
 	target.slow_multiplier = source.slow_multiplier
+	target.emp_time = source.emp_time
 
 func _on_phone_input_received(client_id: String, _player_number: int, states: Dictionary) -> void:
 	if phone_player_cars.has(client_id):
@@ -999,6 +1000,7 @@ func _process(delta: float) -> void:
 		"pulse": power_name = "PULSO"
 		"shield": power_name = "ESCUDO"
 		"surge": power_name = "SOBRECARGA"
+		"emp": power_name = "EMP"
 	power_label.text = "PODER: %s  |  E / BOTÓN X" % power_name
 	for index in range(mini(split_player_cars.size(), split_hud_labels.size())):
 		var split_car := split_player_cars[index]
