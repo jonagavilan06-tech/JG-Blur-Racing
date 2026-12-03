@@ -27,5 +27,9 @@ func _initialize() -> void:
 			push_error("Android export preset option is missing or incorrect: %s" % key)
 			quit(1)
 			return
-	print("JG Blur Racing Android export preset tests: PASS")
+	if str(config.get_value("preset.1", "platform", "")) != "Windows Desktop":
+		push_error("Windows desktop export preset is missing")
+		quit(1)
+		return
+	print("JG Blur Racing Android and Windows export preset tests: PASS")
 	quit(0)
