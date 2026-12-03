@@ -29,7 +29,7 @@ Development is organized into integrated milestones. The current prototype inclu
 - Original primitive placeholder vehicle with collision, emissive front headlights and rear lights.
 - Arcade acceleration, braking, reverse, steering and temporary boost.
 - Chase camera and speed readout.
-- Touch overlay and keyboard/gamepad input actions.
+- Touch overlay, keyboard and per-device physical gamepad input for up to four local players.
 - Three original pickup powers: pulse (temporarily slows nearby rivals), shield (blocks incoming pulse effects), and surge (extended speed burst). Pickups respawn after a cooldown; one power can be carried at a time.
 
 ## Build validation
@@ -45,9 +45,11 @@ All code and placeholder geometry in this repository are original. No Blur game 
 The phone controller now generates an offline QR code inside the game from the local session URL; no external QR service or cloud account is used. The QR encoder is included under `addons/kenyoni/qr_code/` with its MIT license. The QR/session flow still requires runtime testing on the target TV and phone.
 
 
-## Detección de mandos y asignación inicial
-El juego detecta mandos físicos Bluetooth/USB conectados y muestra hasta cuatro dispositivos en ranuras J1–J4, usando los identificadores que expone Godot. Los dispositivos adicionales se indican como no asignados. Esta capa es preparación para multijugador local: todavía no implementa vehículos independientes, pantalla dividida ni asignación de acciones por jugador, y requiere pruebas con mandos reales.
-
-
-## Base de conducción local para varios jugadores
-Los vehículos humanos ahora pueden leer de forma independiente el stick izquierdo y gatillos de cada mando físico asignado por identificador de dispositivo. Al conectar hasta cuatro mandos, se asignan a vehículos locales separados; si no hay mandos, el vehículo principal conserva teclado/táctil. Esto es una base de control y aparición de vehículos, no una implementación final de pantalla dividida: la cámara sigue siendo compartida y la interfaz de multijugador, balance de salida y pruebas con mandos concretos siguen pendientes.
+## Multijugador local y pantalla dividida
+- Detección y asignación de hasta cuatro mandos Bluetooth/USB en ranuras J1–J4.
+- Cada mando controla un vehículo local independiente mediante su identificador de dispositivo: stick izquierdo o cruceta, gatillos, boost, poder, cambio de cámara y pausa.
+- Al conectar dos, tres o cuatro mandos se crean vistas de pantalla dividida con cámaras de persecución independientes y un HUD compacto por jugador; la distribución se adapta al tamaño de ventana.
+- Los vehículos de jugadores adicionales usan colores de carrocería distintos y se incorporan junto al vehículo principal si se conectan durante una carrera.
+- La clasificación incluye vehículos humanos y rivales IA. Si no hay mandos, el jugador principal conserva teclado/táctil.
+- Es una primera implementación en código. La carga de renderizado, la compatibilidad de mandos y el funcionamiento en Android TV/celulares deben probarse en dispositivos reales antes de declarar compatibilidad. Cuatro vistas pueden ser demasiado exigentes para hardware modesto.
+- El mando móvil por QR sigue siendo un único canal compartido; todavía no se asignan varios teléfonos a jugadores independientes.
