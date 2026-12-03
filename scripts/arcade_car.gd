@@ -389,24 +389,16 @@ func apply_customization(config) -> void:
 	vehicle_grip = float(vehicle_profile["grip"])
 	var chassis := get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
 	var cabin := get_node_or_null("Cabin") as MeshInstance3D
-	if chassis and chassis.mesh is SphereMesh:
-		match int(config.vehicle_style):
-			0:
-				chassis.scale = Vector3(0.95, 0.34, 1.9)
-				chassis.position.y = 0.45
-			1:
-				chassis.scale = Vector3(1.025, 0.36, 2.1)
-				chassis.position.y = 0.48
-			2:
-				chassis.scale = Vector3(0.91, 0.31, 1.73)
-				chassis.position.y = 0.42
+	var style_index := clampi(int(config.vehicle_style), 0, 2)
+	var body_sizes := [Vector3(0.95, 0.34, 1.9), Vector3(1.025, 0.36, 2.1), Vector3(0.91, 0.31, 1.73)]
+	var body_heights := [0.45, 0.48, 0.42]
+	var hitbox_sizes := [Vector3(1.9, 1.1, 3.8), Vector3(2.05, 1.15, 4.2), Vector3(1.82, 1.0, 3.45)]
 	var collision_shape := get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if chassis and chassis.mesh is SphereMesh:
+		chassis.scale = body_sizes[style_index]
+		chassis.position.y = body_heights[style_index]
 	if collision_shape and collision_shape.shape is BoxShape3D:
-		var hitbox := collision_shape.shape as BoxShape3D
-		match int(config.vehicle_style):
-			0: hitbox.size = Vector3(1.9, 1.1, 3.8)
-			1: hitbox.size = Vector3(2.05, 1.15, 4.2)
-			2: hitbox.size = Vector3(1.82, 1.0, 3.45)
+		(collision_shape.shape as BoxShape3D).size = hitbox_sizes[style_index]
 	var class_shape_factors := [
 		Vector3(1.0, 1.0, 1.0), Vector3(0.94, 0.92, 1.04),
 		Vector3(1.08, 1.05, 1.04), Vector3(0.98, 0.9, 0.98),
@@ -416,9 +408,9 @@ func apply_customization(config) -> void:
 	]
 	var body_factor: Vector3 = class_shape_factors[clampi(int(config.vehicle_class), 0, class_shape_factors.size() - 1)]
 	if chassis:
-		chassis.scale *= body_factor
+		chassis.scale = body_sizes[style_index] * body_factor
 	if collision_shape and collision_shape.shape is BoxShape3D:
-		(collision_shape.shape as BoxShape3D).size *= body_factor
+		(collision_shape.shape as BoxShape3D).size = hitbox_sizes[style_index] * body_factor
 	if cabin and cabin.mesh is SphereMesh:
 		match int(config.vehicle_style):
 			0:
@@ -430,7 +422,8 @@ func apply_customization(config) -> void:
 			2:
 				cabin.scale = Vector3(0.68, 0.25, 0.69)
 				cabin.position = Vector3(0, 0.92, -0.22)
-		cabin.scale *= Vector3(body_factor.x, 1.0, body_factor.z)
+		var cabin_sizes := [Vector3(0.72, 0.29, 0.82), Vector3(0.75, 0.29, 0.75), Vector3(0.68, 0.25, 0.69)]
+		cabin.scale = cabin_sizes[style_index] * Vector3(body_factor.x, 1.0, body_factor.z)
 	if cabin and cabin.material_override:
 		var glass_material := (cabin.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
 		var tint_colors := [Color("#243c4c"), Color("#102b3b"), Color("#07141e"), Color("#536b78")]
@@ -486,6 +479,10 @@ func apply_customization(config) -> void:
 			var rubber := (wheel.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
 			rubber.albedo_color = config.wheel_color
 			wheel.material_override = rubber
+			var wheel_side := signf(wheel.position.x)
+			var wheel_front := signf(-wheel.position.z)
+			wheel.position.x = wheel_side * (1.0 + (body_factor.x - 1.0) * 0.8)
+			wheel.position.z = wheel_front * (1.2 + (body_factor.z - 1.0) * 0.7)
 			wheel.position.y = config.ride_height + 0.25
 			wheel.scale = Vector3.ONE * config.wheel_scale
 
