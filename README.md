@@ -2,7 +2,7 @@
 
 Original arcade racing game project for Android, Android TV and Windows.
 
-Development is organized into integrated milestones. The current prototype includes a closed procedural circuit, an original placeholder car, arcade driving physics, three waypoint-following AI rivals, lap/position tracking, chase camera, speed HUD, touch controls, and keyboard/gamepad action mappings. A data-driven starter customization resource is also in place for paint, wheel color, ride height and wheel scale.
+Development is organized into integrated milestones. The current prototype includes a closed procedural circuit, an original placeholder car, arcade driving physics, three waypoint-following AI rivals, lap/position tracking, chase camera, speed HUD, touch controls, and keyboard/gamepad action mappings. A working in-race garage now lets the player cycle paint colors, wheel colors, suspension height and wheel size; choices are saved locally on the device. A data-driven customization resource supports these options.
 
 ## Open the project
 1. Install Godot 4.x (standard build).
@@ -22,7 +22,7 @@ Development is organized into integrated milestones. The current prototype inclu
 ## Current playable greybox
 - Closed oval-style procedural asphalt circuit, ground, inner/outer barriers and start/finish line.
 - Three AI rivals following circuit waypoints, with basic lap and position tracking.
-- Starter vehicle customization data for paint, wheel color, ride height and wheel scale (garage UI and persistent saving are not implemented yet).
+- In-race garage UI with selectable paint, wheel colors, suspension height and wheel size; settings persist locally.
 - Original primitive placeholder vehicle with collision.
 - Arcade acceleration, braking, reverse, steering and temporary boost.
 - Chase camera and speed readout.
