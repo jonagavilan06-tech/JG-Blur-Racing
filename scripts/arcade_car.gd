@@ -110,6 +110,7 @@ func _physics_process(delta: float) -> void:
 	speed_limit *= slow_multiplier
 	if emp_time > 0.0:
 		speed_limit *= 0.72
+		current_speed = minf(current_speed, speed_limit)
 	if ai_controlled:
 		speed_limit = ai_cruise_speed
 	if throttle_input > 0.0:
