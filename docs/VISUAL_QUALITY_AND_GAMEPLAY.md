@@ -21,7 +21,8 @@ The current procedural SphereMesh body/cabin and class proportions are an interm
 - Drift intensity now responds to speed, steering angle and available grip.
 - Lateral slip is introduced progressively rather than relying only on yaw rotation.
 - The chassis gets a small visual drift angle and rear-tire smoke is emitted only during sustained fast cornering.
-- Wall/object impacts reduce forward speed according to impact severity, add a bounded rebound impulse and use a short recovery gate to prevent repeated frame-by-frame penalties.
+- Wall/object impacts reduce forward speed according to impact severity, damp lateral/tangential movement, add a bounded rebound impulse and use a short recovery gate to prevent repeated frame-by-frame penalties.
+- Activating the shield now clears existing slow, oil-traction and EMP effects as well as blocking new incoming effects for its active duration.
 - Physical gamepad slots retain their J1–J4 assignment while a device remains connected, so disconnecting one controller no longer shifts every other player to a different slot.
 - Split-screen camera requests resolve by the actual player number instead of assuming player slots are contiguous; this handles gaps such as J2 and J4 playing together.
 - The main HUD and split-screen standings share one per-frame racer-group snapshot to avoid repeatedly querying the scene tree for each viewport.
@@ -32,6 +33,6 @@ The current procedural SphereMesh body/cabin and class proportions are an interm
 
 ## Validation boundaries
 
-Automated Godot headless checks cover script parsing, main-scene startup, gameplay helper logic, rounded vehicle mesh types, vehicle class silhouette differences, drift/collision calculations, EMP rules and the TV render-scale default.
+Automated Godot headless checks cover script parsing, main-scene startup, gameplay helper logic, rounded vehicle mesh types, vehicle class silhouette differences, drift/collision calculations (including lateral impact damping), shield cleansing, EMP rules and the TV render-scale default.
 
 These checks do not prove frame rate, visual quality, Android export success, GLES2 compatibility or operation on the physical TOKYO TV / Redmi phone. Hardware profiling and visual tuning are still required. The main Godot 4 project must not be assumed compatible with the TV's OpenGL ES 2.0 GPU; an isolated Godot 3.5.3 GLES2 renderer prototype now exists under `legacy_tv_gles2/`, but it is only a compatibility experiment, not a port or a TV hardware test.
