@@ -11,7 +11,7 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 ## Compatibility targets
 - Android 5.0 minimum target where the selected engine/export toolchain permits it.
 - Test current Android versions and newer versions as SDK/toolchain support becomes available.
-- Adaptive graphics profiles for low-, mid-, and high-performance devices.
+- Runtime graphics profiles: TV performance, balanced, realistic and ultra, with render scaling, FPS caps, shadow toggle, MSAA and weather-particle scaling. Actual performance still requires device profiling.
 - 60 FPS is a performance goal on capable hardware, not a universal guarantee.
 
 ## Core gameplay
@@ -21,7 +21,7 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 - Configurable camera and control settings.
 
 ## Garage and progression
-- Broad visual customization: paint, wheels, body parts, bumpers, skirts, hood, spoilers, ride height/suspension, windows, neon, and original decals.
+- Broad visual customization: paint, wheels, three prototype body silhouettes, bumpers, skirts, hood, spoilers, ride height/suspension, window tint, neon underglow, and original vinyl layouts. Current meshes are greybox prototypes; final detailed car assets remain future work.
 - Customization must visibly affect the car in races.
 - Combined unlock model: selected cars and parts unlock through play, while a useful selection is available freely from the beginning.
 - No mandatory purchases, subscriptions, or microtransactions.
@@ -58,5 +58,9 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 8. Optimization, device testing, accessibility, and integrated release builds.
 
 ## Current status
-- Repository connected and readable/writable through the authorized GitHub integration.
-- This specification is the initial planning baseline; no playable game build is claimed yet.
+- Godot 4 project with a procedural racing greybox, player vehicle, three waypoint AI rivals, basic lap/position tracking, camera, HUD, touch overlay and keyboard/gamepad actions.
+- Six selectable biome presets with distinct procedural route silhouettes and low-poly landmark sets.
+- Four graphics presets and lightweight weather particles whose density scales with quality level.
+- Garage includes paint, wheels, body-kit parts, three prototype body silhouettes, window tint, neon and vinyl choices; settings persist locally.
+- Arcade controller includes basic acceleration/braking/reverse, steering, boost and low-grip lateral sliding. Handling and AI still need playtesting and tuning.
+- GitHub Actions validates project import/parse only. Android APK export, real-device testing, detailed final vehicle art, phone-as-controller networking, multiplayer and full championship progression are not complete. No finished or device-tested game build is claimed.
