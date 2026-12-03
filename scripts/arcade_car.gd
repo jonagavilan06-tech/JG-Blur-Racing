@@ -161,6 +161,26 @@ func apply_customization(config) -> void:
 		paint.metallic = config.paint_metallic
 		paint.roughness = config.paint_roughness
 		chassis.material_override = paint
+\tvar spoiler := get_node_or_null("BodyKit/Spoiler") as Node3D
+	var front_bumper := get_node_or_null("BodyKit/FrontBumper") as Node3D
+	var rear_bumper := get_node_or_null("BodyKit/RearBumper") as Node3D
+	var side_skirts := get_node_or_null("BodyKit/SideSkirts") as Node3D
+	var hood := get_node_or_null("BodyKit/Hood") as MeshInstance3D
+	if spoiler:
+		spoiler.visible = int(config.spoiler_style) > 0
+		spoiler.scale = Vector3(1.0 + float(config.spoiler_style) * 0.12, 1.0, 1.0)
+	if front_bumper:
+		front_bumper.scale.x = 1.0 + float(config.bumper_style) * 0.08
+	if rear_bumper:
+		rear_bumper.scale.x = 1.0 + float(config.bumper_style) * 0.08
+	if side_skirts:
+		side_skirts.visible = int(config.skirt_style) > 0
+		side_skirts.scale.y = 1.0 + float(config.skirt_style) * 0.08
+	if hood and hood.material_override:
+		var hood_material := (hood.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+		hood_material.albedo_color = config.accent_color if int(config.hood_style) > 0 else config.paint_color
+		hood.material_override = hood_material
+		hood.visible = int(config.hood_style) > 0
 	for wheel in get_children():
 		if wheel is MeshInstance3D and wheel.name.begins_with("Wheel_") and wheel.material_override:
 			var rubber := (wheel.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
@@ -210,9 +230,48 @@ func _build_placeholder_car() -> void:
 			wheel.material_override = rubber
 			add_child(wheel)
 
+\tvar kit := Node3D.new()
+	kit.name = "BodyKit"
+	add_child(kit)
+	var accent := StandardMaterial3D.new()
+	accent.albedo_color = Color("#20d8ff")
+	accent.metallic = 0.35
+	accent.roughness = 0.3
+	_add_kit_box(kit, "FrontBumper", Vector3(0, 0.20, -1.98), Vector3(2.0, 0.24, 0.32), accent)
+	_add_kit_box(kit, "RearBumper", Vector3(0, 0.20, 1.98), Vector3(2.0, 0.24, 0.32), accent)
+	var skirts := Node3D.new()
+	skirts.name = "SideSkirts"
+	kit.add_child(skirts)
+	for side in [-1.0, 1.0]:
+		_add_kit_box(skirts, "Skirt", Vector3(side * 0.98, 0.12, 0.0), Vector3(0.16, 0.22, 2.6), accent)
+	var spoiler := Node3D.new()
+	spoiler.name = "Spoiler"
+	kit.add_child(spoiler)
+	_add_kit_box(spoiler, "Wing", Vector3(0, 1.12, 1.55), Vector3(2.1, 0.12, 0.42), accent)
+	for side in [-0.72, 0.72]:
+		_add_kit_box(spoiler, "Support", Vector3(side, 0.86, 1.55), Vector3(0.12, 0.48, 0.12), accent)
+	var hood := MeshInstance3D.new()
+	hood.name = "Hood"
+	var hood_mesh := BoxMesh.new()
+	hood_mesh.size = Vector3(1.1, 0.045, 1.0)
+	hood.mesh = hood_mesh
+	hood.position = Vector3(0, 0.79, -0.95)
+	hood.material_override = accent
+	kit.add_child(hood)
+
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(1.9, 1.1, 3.8)
 	collision.shape = shape
 	collision.position.y = 0.5
 	add_child(collision)
+
+func _add_kit_box(parent: Node3D, label: String, at: Vector3, dimensions: Vector3, material: StandardMaterial3D) -> void:
+	var part := MeshInstance3D.new()
+	part.name = label
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	part.mesh = mesh
+	part.position = at
+	part.material_override = material
+	parent.add_child(part)
