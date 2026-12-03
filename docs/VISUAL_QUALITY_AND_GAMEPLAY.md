@@ -23,9 +23,10 @@ The current procedural SphereMesh body/cabin and class proportions are an interm
 - AI traffic detection is refreshed on a short interval instead of scanning all race cars every physics frame.
 - EMP is a fourth pickup: it disrupts nearby rivals, cancels active boost and temporarily limits their speed. An active shield blocks EMP.
 - AI can use EMP when a rival is within its tactical range.
+- Four reusable track hazard zones are placed on every generated circuit: two boost strips and two oil patches. Each car has its own re-entry cooldown so one racer does not disable a hazard for everyone.
 
 ## Validation boundaries
 
 Automated Godot headless checks cover script parsing, main-scene startup, gameplay helper logic, rounded vehicle mesh types, vehicle class silhouette differences, drift/collision calculations, EMP rules and the TV render-scale default.
 
-These checks do not prove frame rate, visual quality, Android export success, GLES2 compatibility or operation on the physical TOKYO TV / Redmi phone. Hardware profiling and visual tuning are still required. The main Godot 4 project must not be assumed compatible with the TV's OpenGL ES 2.0 GPU; keep the isolated GLES2 investigation separate until its prototype is tested.
+These checks do not prove frame rate, visual quality, Android export success, GLES2 compatibility or operation on the physical TOKYO TV / Redmi phone. Hardware profiling and visual tuning are still required. The main Godot 4 project must not be assumed compatible with the TV's OpenGL ES 2.0 GPU; an isolated Godot 3.5.3 GLES2 renderer prototype now exists under `legacy_tv_gles2/`, but it is only a compatibility experiment, not a port or a TV hardware test.
