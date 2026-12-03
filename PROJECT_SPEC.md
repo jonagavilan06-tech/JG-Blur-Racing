@@ -4,9 +4,9 @@
 Create an original arcade racing game inspired by the broad gameplay feel of arcade combat racers. Do not copy Blur (2010) source code, tracks, models, textures, branding, music, UI, or other protected assets.
 
 ## Platforms
-- Android (primary)
+- Android phones
 - Android TV
-- Windows PC
+- No Windows release target
 
 ## Compatibility targets
 - Current Godot 4.4 Compatibility target: Android 6.0 (API 23) or newer with OpenGL ES 3.0. Android 5.0 is outside this engine's supported minimum.
@@ -17,7 +17,7 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 ## Core gameplay
 - Arcade driving, rival racers, fictional power-ups, collisions, events, championships, and progression.
 - Single-player and multiplayer modes.
-- Split-screen is a target for compatible PC/TV hardware; player count and performance must be validated per platform.
+- Split-screen is a target for compatible Android TV hardware; player count and performance must be validated on real TV devices. Phones focus on single-screen touch play and may join a TV session as controllers.
 - Configurable camera and control settings.
 
 ## Garage and progression
@@ -43,7 +43,7 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 ## Development principles
 - Build in integrated milestones; do not produce a new APK after every tiny change.
 - Keep source, assets, and documentation organized.
-- Validate Android, Android TV, and Windows separately.
+- Validate Android phones and Android TV separately.
 - Profile performance on actual target hardware before making compatibility claims.
 - Use original or appropriately licensed assets and document their licenses.
 
@@ -66,8 +66,8 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 - The phone-controller prototype hosts a token-protected HTTP controller page over local Wi-Fi and displays an offline-generated QR code. Each browser session receives an independent client identity and player slot; up to four total participants can combine phones and physical controllers. A J1 session identity regression was fixed, pending HTTP connections are capped, and regression tests cover persistent player slots. Android export preset now includes local network permissions and Android TV visibility; actual phone/TV networking remains untested.
 - A local career profile now persists credits, XP, level, races, wins, podiums and best finish. The first race loop is three laps; finishing shows a result screen and awards offline progression rewards. Career reward and save/load logic is covered by automated tests; full event/championship selection and vehicle unlock shop remain future work.
 - The garage now offers six original handling classes (street, sprint, muscle, drift, rally and GT) with different top speed, acceleration, braking, steering and grip values. These are tunings applied to the current placeholder car, not six completed 3D models.
-- Android and Windows Desktop export presets are included and validated by CI. They do not constitute exported builds. Godot 4.4 Compatibility requires OpenGL ES 3.0; the target TOKYO TV reports Mali-450/OpenGL ES 2.0, so the current Godot 4 build is not considered compatible with that TV without a separate GLES2/Godot 3.x technical route.
-- GitHub Actions imports the project, recursively loads all GDScript files, instantiates the main scene in a strict startup validation, performs a brief headless smoke test and runs logic tests for phone slots, persistent phone identities, career rewards/save data, vehicle performance profiles and track catalog metadata. Connected controllers, rendered split-screen output, real Wi-Fi transport and physical devices are not covered. Android APK and Windows executable export, real-device testing, detailed final vehicle art, online multiplayer, complete event selection, championship progression and vehicle unlock shop are not complete. No finished or device-tested game build is claimed.
+- Only the Android export preset is retained and validated by CI. Windows export has been removed from the project scope. They do not constitute exported builds. Godot 4.4 Compatibility requires OpenGL ES 3.0; the target TOKYO TV reports Mali-450/OpenGL ES 2.0, so the current Godot 4 build is not considered compatible with that TV without a separate GLES2/Godot 3.x technical route.
+- GitHub Actions imports the project, recursively loads all GDScript files, instantiates the main scene in a strict startup validation, performs a brief headless smoke test and runs logic tests for phone slots, persistent phone identities, career rewards/save data, vehicle performance profiles and track catalog metadata. Connected controllers, rendered split-screen output, real Wi-Fi transport and physical devices are not covered. Android APK export and real-device testing, detailed final vehicle art, online multiplayer, complete event selection, championship progression and vehicle unlock shop are not complete. No finished or device-tested game build is claimed.
 
 
 ## Offline QR for phone controller
@@ -100,3 +100,11 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 - El mando móvil por QR admite sesiones de navegador independientes y asigna cada teléfono a una plaza libre J1–J4. La plaza J1 puede ser un teléfono si ningún mando físico la ocupa; las demás plazas se combinan con mandos físicos hasta cuatro participantes. La conexión simultánea y la reconexión aún requieren pruebas reales.
 
 - Track catalog expanded to nine environments: coast, forest, neon city, desert, alien planet, orbital space, snowy mountains, volcano and canyon. Automated tests check all nine presets and key biome metadata.
+
+
+## Android-only target decision
+- Confirmed project scope: Android phones and Android TV only. Windows is not a release or development target; its export preset was removed.
+- Android APK preset: landscape, ARMv7 and ARM64, minimum API 23, target API 35, Android TV launcher visibility and local-network permissions.
+- Phone touch UI is responsive to screen size/orientation and provides steering, throttle, brake, boost, power-up, camera and pause actions.
+- Graphics settings panel adapts to smaller displays; the highest preset is labeled for powerful Android hardware, not desktop PCs.
+- Godot 4.4 Compatibility requires OpenGL ES 3.0. The TOKYO TV's reported Mali-450/OpenGL ES 2.0 remains a compatibility blocker requiring a separate GLES2 technical investigation.
