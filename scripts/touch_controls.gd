@@ -188,7 +188,7 @@ func _set_control_pressed(action: String, pressed: bool) -> void:
 		active.bg_color = active.bg_color.lightened(0.24)
 		active.border_color = Color.WHITE
 		active.shadow_size = 2
-	panel.add_theme_stylebox_override("panel", active)
+		panel.add_theme_stylebox_override("panel", active)
 	else:
 		panel.add_theme_stylebox_override("panel", style)
 
