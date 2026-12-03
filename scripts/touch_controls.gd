@@ -1,6 +1,6 @@
 extends CanvasLayer
-## On-screen controls for phones/tablets. Buttons map to the same Input actions
-## used by keyboard and physical gamepads, keeping input handling centralized.
+## On-screen controls for phones/tablets. They feed the same Input actions as
+## keyboard and gamepads, so gameplay code remains platform-independent.
 
 func _ready() -> void:
 	var root := Control.new()
@@ -13,9 +13,8 @@ func _ready() -> void:
 	_add_hold_button(root, "BOOST", "boost", Vector2(-108, -210), Vector2(88, 76), false)
 
 func _add_hold_button(parent: Control, caption: String, action: String, offset: Vector2, dimensions: Vector2, left_side: bool) -> void:
-	var button := TouchActionButton.new()
+	var button := Button.new()
 	button.text = caption
-	button.action_name = action
 	button.custom_minimum_size = dimensions
 	button.size = dimensions
 	button.anchor_left = 0.0 if left_side else 1.0
@@ -28,28 +27,12 @@ func _add_hold_button(parent: Control, caption: String, action: String, offset: 
 	button.offset_bottom = offset.y + dimensions.y
 	button.focus_mode = Control.FOCUS_NONE
 	button.modulate = Color(1, 1, 1, 0.78)
+	button.button_down.connect(_press_action.bind(action))
+	button.button_up.connect(_release_action.bind(action))
 	parent.add_child(button)
 
-class TouchActionButton extends Button:
-	var action_name := ""
-	var is_held := false
-	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventScreenTouch:
-			_set_held(event.pressed)
-		elif event is InputEventScreenDrag:
-			_set_held(true)
-	func _pressed() -> void:
-		_set_held(true)
-	func _button_up() -> void:
-		_set_held(false)
-	func _set_held(value: bool) -> void:
-		if action_name.is_empty() or is_held == value:
-			return
-		is_held = value
-		if value:
-			Input.action_press(action_name)
-		else:
-			Input.action_release(action_name)
-	func _exit_tree() -> void:
-		if is_held:
-			Input.action_release(action_name)
+func _press_action(action: String) -> void:
+	Input.action_press(action)
+
+func _release_action(action: String) -> void:
+	Input.action_release(action)
