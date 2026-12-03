@@ -303,6 +303,9 @@ func _reassign_phone_slots() -> void:
 				phone_input_received.emit(str(client_id), removed_player, neutral_controller_states())
 			phone_clients.erase(client_id)
 			continue
+		var previous_player := int(data.get("player", -1))
+		if previous_player >= 1 and previous_player <= 4 and previous_player != player_number:
+			phone_input_received.emit(str(client_id), previous_player, neutral_controller_states())
 		data["player"] = player_number
 		phone_clients[client_id] = data
 		occupied.append(player_number)
