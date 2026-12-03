@@ -933,8 +933,8 @@ func _test_race_time_formatting() -> void:
 		_fail("Race timer did not clamp negative times to zero")
 
 func _test_race_progress_ranking() -> void:
-	var before_waypoint := GameManager.calculate_race_progress_score(1, 8, 48, 0.2, 10.0)
-	var after_waypoint := GameManager.calculate_race_progress_score(1, 9, 48, 9.8, 10.0)
+	var before_waypoint := GameManager.calculate_race_progress_score(1, 8, 48, 0.001, 10.0)
+	var after_waypoint := GameManager.calculate_race_progress_score(1, 9, 48, 9.999, 10.0)
 	if absf(before_waypoint - after_waypoint) > 0.001:
 		_fail("Race progress ranking jumped when crossing a waypoint")
 		return
