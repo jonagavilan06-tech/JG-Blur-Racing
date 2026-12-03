@@ -23,6 +23,8 @@ func _run_all_tests() -> void:
 	_test_phone_slot_allocation()
 	_test_phone_session_identity()
 	_test_http_content_length_validation()
+	_test_phone_input_type_validation()
+	_test_career_save_data_validation()
 	_test_controller_slot_stability()
 	_test_career_progression()
 	_test_career_events_and_economy()
@@ -116,6 +118,29 @@ func _test_http_content_length_validation() -> void:
 		if bool(invalid.get("ok", false)):
 			_fail("Malformed, ambiguous or oversized HTTP body headers were accepted")
 			return
+
+func _test_phone_input_type_validation() -> void:
+	var valid := PhoneControllerServer.parse_controller_states({"accelerate": true, "brake": false, "boost": true})
+	if not bool(valid.get("ok", false)):
+		_fail("Valid boolean controller input was rejected")
+		return
+	var states: Dictionary = valid.get("states", {})
+	if not bool(states.get("accelerate", false)) or bool(states.get("brake", true)) or not bool(states.get("boost", false)):
+		_fail("Controller boolean states were not preserved")
+		return
+	for invalid_value in ["false", 1, null, {}]:
+		var invalid := PhoneControllerServer.parse_controller_states({"accelerate": invalid_value})
+		if bool(invalid.get("ok", false)):
+			_fail("Non-boolean controller input was accepted")
+			return
+
+func _test_career_save_data_validation() -> void:
+	var valid := CareerProgression.sanitize_event_wins({"coast": 3, "forest": 0, "metro": -2, "": 8, 7: 2})
+	if int(valid.get("coast", 0)) != 3 or int(valid.get("forest", -1)) != 0 or valid.has("metro") or valid.has("") or valid.has("7"):
+		_fail("Career event-win save data was not sanitized correctly")
+		return
+	if not CareerProgression.sanitize_event_wins("corrupt").is_empty():
+		_fail("Invalid career event-win save data was not safely rejected")
 
 func _test_controller_slot_stability() -> void:
 	var initial := ControllerManager.reconcile_slots([], [4, 7], {4: "DualSense", 7: "Xbox"})
