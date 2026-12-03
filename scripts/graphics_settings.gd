@@ -26,6 +26,7 @@ var info_label: Label
 
 func _ready() -> void:
 	layer = 10
+	add_to_group("graphics_settings")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	selected_preset = get_default_profile(OS.has_feature("android"), DisplayServer.is_touchscreen_available())
 	var config := ConfigFile.new()
@@ -65,7 +66,7 @@ func _apply_weather_quality() -> void:
 	for particles in get_tree().get_nodes_in_group("graphics_weather"):
 		if is_instance_valid(particles):
 			var base_amount := int(particles.get_meta("base_amount", particles.amount))
-			particles.amount = clampi(roundi(float(base_amount) * factor), 8, 128)
+			particles.amount = clampi(roundi(float(base_amount) * factor), 4, 128)
 
 func _build_panel() -> void:
 	var root := Control.new()
