@@ -65,6 +65,12 @@ Development is organized into integrated milestones. The current prototype inclu
 - Vehicle class selection and body-kit shop lookup validate catalog indices, part names and style ranges.
 - Garage save errors are surfaced in the garage notice instead of being silently ignored.
 
+## Race progression and circuit records
+- Waypoint and lap progression now updates for keyboard, touchscreen, physical gamepad and phone-controlled human racers; AI keeps its separate waypoint logic.
+- Crossing the final route waypoint wraps to the start and increments the lap exactly once.
+- Best-lap times are stored independently for each circuit and career event, so a fast lap on one route no longer replaces another route's record.
+- Legacy single best-lap saves remain readable, while new timing records reject malformed keys, non-finite values and implausible times.
+
 ## Build validation
 GitHub Actions imports the project, recursively loads every GDScript file, instantiates the main scene, starts a headless smoke test and runs gameplay, multiplayer, career, vehicle, track and Android-export configuration tests. These checks do not simulate connected controllers, verify rendered split-screen output, Wi-Fi networking or physical devices. An Android APK export preset is included with ARMv7/ARM64, API 23 minimum, API 35 target, landscape orientation, Android TV visibility and local-network permissions. The preset is not itself an APK: export templates, JDK/SDK setup and a real device build are still required. See `docs/ANDROID_EXPORT.md` and `docs/TV_GLES2_COMPATIBILITY.md`.
 
