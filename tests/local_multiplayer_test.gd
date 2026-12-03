@@ -36,6 +36,7 @@ func _run_all_tests() -> void:
 	_test_career_counter_sanitization()
 	_test_game_configuration_sanitization()
 	_test_garage_saved_index_validation()
+	_test_career_result_validation()
 	_test_career_progression()
 	_test_career_events_and_economy()
 	_test_career_shop_catalog()
@@ -262,6 +263,26 @@ func _test_garage_saved_index_validation() -> void:
 		return
 	if Garage.sanitize_index(2.6, 7) != 3:
 		_fail("Garage numeric saved indices were not normalized consistently")
+
+func _test_career_result_validation() -> void:
+	var valid := CareerProgression.sanitize_race_result(2, 4)
+	if not bool(valid.get("ok", false)) or int(valid.get("position", 0)) != 2 or int(valid.get("total", 0)) != 4:
+		_fail("Valid race result was rejected or altered")
+		return
+	for invalid_result in [[0, 4], [5, 4], [1, 0], [1, 65], [-1, 4], ["1", 4], [1, 4.5]]:
+		var rejected := CareerProgression.sanitize_race_result(invalid_result[0], invalid_result[1])
+		if bool(rejected.get("ok", false)):
+			_fail("Invalid race result was accepted: %s" % str(invalid_result))
+			return
+	var career := CareerProgression.new()
+	career.save_path = "user://jg_blur_invalid_race_test.cfg"
+	career.credits = 900
+	career.races_completed = 3
+	var rejected_reward := career.record_race(0, 4, "coast")
+	if bool(rejected_reward.get("ok", false)) or career.credits != 900 or career.races_completed != 3:
+		_fail("Rejected race result incorrectly changed career rewards or statistics")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
+	career.free()
 
 func _test_career_progression() -> void:
 	var career := CareerProgression.new()
@@ -765,6 +786,12 @@ func _test_drift_and_collision_physics() -> void:
 	var hard_bounce := ArcadeCar.calculate_collision_bounce(-35.0, 1.0)
 	if no_bounce != 0.0 or hard_bounce <= 0.0 or hard_bounce > 7.5:
 		_fail("Collision rebound impulse is missing or exceeds its safety cap")
+		return
+	if ArcadeCar.sanitize_collision_impact(NAN) != 0.0 or ArcadeCar.sanitize_collision_impact(INF) != 0.0 or ArcadeCar.sanitize_collision_impact(-1.0) != 0.0 or ArcadeCar.sanitize_collision_impact(2.0) != 1.0:
+		_fail("Collision impact sanitizer did not reject non-finite or clamp out-of-range values")
+		return
+	if ArcadeCar.calculate_collision_speed(INF, 1.0) != 0.0 or ArcadeCar.calculate_collision_bounce(NAN, 1.0) != 0.0:
+		_fail("Collision calculations allowed non-finite velocity values")
 		return
 	var no_collision_retention := ArcadeCar.calculate_collision_tangent_retention(0.0)
 	var hard_collision_retention := ArcadeCar.calculate_collision_tangent_retention(1.0)
