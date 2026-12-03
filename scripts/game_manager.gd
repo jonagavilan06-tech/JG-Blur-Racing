@@ -129,7 +129,13 @@ func _ready() -> void:
 		best_lap_records = sanitize_best_lap_records(timing_config.get_value("timing", "best_laps", {}))
 		var legacy_best := timing_config.get_value("timing", "best_lap", 0.0)
 		var safe_legacy := float(legacy_best) if (typeof(legacy_best) == TYPE_INT or typeof(legacy_best) == TYPE_FLOAT) and is_finite(float(legacy_best)) else 0.0
-		best_lap_seconds = float(best_lap_records.get(_get_timing_record_id(), clampf(safe_legacy, 0.0, 86400.0)))
+		var timing_id := _get_timing_record_id()
+		if best_lap_records.has(timing_id):
+			best_lap_seconds = float(best_lap_records[timing_id])
+		elif best_lap_records.is_empty():
+			best_lap_seconds = clampf(safe_legacy, 0.0, 86400.0)
+		else:
+			best_lap_seconds = 0.0
 	var weather_config := ConfigFile.new()
 	if weather_config.load("user://jg_blur_weather.cfg") == OK:
 		current_weather_id = sanitize_weather_id(str(weather_config.get_value("weather", "selected", track_data.get("weather", "clear"))), str(track_data.get("weather", "clear")))
