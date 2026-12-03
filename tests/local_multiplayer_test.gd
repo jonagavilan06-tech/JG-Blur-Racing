@@ -2,6 +2,7 @@ extends SceneTree
 
 const PhoneControllerServer = preload("res://scripts/phone_controller_server.gd")
 const ArcadeCar = preload("res://scripts/arcade_car.gd")
+const PowerupPickup = preload("res://scripts/powerup_pickup.gd")
 const CareerProgression = preload("res://scripts/career_progression.gd")
 const VehicleCatalog = preload("res://scripts/vehicle_catalog.gd")
 const VehicleCustomization = preload("res://scripts/vehicle_customization.gd")
@@ -53,6 +54,7 @@ func _run_all_tests() -> void:
 	_test_track_hazard_effects()
 	_test_surface_hazard_profiles()
 	_test_mobile_touch_controls()
+	await _test_powerup_visual_container()
 	_test_android_graphics_defaults()
 	_test_virtual_car_input()
 	_test_ai_driving_profiles()
@@ -846,6 +848,19 @@ func _test_mobile_touch_controls() -> void:
 			_fail("Mobile touch layer is missing hit detection for: %s" % required_action)
 			controls.free()
 			return
+	var viewport_rect := get_root().get_visible_rect()
+	for action in controls.control_hitboxes.keys():
+		var bounds: Rect2 = controls.control_hitboxes[action]
+		if not viewport_rect.encloses(bounds):
+			_fail("Touch control was positioned outside the visible phone screen: %s" % action)
+			controls.free()
+			return
+	var brake_bounds: Rect2 = controls.control_hitboxes["brake"]
+	var pedal_bounds: Rect2 = controls.control_hitboxes["accelerate"]
+	if brake_bounds.size.x < 100.0 or pedal_bounds.size.y < 150.0:
+		_fail("Brake and accelerator pedals are too small for reliable touch input")
+		controls.free()
+		return
 	var accelerate_rect: Rect2 = controls.control_hitboxes["accelerate"]
 	var steer_rect: Rect2 = controls.control_hitboxes["steer_right"]
 	var accelerate_touch := InputEventScreenTouch.new()
@@ -1277,6 +1292,28 @@ func _test_powerup_pickup_lane_layout() -> void:
 		return
 	if GameManager.calculate_powerup_pickup_position(PackedVector3Array(), 0, 0.0) != Vector3.ZERO:
 		_fail("Power-up placement did not safely handle an empty route")
+
+func _test_powerup_visual_container() -> void:
+	var pickup := PowerupPickup.new()
+	pickup.power_type = "shield"
+	root.add_child(pickup)
+	await process_frame
+	if not is_instance_valid(pickup.visual):
+		_fail("Power-up pickup did not create its visual container")
+		pickup.queue_free()
+		return
+	for required_part in ["PowerupContainer", "PowerupFace", "PowerupMark", "PowerupName", "PowerupEnergyRing", "PowerupTopGlow"]:
+		if pickup.visual.get_node_or_null(required_part) == null:
+			_fail("Power-up visual is missing a required component: %s" % required_part)
+			pickup.queue_free()
+			return
+	var mark := pickup.visual.get_node("PowerupMark") as Label3D
+	if mark.text != "S" or not is_instance_valid(pickup.power_light):
+		_fail("Power-up type marker or colored glow light was not configured")
+		pickup.queue_free()
+		return
+	pickup.queue_free()
+	await process_frame
 
 func _test_player_race_progress() -> void:
 	var before_line := ArcadeCar.advance_race_progress(12, 2, 48, 9.0)
