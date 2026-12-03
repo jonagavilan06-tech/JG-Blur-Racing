@@ -280,6 +280,16 @@ func _test_vehicle_performance_profiles() -> void:
 	car.apply_customization(customization)
 	if not is_equal_approx(car.brake_force, 46.0) or not is_equal_approx(car.vehicle_grip, 1.14):
 		_fail("Track prototype handling profile was not applied")
+		car.free()
+		return
+	if car.suspension_response <= 1.0 or car.body_roll_factor >= 1.0:
+		_fail("Track prototype suspension or body-roll profile was not applied")
+		car.free()
+		return
+	customization.vehicle_class = 7
+	car.apply_customization(customization)
+	if car.suspension_response >= 1.0 or car.body_roll_factor <= 1.0:
+		_fail("Off-road suspension did not use a softer, higher-roll setup")
 	car.free()
 
 func _test_vehicle_visual_meshes() -> void:
