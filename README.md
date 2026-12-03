@@ -49,6 +49,14 @@ Development is organized into integrated milestones. The current prototype inclu
 - Vehicle customization resources sanitize material values, ride height, wheel scale and style indices when copied for editing.
 - Automated tests cover malformed and out-of-range values for these systems. These are code-level safeguards; they do not replace device testing.
 
+## Controles, efectos y perfiles de rendimiento
+- Los estados recibidos desde mandos externos se filtran contra las ocho acciones permitidas y solo aceptan valores booleanos.
+- Los efectos temporales de carrera rechazan duraciones no finitas o negativas y limitan su duración máxima; los multiplicadores inválidos usan valores neutros seguros.
+- Las sesiones de mando por teléfono validan claves numéricas de 12 dígitos y solo reservan plazas de jugador con números enteros válidos.
+- Los peligros de pista, diseños de circuito y climas se normalizan a los presets admitidos antes de aplicarse.
+- Los perfiles gráficos desconocidos vuelven al perfil TV; los presupuestos de partículas permiten desactivación real y mantienen un máximo controlado.
+- Las pruebas automáticas incluyen entradas corruptas, límites de efectos, claves de sesión, reservas de jugadores y presets de gráficos/circuitos.
+
 ## Build validation
 GitHub Actions imports the project, recursively loads every GDScript file, instantiates the main scene, starts a headless smoke test and runs gameplay, multiplayer, career, vehicle, track and Android-export configuration tests. These checks do not simulate connected controllers, verify rendered split-screen output, Wi-Fi networking or physical devices. An Android APK export preset is included with ARMv7/ARM64, API 23 minimum, API 35 target, landscape orientation, Android TV visibility and local-network permissions. The preset is not itself an APK: export templates, JDK/SDK setup and a real device build are still required. See `docs/ANDROID_EXPORT.md` and `docs/TV_GLES2_COMPATIBILITY.md`.
 
