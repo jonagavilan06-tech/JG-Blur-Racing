@@ -7,6 +7,7 @@ const Garage = preload("res://scripts/garage.gd")
 const PowerupPickup = preload("res://scripts/powerup_pickup.gd")
 const TrackCatalog = preload("res://scripts/track_catalog.gd")
 const TrackBuilder = preload("res://scripts/track_builder.gd")
+const GraphicsSettings = preload("res://scripts/graphics_settings.gd")
 
 const TRACK_POINT_COUNT := 48
 const TRACK_RADIUS_X := 36.0
@@ -26,6 +27,7 @@ var position_label: Label
 var power_label: Label
 var garage_ui: CanvasLayer
 var paused := false
+var graphics_ui: CanvasLayer
 
 func _ready() -> void:
 	var track_config := ConfigFile.new()
@@ -62,6 +64,10 @@ func _build_environment() -> void:
 	sun.rotation_degrees = Vector3(-48.0, -25.0, 0.0)
 	sun.light_energy = 0.75 if track_data.get("weather", "clear") in ["rain", "mist", "sandstorm", "ion_storm"] else 1.1
 	add_child(sun)
+	graphics_ui = GraphicsSettings.new()
+	graphics_ui.name = "GraphicsSettings"
+	add_child(graphics_ui)
+	graphics_ui.configure(world, sun)
 
 func _generate_route() -> void:
 	track_builder = TrackBuilder.new()
@@ -160,6 +166,17 @@ func _build_hud() -> void:
 	garage_button.offset_bottom = 62
 	garage_button.pressed.connect(_toggle_garage)
 	canvas.add_child(garage_button)
+
+	var graphics_button := Button.new()
+	graphics_button.text = "GRÁFICOS"
+	graphics_button.anchor_left = 1.0
+	graphics_button.anchor_right = 1.0
+	graphics_button.offset_left = -492
+	graphics_button.offset_top = 18
+	graphics_button.offset_right = -382
+	graphics_button.offset_bottom = 62
+	graphics_button.pressed.connect(_toggle_graphics)
+	canvas.add_child(graphics_button)
 
 	var pause_button := Button.new()
 	pause_button.text = "PAUSA"
@@ -263,6 +280,10 @@ func _nearest_route_index(world_position: Vector3) -> int:
 			best_distance = distance
 			best_index = i
 	return best_index
+
+func _toggle_graphics() -> void:
+	if is_instance_valid(graphics_ui):
+		graphics_ui.toggle_panel()
 
 func _toggle_pause() -> void:
 	paused = not paused
