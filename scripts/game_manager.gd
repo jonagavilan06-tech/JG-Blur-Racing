@@ -221,7 +221,7 @@ func _build_hud() -> void:
 	power_label.text = "PODER: VACÍO  |  E / BOTÓN X"
 	stack.add_child(power_label)
 
-\tvar map_button := Button.new()
+	var map_button := Button.new()
 	map_button.text = "MAPA"
 	map_button.anchor_left = 1.0
 	map_button.anchor_right = 1.0
