@@ -4,6 +4,9 @@ extends CanvasLayer
 var controls_root: Control
 const TOUCH_ACTIONS := ["steer_left", "steer_right", "brake", "accelerate", "use_powerup", "boost", "change_camera", "pause_game"]
 
+static func should_create_for_device(is_mobile: bool, touchscreen_available: bool) -> bool:
+	return is_mobile or touchscreen_available
+
 func _ready() -> void:
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
