@@ -1099,11 +1099,13 @@ func _finish_race() -> void:
 	else:
 		reward = career_progression.record_race(place, total_racers, current_track_id)
 	var level_message := "\n¡SUBISTE AL NIVEL %d!" % int(reward["level"]) if bool(reward["level_up"]) else ""
-	race_result_label.text = "%s: %s\nPosición final: %d / %d\nRecompensa: %d créditos\nExperiencia: +%d XP%s\n\nEl progreso se guarda en este dispositivo." % [
+	race_result_label.text = "%s: %s\nPosición final: %d / %d\nTiempo total: %s\nMejor vuelta: %s\nRecompensa: %d créditos\nExperiencia: +%d XP%s\n\nEl progreso se guarda en este dispositivo." % [
 		"Evento" if not current_event_id.is_empty() else "Circuito",
 		str(current_event_data.get("name", track_data.get("name", current_track_id))),
 		place,
 		total_racers,
+		format_race_time(race_elapsed_seconds),
+		format_race_time(best_lap_seconds) if best_lap_seconds > 0.0 else "--:--.--",
 		int(reward["credits"]),
 		int(reward["xp"]),
 		level_message
