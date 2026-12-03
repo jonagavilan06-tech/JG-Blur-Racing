@@ -42,6 +42,7 @@ var phone_qr_url_label: Label
 var controller_manager: Node
 var controller_status_panel: PanelContainer
 var controller_status_label: Label
+var local_player_cars: Dictionary = {}
 var camera_rig: Node3D
 var chase_camera: Camera3D
 var camera_mode := 0
@@ -70,6 +71,7 @@ func _ready() -> void:
 	controller_manager.name = "ControllerManager"
 	add_child(controller_manager)
 	controller_manager.assignments_changed.connect(_on_controller_assignments_changed)
+	_sync_local_players()
 	_build_hud()
 	_build_garage()
 	_build_touch_controls()
@@ -380,6 +382,51 @@ func _build_hud() -> void:
 	canvas.add_child(pause_button)
 
 func _on_controller_assignments_changed(_slots: Array[Dictionary]) -> void:
+	_sync_local_players()
+	if is_instance_valid(controller_status_label) and is_instance_valid(controller_manager):
+		controller_status_label.text = controller_manager.call("get_status_text")
+
+func _sync_local_players() -> void:
+	if not is_instance_valid(controller_manager) or not is_instance_valid(player):
+		return
+	controller_manager.call("refresh_devices")
+	var slots: Array = controller_manager.get("slots")
+	var connected_ids: Array[int] = []
+	for slot in slots:
+		var device_id := int(slot["device_id"])
+		var player_number := int(slot["player"])
+		connected_ids.append(device_id)
+		if player_number == 1:
+			player.local_player_controlled = true
+			player.player_device_id = device_id
+			player.local_player_number = 1
+			local_player_cars[device_id] = player
+		elif not local_player_cars.has(device_id):
+			var extra_car := ArcadeCar.new()
+			extra_car.name = "LocalPlayer%d" % player_number
+			extra_car.local_player_controlled = true
+			extra_car.player_device_id = device_id
+			extra_car.local_player_number = player_number
+			extra_car.ai_waypoints = route
+			extra_car.surface_grip = float(track_data.get("grip", 1.0))
+			extra_car.race_waypoint_index = 1
+			extra_car.position = route[0] + Vector3(float(player_number - 1) * 2.4, 0.1, -5.0)
+			extra_car.rotation.y = -PI * 0.5
+			add_child(extra_car)
+			local_player_cars[device_id] = extra_car
+	for existing_id in local_player_cars.keys():
+		if not connected_ids.has(int(existing_id)):
+			var old_car: Node = local_player_cars[existing_id]
+			if old_car == player:
+				player.local_player_controlled = false
+				player.player_device_id = -1
+			elif is_instance_valid(old_car):
+				old_car.queue_free()
+			local_player_cars.erase(existing_id)
+	if is_instance_valid(controller_status_label):
+		controller_status_label.text = controller_manager.call("get_status_text")
+
+func _toggle_controller_status() -> void:
 	if is_instance_valid(controller_status_label) and is_instance_valid(controller_manager):
 		controller_status_label.text = controller_manager.call("get_status_text")
 
