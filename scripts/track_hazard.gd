@@ -54,13 +54,28 @@ func _ready() -> void:
 	add_child(visual)
 	body_entered.connect(_on_body_entered)
 
+static func is_retrigger_blocked(last_trigger_value: Variant, now_ms: int, cooldown_ms: int = REENTRY_COOLDOWN_MS) -> bool:
+	if typeof(last_trigger_value) != TYPE_INT or now_ms < 0 or cooldown_ms <= 0:
+		return false
+	var last_trigger := int(last_trigger_value)
+	if last_trigger < 0 or last_trigger > now_ms:
+		return false
+	return now_ms - last_trigger < cooldown_ms
+
 func _on_body_entered(body: Node3D) -> void:
 	if not body.is_in_group("race_cars"):
 		return
 	var car_id := body.get_instance_id()
 	var now := Time.get_ticks_msec()
-	if now - int(last_trigger_by_car.get(car_id, -REENTRY_COOLDOWN_MS)) < REENTRY_COOLDOWN_MS:
+	if is_retrigger_blocked(last_trigger_by_car.get(car_id, null), now):
 		return
+	if last_trigger_by_car.size() >= 128:
+		for stored_id in last_trigger_by_car.keys():
+			var stored_time := int(last_trigger_by_car[stored_id])
+			if now - stored_time > 60000 or not is_instance_valid(instance_from_id(int(stored_id))):
+				last_trigger_by_car.erase(stored_id)
+		if last_trigger_by_car.size() >= 128:
+			last_trigger_by_car.clear()
 	last_trigger_by_car[car_id] = now
 	var effect := get_effect_profile(hazard_type)
 	if hazard_type == "boost" and body.has_method("grant_track_boost"):
