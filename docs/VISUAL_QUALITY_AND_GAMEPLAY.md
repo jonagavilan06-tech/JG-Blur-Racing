@@ -28,11 +28,12 @@ The current procedural SphereMesh body/cabin and class proportions are an interm
 - The main HUD and split-screen standings share one per-frame racer-group snapshot to avoid repeatedly querying the scene tree for each viewport.
 - AI traffic detection is refreshed on a short interval instead of scanning all race cars every physics frame.
 - EMP is a fourth pickup: it disrupts nearby rivals, cancels active boost and temporarily limits their speed. An active shield blocks EMP.
-- AI can use EMP when a rival is within its tactical range.
+- AI can use EMP when a rival is within its tactical range, and uses its shield to clear active slow, oil-slip or EMP effects.
+- AI tactical distance scans for EMP/Pulse are throttled to five checks per second and share one racer-list pass for both nearest-rival and nearest-human distances.
 - Four reusable track hazard zones are placed on every generated circuit: two boost strips and two oil patches. Oil reduces speed and traction temporarily; a shield protects against its effect. Boost strips grant a short boost unless EMP is active. Each car has its own re-entry cooldown so one racer does not disable a hazard for everyone.
 
 ## Validation boundaries
 
-Automated Godot headless checks cover script parsing, main-scene startup, gameplay helper logic, rounded vehicle mesh types, vehicle class silhouette differences, drift/collision calculations (including lateral impact damping), shield cleansing, EMP rules and the TV render-scale default.
+Automated Godot headless checks cover script parsing, main-scene startup, gameplay helper logic, rounded vehicle mesh types, vehicle class silhouette differences, drift/collision calculations (including lateral impact damping), shield cleansing, AI defensive decisions, EMP/Pulse tactical ranges and the TV render-scale default.
 
 These checks do not prove frame rate, visual quality, Android export success, GLES2 compatibility or operation on the physical TOKYO TV / Redmi phone. Hardware profiling and visual tuning are still required. The main Godot 4 project must not be assumed compatible with the TV's OpenGL ES 2.0 GPU; an isolated Godot 3.5.3 GLES2 renderer prototype now exists under `legacy_tv_gles2/`, but it is only a compatibility experiment, not a port or a TV hardware test.
