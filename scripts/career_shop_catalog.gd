@@ -13,8 +13,15 @@ const UNLOCKS := {
 	"hood:3": {"id":"hood_carbon","name":"Capó de carbono","price":700,"level":4}
 }
 
+static func sanitize_part_id(part: String) -> String:
+	var candidate := part.strip_edges().to_lower()
+	return candidate if candidate in ["spoiler", "bumper", "skirt", "hood"] else ""
+
 static func get_unlock(part: String, style_index: int) -> Dictionary:
-	return UNLOCKS.get("%s:%d" % [part, style_index], {}).duplicate(true)
+	var safe_part := sanitize_part_id(part)
+	if safe_part.is_empty() or style_index < 0 or style_index > 3:
+		return {}
+	return UNLOCKS.get("%s:%d" % [safe_part, style_index], {}).duplicate(true)
 
 static func get_all() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
