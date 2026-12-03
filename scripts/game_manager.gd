@@ -28,6 +28,9 @@ var garage_ui: CanvasLayer
 var paused := false
 
 func _ready() -> void:
+	var track_config := ConfigFile.new()
+	if track_config.load("user://jg_blur_track.cfg") == OK:
+		current_track_id = str(track_config.get_value("track", "selected", "coast"))
 	track_data = TrackCatalog.get_track(current_track_id)
 	_build_environment()
 	_generate_route()
@@ -136,6 +139,17 @@ func _build_hud() -> void:
 	power_label.text = "PODER: VACÍO  |  E / BOTÓN X"
 	stack.add_child(power_label)
 
+\tvar map_button := Button.new()
+	map_button.text = "MAPA"
+	map_button.anchor_left = 1.0
+	map_button.anchor_right = 1.0
+	map_button.offset_left = -372
+	map_button.offset_top = 18
+	map_button.offset_right = -262
+	map_button.offset_bottom = 62
+	map_button.pressed.connect(_cycle_track)
+	canvas.add_child(map_button)
+
 	var garage_button := Button.new()
 	garage_button.text = "GARAGE"
 	garage_button.anchor_left = 1.0
@@ -174,6 +188,15 @@ func _build_garage() -> void:
 	garage_ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(garage_ui)
 	garage_ui.set_target(player)
+
+func _cycle_track() -> void:
+	var ids: PackedStringArray = TrackCatalog.get_ids()
+	var current_index := ids.find(current_track_id)
+	current_track_id = ids[(current_index + 1) % ids.size()]
+	var track_config := ConfigFile.new()
+	track_config.set_value("track", "selected", current_track_id)
+	track_config.save("user://jg_blur_track.cfg")
+	get_tree().reload_current_scene()
 
 func _toggle_garage() -> void:
 	if is_instance_valid(garage_ui) and garage_ui.panel:
