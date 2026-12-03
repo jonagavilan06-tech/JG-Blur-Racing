@@ -1,6 +1,6 @@
 extends RefCounted
 class_name VehicleCatalog
-## Six original handling classes. These are tuning profiles, not licensed real-world cars.
+## Ten original handling classes. These are tuning profiles, not licensed real-world cars.
 
 const VEHICLES := [
 	{"id": "street", "name": "Callejero", "top_speed": 40.0, "acceleration": 25.0, "braking": 38.0, "steering": 1.9, "grip": 1.0},
