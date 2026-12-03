@@ -57,6 +57,14 @@ Development is organized into integrated milestones. The current prototype inclu
 - Los perfiles gráficos desconocidos vuelven al perfil TV; los presupuestos de partículas permiten desactivación real y mantienen un máximo controlado.
 - Las pruebas automáticas incluyen entradas corruptas, límites de efectos, claves de sesión, reservas de jugadores y presets de gráficos/circuitos.
 
+## Career, touch and camera reliability
+- Career saves restore the race counter through the same `races_completed` field used by race recording, and experience rewards use one bounded level-up routine with a maximum level.
+- The career event economy limits race participant counts and keeps cumulative event-win totals within a safe range.
+- Mobile touch actions are explicitly released when the control overlay is rebuilt after a screen resize or removed during a scene change, preventing stuck acceleration or steering.
+- Split-screen chase-camera distances, heights, smoothing and frame delta are sanitized before use.
+- Vehicle class selection and body-kit shop lookup validate catalog indices, part names and style ranges.
+- Garage save errors are surfaced in the garage notice instead of being silently ignored.
+
 ## Build validation
 GitHub Actions imports the project, recursively loads every GDScript file, instantiates the main scene, starts a headless smoke test and runs gameplay, multiplayer, career, vehicle, track and Android-export configuration tests. These checks do not simulate connected controllers, verify rendered split-screen output, Wi-Fi networking or physical devices. An Android APK export preset is included with ARMv7/ARM64, API 23 minimum, API 35 target, landscape orientation, Android TV visibility and local-network permissions. The preset is not itself an APK: export templates, JDK/SDK setup and a real device build are still required. See `docs/ANDROID_EXPORT.md` and `docs/TV_GLES2_COMPATIBILITY.md`.
 
