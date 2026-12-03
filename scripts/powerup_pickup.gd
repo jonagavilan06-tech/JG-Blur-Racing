@@ -2,7 +2,7 @@ extends Area3D
 class_name PowerupPickup
 ## Original arcade power-up pickup. Reappears after a short cooldown.
 
-@export_enum("pulse", "shield", "surge") var power_type := "pulse"
+@export_enum("pulse", "shield", "surge", "emp") var power_type := "pulse"
 const RESPAWN_SECONDS := 9.0
 var visual: MeshInstance3D
 
@@ -32,6 +32,9 @@ func _ready() -> void:
 		"surge":
 			material.albedo_color = Color("#ffe34d")
 			material.emission = Color("#ffb300")
+		"emp":
+			material.albedo_color = Color("#c58aff")
+			material.emission = Color("#963cff")
 	visual.material_override = material
 	add_child(visual)
 	body_entered.connect(_on_body_entered)
