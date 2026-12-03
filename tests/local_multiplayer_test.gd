@@ -679,6 +679,14 @@ func _test_track_catalog() -> void:
 		_fail("Generated circuit is missing its illuminated start and finish gantry")
 		builder.free()
 		return
+	if builder.get_node_or_null("CircuitGantryBeam") == null or builder.get_node_or_null("CircuitGantrySupport") == null:
+		_fail("Expanded circuit is missing its overhead racing gantries")
+		builder.free()
+		return
+	if builder.get_node_or_null("GrandstandRoof") == null or builder.get_node_or_null("GrandstandSeatRow") == null:
+		_fail("Expanded circuit is missing its roadside grandstands")
+		builder.free()
+		return
 	builder.free()
 	var valid_visuals := TrackBuilder.sanitize_visuals({"ground": Color.BLUE, "road": Color.GRAY, "barrier": Color.WHITE, "biome": "canyon"})
 	if valid_visuals["ground"] != Color.BLUE or str(valid_visuals["biome"]) != "canyon":
