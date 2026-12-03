@@ -155,6 +155,7 @@ func _build_hud() -> void:
 func _build_garage() -> void:
 	garage_ui = Garage.new()
 	garage_ui.name = "GarageUI"
+	garage_ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(garage_ui)
 	garage_ui.set_target(player)
 
