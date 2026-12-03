@@ -2,12 +2,14 @@ extends SceneTree
 
 const PhoneControllerServer = preload("res://scripts/phone_controller_server.gd")
 const ArcadeCar = preload("res://scripts/arcade_car.gd")
+const CareerProgression = preload("res://scripts/career_progression.gd")
 
 var test_failed := false
 
 func _initialize() -> void:
 	_test_phone_slot_allocation()
 	_test_phone_session_identity()
+	_test_career_progression()
 	_test_virtual_car_input()
 	if test_failed:
 		quit(1)
@@ -61,6 +63,30 @@ func _test_phone_session_identity() -> void:
 		return
 	if not server._is_new_phone_session({"player": -1}):
 		_fail("A phone with an invalid player slot was not detected as new")
+
+func _test_career_progression() -> void:
+	var career := CareerProgression.new()
+	career.save_path = "user://jg_blur_career_test.cfg"
+	career.credits = 0
+	career.experience = 0
+	career.level = 1
+	career.races_completed = 0
+	career.victories = 0
+	career.podiums = 0
+	career.best_position = 0
+	var reward := career.record_race(1, 4, "coast")
+	if int(reward["credits"]) != 500 or int(reward["xp"]) != 140:
+		_fail("First-place career rewards are incorrect")
+		return
+	if career.races_completed != 1 or career.victories != 1 or career.podiums != 1:
+		_fail("Career race, victory or podium statistics were not updated")
+		return
+	var loaded := CareerProgression.new()
+	loaded.save_path = career.save_path
+	loaded.load_profile()
+	if loaded.credits != 500 or loaded.last_event != "coast":
+		_fail("Career profile did not persist to local storage")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
 
 func _test_virtual_car_input() -> void:
 	var car := ArcadeCar.new()
