@@ -924,6 +924,9 @@ func _process(_delta: float) -> void:
 				held_power
 			]
 
+	if not race_finished and is_instance_valid(player) and player.race_laps >= race_lap_target:
+		_finish_race()
+
 func _nearest_route_index(world_position: Vector3) -> int:
 	var best_index := 0
 	var best_distance := INF
@@ -967,3 +970,51 @@ func _toggle_camera() -> void:
 		chase_camera.position = Vector3(0.0, 1.2, 5.5)
 		chase_camera.rotation_degrees = Vector3(-12.0, 0.0, 0.0)
 		chase_camera.fov = 72.0
+
+
+func _calculate_race_position(target_car: Node3D) -> int:
+	var target_progress := int(target_car.get("race_laps")) * route.size() + int(target_car.get("race_waypoint_index"))
+	var place := 1
+	var racers := get_tree().get_nodes_in_group("race_cars")
+	for racer in racers:
+		if racer == target_car or not is_instance_valid(racer):
+			continue
+		var racer_progress := int(racer.get("race_laps")) * route.size() + int(racer.get("race_waypoint_index"))
+		if racer_progress > target_progress:
+			place += 1
+	return place
+
+func _finish_race() -> void:
+	if race_finished or not is_instance_valid(player) or not is_instance_valid(race_result_panel):
+		return
+	race_finished = true
+	var total_racers := get_tree().get_nodes_in_group("race_cars").size()
+	var place := _calculate_race_position(player)
+	var reward: Dictionary = career_progression.record_race(place, total_racers, current_track_id)
+	var level_message := "\n¡SUBISTE AL NIVEL %d!" % int(reward["level"]) if bool(reward["level_up"]) else ""
+	race_result_label.text = "Circuito: %s\nPosición final: %d / %d\nRecompensa: %d créditos\nExperiencia: +%d XP%s\n\nEl progreso se guarda en este dispositivo." % [
+		str(track_data.get("name", current_track_id)),
+		place,
+		total_racers,
+		int(reward["credits"]),
+		int(reward["xp"]),
+		level_message
+	]
+	career_info_label.text = career_progression.get_summary()
+	race_result_panel.visible = true
+	paused = true
+	get_tree().paused = true
+
+func _toggle_career_panel() -> void:
+	if not is_instance_valid(career_panel):
+		return
+	career_panel.visible = not career_panel.visible
+	career_info_label.text = career_progression.get_summary()
+	paused = career_panel.visible or race_finished
+	get_tree().paused = paused
+
+func _close_career_panel() -> void:
+	if is_instance_valid(career_panel):
+		career_panel.visible = false
+	paused = race_finished
+	get_tree().paused = paused
