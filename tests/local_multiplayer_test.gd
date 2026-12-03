@@ -146,6 +146,16 @@ func _test_career_events_and_economy() -> void:
 		_fail("Level-gated item purchase incorrectly charged credits")
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
 		return
+	var locked_event := career.record_event_race("star_champion", 1, 4)
+	if bool(locked_event.get("ok", false)) or str(locked_event.get("reason", "")) != "locked":
+		_fail("A locked championship could be entered before its requirements")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
+		return
+	var event_result := career.record_event_race("coast_sprint", 1, 4)
+	if not bool(event_result.get("ok", false)) or int(event_result.get("event_bonus_credits", 0)) != 180:
+		_fail("Unlocked career event did not award its configured first-place bonus")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
+		return
 	var poor_purchase := career.purchase_item("turbo_stage_2", 900, 1)
 	if str(poor_purchase["reason"]) != "credits" or career.credits != 550:
 		_fail("Unaffordable item purchase incorrectly changed the balance")
@@ -154,8 +164,8 @@ func _test_career_events_and_economy() -> void:
 	var loaded := CareerProgression.new()
 	loaded.save_path = career.save_path
 	loaded.load_profile()
-	if not loaded.has_item("spoiler_carbon") or loaded.credits != 550:
-		_fail("Purchased unlocks or remaining credits were not saved")
+	if not loaded.has_item("spoiler_carbon") or loaded.credits != 1050:
+		_fail("Purchased unlocks, event reward or remaining credits were not saved")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
 
 func _test_vehicle_performance_profiles() -> void:
