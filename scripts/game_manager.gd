@@ -363,7 +363,7 @@ func _build_rivals() -> void:
 		rival.ai_target_index = (i * 2 + 3) % route.size()
 		rival.race_waypoint_index = rival.ai_target_index
 		var event_difficulty := int(current_event_data.get("difficulty", 1)) if not current_event_data.is_empty() else 1
-		rival.ai_cruise_speed = (25.0 + float(i) * 2.0) * (1.0 + float(event_difficulty - 1) * 0.055)
+		rival.ai_cruise_speed = (54.0 + float(i) * 4.0) * (1.0 + float(event_difficulty - 1) * 0.055)
 		rival.ai_skill = clampf(0.78 + float(event_difficulty) * 0.045 + float(i) * 0.025, 0.78, 1.0)
 		var spawn_index := (i * 2 + 2) % route.size()
 		rival.position = route[spawn_index] + Vector3(0.0, 0.1, 0.0)
