@@ -41,6 +41,10 @@ var ai_target_index := 0
 var ai_cruise_speed := 27.0
 var ai_skill := 0.88
 var ai_lane_offset := 0.0
+var ai_traffic_scan_timer := 0.0
+var ai_cached_traffic_offset := 0.0
+var drift_intensity := 0.0
+var collision_recovery_time := 0.0
 var race_waypoint_index := 1
 var race_laps := 0
 var held_powerup := ""
@@ -113,16 +117,31 @@ func _physics_process(delta: float) -> void:
 		current_speed = move_toward(current_speed, 0.0, DRAG * delta)
 
 	var steering_factor := clampf(absf(current_speed) / 10.0, 0.0, 1.0)
-	rotate_y(-steering_input * steering_rate * steering_factor * clampf(surface_grip * vehicle_grip, 0.65, 1.05) * delta)
+	var base_grip := clampf(surface_grip * vehicle_grip, 0.55, 1.15)
+	var drift_target := calculate_drift_intensity(current_speed, steering_input, base_grip)
+	drift_intensity = move_toward(drift_intensity, drift_target, delta * 2.8)
+	var steering_grip := lerpf(1.0, 0.78, drift_intensity)
+	rotate_y(-steering_input * steering_rate * steering_factor * clampf(base_grip * steering_grip, 0.55, 1.05) * delta)
 	var forward := -global_transform.basis.z
-	var lateral_velocity := global_transform.basis.x * velocity.dot(global_transform.basis.x)
-	var traction := clampf(surface_grip * vehicle_grip, 0.55, 1.15)
+	var right := global_transform.basis.x
+	var lateral_velocity := right * velocity.dot(right)
+	var drift_push := right * steering_input * drift_intensity * minf(absf(current_speed), 32.0) * 0.22 * delta
+	lateral_velocity += drift_push
+	var traction := base_grip * lerpf(1.0, 0.48, drift_intensity)
 	lateral_velocity = lateral_velocity.move_toward(Vector3.ZERO, 5.5 * traction * delta)
 	velocity.x = forward.x * current_speed + lateral_velocity.x
 	velocity.z = forward.z * current_speed + lateral_velocity.z
 	velocity.y -= 22.0 * delta
 	_update_visual_handling(delta)
+	var speed_before_collision := current_speed
 	move_and_slide()
+	if get_slide_collision_count() > 0 and collision_recovery_time <= 0.0:
+		var collision := get_slide_collision(0)
+		var impact := clampf(absf(velocity.dot(collision.get_normal())) / maxf(max_forward_speed, 1.0), 0.0, 1.0)
+		current_speed = calculate_collision_speed(current_speed, impact)
+		collision_recovery_time = 0.28
+	else:
+		collision_recovery_time = maxf(0.0, collision_recovery_time - delta)
 	if is_on_floor():
 		velocity.y = -0.5
 
@@ -212,16 +231,21 @@ func _update_ai_inputs() -> void:
 	var corner_factor := calculate_ai_corner_speed_factor(corner_angle, surface_grip, ai_skill)
 	var desired_speed := ai_cruise_speed * corner_factor
 
-	var traffic_offset := 0.0
-	for other in get_tree().get_nodes_in_group("race_cars"):
-		if other == self or not is_instance_valid(other) or not other is Node3D:
-			continue
-		var relative := global_transform.affine_inverse() * (other as Node3D).global_position
-		var forward_distance := -relative.z
-		if forward_distance > 1.0 and forward_distance < 11.0 and absf(relative.x) < 3.8:
-			traffic_offset = choose_ai_overtake_side(relative.x)
-			desired_speed = maxf(desired_speed, ai_cruise_speed * 0.92)
-			break
+	ai_traffic_scan_timer -= get_physics_process_delta_time()
+	if ai_traffic_scan_timer <= 0.0:
+		ai_traffic_scan_timer = 0.18
+		ai_cached_traffic_offset = 0.0
+		for other in get_tree().get_nodes_in_group("race_cars"):
+			if other == self or not is_instance_valid(other) or not other is Node3D:
+				continue
+			var relative := global_transform.affine_inverse() * (other as Node3D).global_position
+			var forward_distance := -relative.z
+			if forward_distance > 1.0 and forward_distance < 11.0 and absf(relative.x) < 3.8:
+				ai_cached_traffic_offset = choose_ai_overtake_side(relative.x)
+				break
+	var traffic_offset := ai_cached_traffic_offset
+	if not is_zero_approx(traffic_offset):
+		desired_speed = maxf(desired_speed, ai_cruise_speed * 0.92)
 	ai_lane_offset = move_toward(ai_lane_offset, traffic_offset, 5.0 * get_physics_process_delta_time())
 	target += global_transform.basis.x * ai_lane_offset
 	var local_target := global_transform.affine_inverse() * target
@@ -234,6 +258,16 @@ func _update_ai_inputs() -> void:
 		throttle_input = 1.0
 	else:
 		throttle_input = 0.0
+
+static func calculate_drift_intensity(speed: float, steering: float, grip: float) -> float:
+	var speed_factor := clampf((absf(speed) - 13.0) / 25.0, 0.0, 1.0)
+	var steering_factor := clampf((absf(steering) - 0.28) / 0.72, 0.0, 1.0)
+	var low_grip_factor := clampf(1.18 - grip, 0.35, 0.9)
+	return clampf(speed_factor * steering_factor * low_grip_factor * 1.65, 0.0, 1.0)
+
+static func calculate_collision_speed(speed: float, impact: float) -> float:
+	var severity := clampf(impact, 0.0, 1.0)
+	return speed * (1.0 - severity * 0.42)
 
 static func calculate_ai_corner_speed_factor(corner_angle: float, grip: float, skill: float = 0.88) -> float:
 	var severity := clampf((corner_angle - 0.12) / 1.35, 0.0, 1.0)
@@ -321,17 +355,16 @@ func apply_customization(config) -> void:
 	vehicle_grip = float(vehicle_profile["grip"])
 	var chassis := get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
 	var cabin := get_node_or_null("Cabin") as MeshInstance3D
-	if chassis and chassis.mesh is BoxMesh:
-		var body_mesh := chassis.mesh as BoxMesh
+	if chassis and chassis.mesh is SphereMesh:
 		match int(config.vehicle_style):
 			0:
-				body_mesh.size = Vector3(1.9, 0.65, 3.8)
+				chassis.scale = Vector3(0.95, 0.34, 1.9)
 				chassis.position.y = 0.45
 			1:
-				body_mesh.size = Vector3(2.05, 0.7, 4.2)
+				chassis.scale = Vector3(1.025, 0.36, 2.1)
 				chassis.position.y = 0.48
 			2:
-				body_mesh.size = Vector3(1.82, 0.58, 3.45)
+				chassis.scale = Vector3(0.91, 0.31, 1.73)
 				chassis.position.y = 0.42
 	var collision_shape := get_node_or_null("CollisionShape3D") as CollisionShape3D
 	if collision_shape and collision_shape.shape is BoxShape3D:
@@ -340,17 +373,16 @@ func apply_customization(config) -> void:
 			0: hitbox.size = Vector3(1.9, 1.1, 3.8)
 			1: hitbox.size = Vector3(2.05, 1.15, 4.2)
 			2: hitbox.size = Vector3(1.82, 1.0, 3.45)
-	if cabin and cabin.mesh is BoxMesh:
-		var cabin_mesh := cabin.mesh as BoxMesh
+	if cabin and cabin.mesh is SphereMesh:
 		match int(config.vehicle_style):
 			0:
-				cabin_mesh.size = Vector3(1.45, 0.55, 1.65)
+				cabin.scale = Vector3(0.72, 0.29, 0.82)
 				cabin.position = Vector3(0, 1.0, -0.15)
 			1:
-				cabin_mesh.size = Vector3(1.5, 0.55, 1.5)
+				cabin.scale = Vector3(0.75, 0.29, 0.75)
 				cabin.position = Vector3(0, 1.04, 0.12)
 			2:
-				cabin_mesh.size = Vector3(1.36, 0.48, 1.38)
+				cabin.scale = Vector3(0.68, 0.25, 0.69)
 				cabin.position = Vector3(0, 0.92, -0.22)
 	if cabin and cabin.material_override:
 		var glass_material := (cabin.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
@@ -413,9 +445,13 @@ func apply_customization(config) -> void:
 func _build_placeholder_car() -> void:
 	var chassis := MeshInstance3D.new()
 	chassis.name = "OriginalPlaceholderBody"
-	var body_mesh := BoxMesh.new()
-	body_mesh.size = Vector3(1.9, 0.65, 3.8)
+	var body_mesh := SphereMesh.new()
+	body_mesh.radius = 1.0
+	body_mesh.height = 2.0
+	body_mesh.radial_segments = 24
+	body_mesh.rings = 12
 	chassis.mesh = body_mesh
+	chassis.scale = Vector3(0.95, 0.34, 1.9)
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = Color(0.04, 0.48, 0.88)
 	paint.metallic = 0.45
@@ -443,9 +479,13 @@ func _build_placeholder_car() -> void:
 
 	var cabin := MeshInstance3D.new()
 	cabin.name = "Cabin"
-	var cabin_mesh := BoxMesh.new()
-	cabin_mesh.size = Vector3(1.45, 0.55, 1.65)
+	var cabin_mesh := SphereMesh.new()
+	cabin_mesh.radius = 1.0
+	cabin_mesh.height = 2.0
+	cabin_mesh.radial_segments = 20
+	cabin_mesh.rings = 10
 	cabin.mesh = cabin_mesh
+	cabin.scale = Vector3(0.72, 0.29, 0.82)
 	var glass := StandardMaterial3D.new()
 	glass.albedo_color = Color(0.035, 0.12, 0.17)
 	glass.metallic = 0.2
