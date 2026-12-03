@@ -7,6 +7,7 @@ var test_failed := false
 
 func _initialize() -> void:
 	_test_phone_slot_allocation()
+	_test_phone_session_identity()
 	_test_virtual_car_input()
 	if test_failed:
 		quit(1)
@@ -46,6 +47,20 @@ func _test_phone_slot_allocation() -> void:
 		_fail("Phone sessions were not removed when all four physical slots were reserved")
 		return
 	server.stop_server()
+
+func _test_phone_session_identity() -> void:
+	var server := PhoneControllerServer.new()
+	if server._is_new_phone_session({"player": 1, "last_seen_ms": 100}):
+		_fail("An existing phone assigned to J1 was incorrectly treated as a new session")
+		return
+	if server._is_new_phone_session({"player": 4, "last_seen_ms": 100}):
+		_fail("An existing phone assigned to J4 was incorrectly treated as a new session")
+		return
+	if not server._is_new_phone_session({}):
+		_fail("A phone without a session record was not detected as new")
+		return
+	if not server._is_new_phone_session({"player": -1}):
+		_fail("A phone with an invalid player slot was not detected as new")
 
 func _test_virtual_car_input() -> void:
 	var car := ArcadeCar.new()
