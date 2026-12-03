@@ -87,6 +87,8 @@ func build(track: Dictionary) -> PackedVector3Array:
 		ground_color = Color("#dce7ef")
 	var ground_extent := maxf(radius_x, radius_z) * 3.0 + 100.0
 	_add_box("Ground", Vector3(0, -0.72, 0), Vector3(ground_extent, 0.5, ground_extent), ground_color)
+	if str(safe_track.get("biome", "coast")) == "coast":
+		_build_coastal_ocean(dimensions)
 	_build_continuous_road_surface(route, width, safe_track, weather)
 	_build_curve_curbs(route, width)
 	for i in range(route.size()):
@@ -140,6 +142,65 @@ func build(track: Dictionary) -> PackedVector3Array:
 		_build_roadside_lighting(route, width)
 	return route
 
+
+
+
+func _build_coastal_ocean(dimensions: Dictionary) -> void:
+	# A broad animated ocean ring surrounds the coastal circuit without covering
+	# the beach, roadside props, or the drivable surface.
+	var shoreline_radius := maxf(float(dimensions["radius_x"]), float(dimensions["radius_z"])) + 58.0
+	var ocean_radius := shoreline_radius + 190.0
+	var segments := 96
+	var surface_tool := SurfaceTool.new()
+	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index in range(segments):
+		var angle_a := TAU * float(index) / float(segments)
+		var angle_b := TAU * float(index + 1) / float(segments)
+		var inner_a := Vector3(cos(angle_a) * shoreline_radius, -0.405, sin(angle_a) * shoreline_radius)
+		var inner_b := Vector3(cos(angle_b) * shoreline_radius, -0.405, sin(angle_b) * shoreline_radius)
+		var outer_a := Vector3(cos(angle_a) * ocean_radius, -0.405, sin(angle_a) * ocean_radius)
+		var outer_b := Vector3(cos(angle_b) * ocean_radius, -0.405, sin(angle_b) * ocean_radius)
+		var color_inner := Color("#36b8c4")
+		var color_outer := Color("#17618d")
+		surface_tool.set_color(color_inner)
+		surface_tool.set_uv(Vector2(float(index) / float(segments), 0.0))
+		surface_tool.add_vertex(inner_a)
+		surface_tool.set_color(color_outer)
+		surface_tool.set_uv(Vector2(float(index) / float(segments), 1.0))
+		surface_tool.add_vertex(outer_a)
+		surface_tool.set_color(color_outer)
+		surface_tool.set_uv(Vector2(float(index + 1) / float(segments), 1.0))
+		surface_tool.add_vertex(outer_b)
+		surface_tool.set_color(color_inner)
+		surface_tool.set_uv(Vector2(float(index) / float(segments), 0.0))
+		surface_tool.add_vertex(inner_a)
+		surface_tool.set_color(color_outer)
+		surface_tool.set_uv(Vector2(float(index + 1) / float(segments), 1.0))
+		surface_tool.add_vertex(outer_b)
+		surface_tool.set_color(color_inner)
+		surface_tool.set_uv(Vector2(float(index + 1) / float(segments), 0.0))
+		surface_tool.add_vertex(inner_b)
+	surface_tool.generate_normals()
+	var ocean := MeshInstance3D.new()
+	ocean.name = "CoastalAnimatedOcean"
+	ocean.mesh = surface_tool.commit()
+	var ocean_shader := Shader.new()
+	ocean_shader.code = """
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+void fragment() {
+	float swell = sin(UV.x * 118.0 + TIME * 0.42) * 0.025;
+	float ripple = sin(UV.y * 82.0 - TIME * 0.31 + UV.x * 24.0) * 0.018;
+	float foam = smoothstep(0.965, 1.0, sin(UV.x * 175.0 + UV.y * 36.0 + TIME * 0.55) * 0.5 + 0.5);
+	ALBEDO = COLOR.rgb * (0.94 + swell + ripple) + vec3(0.08, 0.16, 0.17) * foam * 0.24;
+	ROUGHNESS = 0.22;
+	METALLIC = 0.16;
+}
+"""
+	var ocean_material := ShaderMaterial.new()
+	ocean_material.shader = ocean_shader
+	ocean.material_override = ocean_material
+	add_child(ocean)
 
 
 func _build_continuous_road_surface(route: PackedVector3Array, width: float, track: Dictionary, weather: String) -> void:
