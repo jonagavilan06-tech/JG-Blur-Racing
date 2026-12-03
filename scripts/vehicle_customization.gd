@@ -23,6 +23,36 @@ class_name VehicleCustomization
 @export_range(0, 3, 1) var vinyl_style: int = 0
 @export var vinyl_color: Color = Color("#f4f2e8")
 
+static func sanitize_number(value: Variant, fallback: float, minimum: float, maximum: float) -> float:
+	if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
+		return fallback
+	var number := float(value)
+	if not is_finite(number):
+		return fallback
+	return clampf(number, minimum, maximum)
+
+static func sanitize_style_index(value: Variant, maximum: int, fallback: int = 0) -> int:
+	if typeof(value) != TYPE_INT:
+		return fallback
+	return clampi(int(value), 0, maximum)
+
+func sanitize() -> void:
+	paint_metallic = sanitize_number(paint_metallic, 0.45, 0.0, 1.0)
+	paint_roughness = sanitize_number(paint_roughness, 0.32, 0.0, 1.0)
+	ride_height = sanitize_number(ride_height, 0.0, -0.1, 0.5)
+	wheel_scale = sanitize_number(wheel_scale, 1.0, 0.85, 1.2)
+	spoiler_style = sanitize_style_index(spoiler_style, 3)
+	bumper_style = sanitize_style_index(bumper_style, 3)
+	skirt_style = sanitize_style_index(skirt_style, 3)
+	hood_style = sanitize_style_index(hood_style, 3)
+	vehicle_style = sanitize_style_index(vehicle_style, 2)
+	vehicle_class = sanitize_style_index(vehicle_class, 9)
+	window_tint = sanitize_style_index(window_tint, 3, 1)
+	vinyl_style = sanitize_style_index(vinyl_style, 3)
+
 func duplicate_for_editing() -> VehicleCustomization:
-	return duplicate(true) as VehicleCustomization
+	var copy := duplicate(true) as VehicleCustomization
+	if is_instance_valid(copy):
+		copy.sanitize()
+	return copy
 
