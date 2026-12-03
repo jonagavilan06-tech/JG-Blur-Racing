@@ -642,6 +642,11 @@ func _test_vehicle_visual_meshes() -> void:
 	var rear_wheels := 0
 	for wheel in car.get_children():
 		if wheel is MeshInstance3D and wheel.name.begins_with("Wheel_"):
+			if wheel.get_node_or_null("RimSpoke") == null or wheel.get_node_or_null("BrakeCaliper") == null:
+				_fail("Racing wheels must include metallic spokes and visible brake calipers")
+				car.queue_free()
+				await process_frame
+				return
 			if wheel.position.z < 0.0:
 				front_wheels += 1
 			elif wheel.position.z > 0.0:
@@ -668,6 +673,10 @@ func _test_track_catalog() -> void:
 	var generated_route := builder.build({"radius_x": 36.0, "radius_z": 48.0, "width": 18.0, "ground": "invalid", "road": INF, "barrier": null, "biome": "../invalid"})
 	if generated_route.size() != TrackBuilder.POINT_COUNT or builder.get_node_or_null("BarrierOuter_00") == null or builder.get_node_or_null("ReflectorLens") == null:
 		_fail("Track build passed unsanitized barrier colors into generated geometry")
+		builder.free()
+		return
+	if builder.get_node_or_null("StartGateLeft") == null or builder.get_node_or_null("StartGateRight") == null or builder.get_node_or_null("StartGateHeader") == null or builder.get_node_or_null("StartGateLabel") == null:
+		_fail("Generated circuit is missing its illuminated start and finish gantry")
 		builder.free()
 		return
 	builder.free()
