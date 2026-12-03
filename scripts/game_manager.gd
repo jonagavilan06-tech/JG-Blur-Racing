@@ -76,7 +76,10 @@ var last_observed_laps := 0
 
 static func sanitize_weather_id(value: String, fallback: String = "clear") -> String:
 	var candidate := value.strip_edges().to_lower()
-	return candidate if WEATHER_IDS.has(candidate) else fallback
+	var safe_fallback := fallback.strip_edges().to_lower()
+	if not WEATHER_IDS.has(safe_fallback):
+		safe_fallback = "clear"
+	return candidate if WEATHER_IDS.has(candidate) else safe_fallback
 
 static func sanitize_lap_target(value: Variant, fallback: int = 3) -> int:
 	if typeof(value) != TYPE_INT:
