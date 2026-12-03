@@ -827,11 +827,23 @@ func _on_phone_input_received(client_id: String, _player_number: int, states: Di
 		if is_instance_valid(phone_car):
 			phone_car.call("set_external_input", states)
 
+static func resolve_split_camera_index(player_numbers: Array, player_number: int) -> int:
+	for index in range(player_numbers.size()):
+		if int(player_numbers[index]) == player_number:
+			return index
+	return -1
+
 func _on_player_camera_requested(player_number: int) -> void:
 	if split_cameras.is_empty():
 		_toggle_camera()
 		return
-	var camera_index := clampi(player_number - 1, 0, split_cameras.size() - 1)
+	var player_numbers: Array[int] = []
+	for split_car in split_player_cars:
+		if is_instance_valid(split_car):
+			player_numbers.append(int(split_car.get("local_player_number")))
+	var camera_index := resolve_split_camera_index(player_numbers, player_number)
+	if camera_index < 0:
+		return
 	var split_camera := split_cameras[camera_index]
 	var is_front_view := float(split_camera.get("follow_distance")) > 0.0
 	if is_front_view:
@@ -998,9 +1010,9 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 	speed_label.text = "%03d km/h" % roundi(float(player.get("current_speed")) * 3.6)
+	var racers := get_tree().get_nodes_in_group("race_cars")
 	var player_progress: int = int(player.get("race_laps")) * route.size() + int(player.get("race_waypoint_index"))
 	var place := 1
-	var racers := get_tree().get_nodes_in_group("race_cars")
 	for racer in racers:
 		if racer == player or not is_instance_valid(racer):
 			continue
@@ -1020,7 +1032,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(split_car):
 			var split_progress := int(split_car.get("race_laps")) * route.size() + int(split_car.get("race_waypoint_index"))
 			var split_place := 1
-			var all_racers := get_tree().get_nodes_in_group("race_cars")
+			var all_racers := racers
 			for other_car in all_racers:
 				if other_car == split_car or not is_instance_valid(other_car):
 					continue
