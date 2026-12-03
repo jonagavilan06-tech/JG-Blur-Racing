@@ -43,8 +43,10 @@ func _notification(what: int) -> void:
 
 func _action_at_position(point: Vector2) -> String:
 	for action in ["pause_game", "change_camera", "use_powerup", "boost", "steer_left", "steer_right", "brake", "accelerate"]:
-		if control_hitboxes.has(action) and (control_hitboxes[action] as Rect2).has_point(point):
-			return action
+		if control_hitboxes.has(action):
+			var hitbox: Rect2 = control_hitboxes[action]
+			if hitbox.has_point(point):
+				return action
 	return ""
 
 func _is_action_held(action: String) -> bool:
