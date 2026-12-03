@@ -1,12 +1,12 @@
 extends CanvasLayer
-## Runtime graphics profiles and manual controls for Android TV, phones and PC.
+## Runtime graphics profiles and manual controls for Android TV and phones.
 
 const SAVE_PATH := "user://jg_blur_graphics.cfg"
 const PRESETS := {
 	"tv": {"name": "TV - RENDIMIENTO", "scale": 0.65, "fps": 30, "shadows": false, "msaa": Viewport.MSAA_DISABLED},
 	"balanced": {"name": "EQUILIBRADO", "scale": 0.82, "fps": 60, "shadows": false, "msaa": Viewport.MSAA_DISABLED},
 	"realistic": {"name": "REALISTA", "scale": 1.0, "fps": 60, "shadows": true, "msaa": Viewport.MSAA_2X},
-	"ultra": {"name": "ULTRA - PC POTENTE", "scale": 1.0, "fps": 60, "shadows": true, "msaa": Viewport.MSAA_4X}
+	"ultra": {"name": "ULTRA - ANDROID POTENTE", "scale": 1.0, "fps": 60, "shadows": true, "msaa": Viewport.MSAA_4X}
 }
 
 var world_environment: WorldEnvironment
@@ -69,10 +69,13 @@ func _build_panel() -> void:
 	panel.anchor_top = 0.5
 	panel.anchor_right = 0.5
 	panel.anchor_bottom = 0.5
-	panel.offset_left = -265
-	panel.offset_top = -205
-	panel.offset_right = 265
-	panel.offset_bottom = 205
+	var viewport_size := get_viewport().get_visible_rect().size
+	var panel_width := minf(530.0, maxf(300.0, viewport_size.x - 28.0))
+	var panel_height := minf(410.0, maxf(300.0, viewport_size.y - 28.0))
+	panel.offset_left = -panel_width * 0.5
+	panel.offset_top = -panel_height * 0.5
+	panel.offset_right = panel_width * 0.5
+	panel.offset_bottom = panel_height * 0.5
 	panel.visible = false
 	root.add_child(panel)
 
@@ -90,7 +93,7 @@ func _build_panel() -> void:
 	preset_picker.add_item("TV - Rendimiento", 0)
 	preset_picker.add_item("Equilibrado", 1)
 	preset_picker.add_item("Realista", 2)
-	preset_picker.add_item("Ultra - PC potente", 3)
+	preset_picker.add_item("Ultra - Android potente", 3)
 	preset_picker.item_selected.connect(_on_preset_selected)
 	column.add_child(preset_picker)
 
