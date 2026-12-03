@@ -133,6 +133,7 @@ func record_race(position: int, total_racers: int, event_id: String) -> Dictiona
 		event_wins[safe_event_id] = mini(int(event_wins.get(safe_event_id, 0)) + 1, 1000000000)
 	save_profile()
 	return {
+		"ok": true,
 		"position": safe_position,
 		"total": safe_total,
 		"credits": int(reward["credits"]),
