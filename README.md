@@ -126,3 +126,5 @@ The Android TV version remains 3D, with a clean image and rounded vehicle silhou
 - The phone-controller server now routes request-line parsing through the same strict validator covered by automated tests.
 - Procedural circuit dimensions are checked for numeric, finite values and clamped to safe radius and road-width ranges before geometry is created.
 - Automated tests cover these career-save and circuit-generation boundaries. Hardware performance and real Wi-Fi behavior still require device testing.
+
+- Saved graphics preferences are normalized on load: 3D scale is restricted to 85–100%, FPS to supported 30/45/60 limits, and MSAA to the available disabled/2x/4x range.
