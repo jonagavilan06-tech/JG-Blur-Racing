@@ -10,6 +10,7 @@ const TouchControls = preload("res://scripts/touch_controls.gd")
 const GraphicsSettings = preload("res://scripts/graphics_settings.gd")
 const CareerEventCatalog = preload("res://scripts/career_event_catalog.gd")
 const CareerShopCatalog = preload("res://scripts/career_shop_catalog.gd")
+const GameManager = preload("res://scripts/game_manager.gd")
 
 var test_failed := false
 
@@ -28,6 +29,7 @@ func _run_all_tests() -> void:
 	_test_android_graphics_defaults()
 	_test_virtual_car_input()
 	_test_ai_driving_profiles()
+	_test_race_time_formatting()
 	if test_failed:
 		quit(1)
 		return
@@ -316,6 +318,16 @@ func _test_ai_driving_profiles() -> void:
 		return
 	if ArcadeCar.choose_ai_overtake_side(1.5) >= 0.0 or ArcadeCar.choose_ai_overtake_side(-1.5) <= 0.0:
 		_fail("AI overtake side did not choose the clear side of nearby traffic")
+
+func _test_race_time_formatting() -> void:
+	if GameManager.format_race_time(0.0) != "00:00.00":
+		_fail("Race timer did not format a zero time correctly")
+		return
+	if GameManager.format_race_time(65.238) != "01:05.24":
+		_fail("Race timer did not format minutes, seconds and hundredths correctly")
+		return
+	if GameManager.format_race_time(-3.0) != "00:00.00":
+		_fail("Race timer did not clamp negative times to zero")
 
 func _fail(message: String) -> void:
 	test_failed = true
