@@ -63,7 +63,7 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 - Four graphics presets and lightweight weather particles whose density scales with quality level.
 - Garage includes paint, wheels, body-kit parts, three prototype body silhouettes, window tint, neon and vinyl choices; settings persist locally. The greybox vehicle also has original emissive headlight and taillight details.
 - Arcade controller includes basic acceleration/braking/reverse, steering, boost and low-grip lateral sliding. Handling and AI still need playtesting and tuning.
-- A first phone-controller prototype is integrated: the game can host a token-protected HTTP controller page over the local network, display its URL in the HUD, and map phone touch buttons to the same gameplay input actions. This is a URL-based prototype only; QR generation, multiple phones, robust reconnection, Android network permission/export configuration and physical device testing remain outstanding.
+- A first phone-controller prototype is integrated: the game can host a token-protected HTTP controller page over the local network, display its URL in the HUD, and map phone touch buttons to the same gameplay input actions. This is a URL-based prototype only; Multiple independent phones, robust reconnection, Android network permission/export configuration and physical device testing remain outstanding.
 - GitHub Actions validates project import/parse only. Android APK export, real-device testing, detailed final vehicle art, multiplayer and full championship progression are not complete. No finished or device-tested game build is claimed.
 
 
@@ -73,9 +73,11 @@ Create an original arcade racing game inspired by the broad gameplay feel of arc
 - The phone and TV must still be on the same local Wi-Fi network. Runtime scanning, Android network permission/export settings, and real-device input remain unverified.
 
 
-## Detección de mandos y asignación inicial
-El juego detecta mandos físicos Bluetooth/USB conectados y muestra hasta cuatro dispositivos en ranuras J1–J4, usando los identificadores que expone Godot. Los dispositivos adicionales se indican como no asignados. Esta capa es preparación para multijugador local: todavía no implementa vehículos independientes, pantalla dividida ni asignación de acciones por jugador, y requiere pruebas con mandos reales.
-
-
-## Base de conducción local para varios jugadores
-Los vehículos humanos ahora pueden leer de forma independiente el stick izquierdo y gatillos de cada mando físico asignado por identificador de dispositivo. Al conectar hasta cuatro mandos, se asignan a vehículos locales separados; si no hay mandos, el vehículo principal conserva teclado/táctil. Esto es una base de control y aparición de vehículos, no una implementación final de pantalla dividida: la cámara sigue siendo compartida y la interfaz de multijugador, balance de salida y pruebas con mandos concretos siguen pendientes.
+## Multijugador local y pantalla dividida
+- Detección y asignación de hasta cuatro mandos Bluetooth/USB en ranuras J1–J4.
+- Cada mando controla un vehículo local independiente mediante su identificador de dispositivo: stick izquierdo o cruceta, gatillos, boost, poder, cambio de cámara y pausa.
+- Al conectar dos, tres o cuatro mandos se crean vistas de pantalla dividida con cámaras de persecución independientes y un HUD compacto por jugador; la distribución se adapta al tamaño de ventana.
+- Los vehículos de jugadores adicionales usan colores de carrocería distintos y se incorporan junto al vehículo principal si se conectan durante una carrera.
+- La clasificación incluye vehículos humanos y rivales IA. Si no hay mandos, el jugador principal conserva teclado/táctil.
+- Es una primera implementación en código. La carga de renderizado, la compatibilidad de mandos y el funcionamiento en Android TV/celulares deben probarse en dispositivos reales antes de declarar compatibilidad. Cuatro vistas pueden ser demasiado exigentes para hardware modesto.
+- El mando móvil por QR sigue siendo un único canal compartido; todavía no se asignan varios teléfonos a jugadores independientes.
