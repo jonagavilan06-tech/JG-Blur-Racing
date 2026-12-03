@@ -7,6 +7,7 @@ const VehicleCatalog = preload("res://scripts/vehicle_catalog.gd")
 const VehicleCustomization = preload("res://scripts/vehicle_customization.gd")
 const TrackCatalog = preload("res://scripts/track_catalog.gd")
 const TrackHazard = preload("res://scripts/track_hazard.gd")
+const TrackBuilder = preload("res://scripts/track_builder.gd")
 const TouchControls = preload("res://scripts/touch_controls.gd")
 const GraphicsSettings = preload("res://scripts/graphics_settings.gd")
 const CareerEventCatalog = preload("res://scripts/career_event_catalog.gd")
@@ -432,6 +433,10 @@ func _test_vehicle_visual_meshes() -> void:
 	await process_frame
 
 func _test_track_catalog() -> void:
+	var safe_dimensions := TrackBuilder.sanitize_dimensions({"radius_x": -5, "radius_z": 1000.0, "width": "invalid"})
+	if not is_equal_approx(float(safe_dimensions["radius_x"]), 20.0) or not is_equal_approx(float(safe_dimensions["radius_z"]), 80.0) or not is_equal_approx(float(safe_dimensions["width"]), 18.0):
+		_fail("Procedural track dimensions were not safely clamped")
+		return
 	var ids := TrackCatalog.get_ids()
 	if ids.size() != 9:
 		_fail("The track catalog should contain nine environments")
