@@ -452,6 +452,8 @@ func apply_slow(duration: float, multiplier: float) -> void:
 	if safe_duration <= 0.0 or shield_time > 0.0:
 		return
 	var safe_multiplier := sanitize_grip_component(multiplier, 1.0, 0.2, 1.0)
+	if safe_multiplier >= 1.0:
+		return
 	slow_time = maxf(slow_time, safe_duration)
 	slow_multiplier = minf(slow_multiplier, safe_multiplier)
 
