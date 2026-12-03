@@ -43,6 +43,7 @@ func _run_all_tests() -> void:
 	_test_vehicle_performance_profiles()
 	await _test_vehicle_visual_meshes()
 	await _test_garage_responsive_layout()
+	await _test_graphics_panel_responsive()
 	_test_track_catalog()
 	_test_track_hazard_effects()
 	_test_surface_hazard_profiles()
@@ -558,6 +559,10 @@ func _test_track_catalog() -> void:
 	if not is_equal_approx(float(safe_dimensions["radius_x"]), 20.0) or not is_equal_approx(float(safe_dimensions["radius_z"]), 80.0) or not is_equal_approx(float(safe_dimensions["width"]), 18.0):
 		_fail("Procedural track dimensions were not safely clamped")
 		return
+	var missing_barrier := TrackBuilder.sanitize_visuals({"ground": Color.GREEN, "road": Color.DARK_GRAY})
+	if missing_barrier["barrier"] != Color.RED:
+		_fail("Track visual sanitizer did not provide a default barrier color when the key was absent")
+		return
 	var safe_visuals := TrackBuilder.sanitize_visuals({"ground": "red", "road": INF, "barrier": null, "biome": "../outside"})
 	if typeof(safe_visuals["ground"]) != TYPE_COLOR or typeof(safe_visuals["road"]) != TYPE_COLOR or typeof(safe_visuals["barrier"]) != TYPE_COLOR or str(safe_visuals["biome"]) != "coast":
 		_fail("Procedural track builder did not sanitize invalid visual colors or biome metadata")
@@ -715,6 +720,9 @@ func _test_android_graphics_defaults() -> void:
 	if GraphicsSettings.sanitize_msaa_level(999) != Viewport.MSAA_4X or GraphicsSettings.sanitize_msaa_level(-1) != Viewport.MSAA_DISABLED:
 		_fail("Invalid saved MSAA setting was not clamped")
 		return
+	if not GraphicsSettings.sanitize_boolean(true, false) or GraphicsSettings.sanitize_boolean("true", false) or not GraphicsSettings.sanitize_boolean("false", true):
+		_fail("Saved graphics booleans were not type-checked with safe fallbacks")
+		return
 	if GraphicsSettings.get_default_profile(true, true) != "balanced":
 		_fail("Android phone should default to balanced graphics")
 		return
@@ -735,6 +743,26 @@ func _test_android_graphics_defaults() -> void:
 		return
 	if GraphicsSettings.get_scaled_particle_amount(0, "tv") != 0 or GraphicsSettings.get_scaled_particle_amount(10000, "ultra") > 128:
 		_fail("Weather particle budget did not respect disabled and maximum counts")
+
+func _test_graphics_panel_responsive() -> void:
+	var graphics := GraphicsSettings.new()
+	root.add_child(graphics)
+	await process_frame
+	if not is_instance_valid(graphics.panel):
+		_fail("Graphics settings panel was not created")
+		graphics.queue_free()
+		await process_frame
+		return
+	if graphics.panel.anchor_left > 0.05 or graphics.panel.anchor_right < 0.95 or graphics.panel.anchor_top > 0.06 or graphics.panel.anchor_bottom < 0.94:
+		_fail("Graphics panel still uses fixed-size positioning instead of responsive screen anchors")
+		graphics.queue_free()
+		await process_frame
+		return
+	var scroll := graphics.panel.get_child(0) as ScrollContainer
+	if scroll == null:
+		_fail("Graphics controls are not contained in a scrollable panel")
+	graphics.queue_free()
+	await process_frame
 
 func _test_virtual_car_input() -> void:
 	var car := ArcadeCar.new()
