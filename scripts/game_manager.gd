@@ -74,17 +74,26 @@ var last_lap_seconds := 0.0
 var best_lap_seconds := 0.0
 var last_observed_laps := 0
 
+static func sanitize_weather_id(value: String, fallback: String = "clear") -> String:
+	var candidate := value.strip_edges().to_lower()
+	return candidate if WEATHER_IDS.has(candidate) else fallback
+
+static func sanitize_lap_target(value: Variant, fallback: int = 3) -> int:
+	if typeof(value) != TYPE_INT:
+		return fallback
+	return clampi(int(value), 1, 20)
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var event_config := ConfigFile.new()
 	if event_config.load("user://jg_blur_event.cfg") == OK:
-		current_event_id = str(event_config.get_value("event", "selected", ""))
+		current_event_id = CareerProgression.sanitize_event_id(str(event_config.get_value("event", "selected", "")))
 	if not current_event_id.is_empty():
 		current_event_data = CareerEventCatalog.get_event(current_event_id)
 		if current_event_data.is_empty():
 			current_event_id = ""
 		else:
-			race_lap_target = int(current_event_data.get("laps", 3))
+			race_lap_target = sanitize_lap_target(current_event_data.get("laps", 3))
 			current_track_id = str(current_event_data.get("track", "coast"))
 	var track_config := ConfigFile.new()
 	if track_config.load("user://jg_blur_track.cfg") == OK and current_event_id.is_empty():
@@ -95,11 +104,11 @@ func _ready() -> void:
 		best_lap_seconds = maxf(0.0, float(timing_config.get_value("timing", "best_lap", 0.0)))
 	var weather_config := ConfigFile.new()
 	if weather_config.load("user://jg_blur_weather.cfg") == OK:
-		current_weather_id = str(weather_config.get_value("weather", "selected", track_data.get("weather", "clear")))
+		current_weather_id = sanitize_weather_id(str(weather_config.get_value("weather", "selected", track_data.get("weather", "clear"))), str(track_data.get("weather", "clear")))
 	else:
-		current_weather_id = str(track_data.get("weather", "clear"))
+		current_weather_id = sanitize_weather_id(str(track_data.get("weather", "clear")))
 	if not WEATHER_IDS.has(current_weather_id):
-		current_weather_id = str(track_data.get("weather", "clear"))
+		current_weather_id = "clear"
 	_apply_weather_profile()
 	_build_environment()
 	_generate_route()
@@ -1151,7 +1160,7 @@ func _finish_race() -> void:
 	get_tree().paused = true
 
 static func format_race_time(time_seconds: float) -> String:
-	var safe_time := maxf(0.0, time_seconds)
+	var safe_time := maxf(0.0, time_seconds) if is_finite(time_seconds) else 0.0
 	var minutes := floori(safe_time / 60.0)
 	var seconds := fmod(safe_time, 60.0)
 	return "%02d:%05.2f" % [minutes, seconds]
