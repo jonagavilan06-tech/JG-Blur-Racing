@@ -12,6 +12,7 @@ const BOOST_MULTIPLIER := 1.45
 const BOOST_DURATION := 1.1
 const POWERUP_DURATION := 3.0
 const PULSE_RADIUS := 25.0
+const POWERUP_TYPES := ["pulse", "shield", "surge", "emp"]
 const Customization = preload("res://scripts/vehicle_customization.gd")
 const VehicleCatalog = preload("res://scripts/vehicle_catalog.gd")
 
@@ -379,7 +380,7 @@ func _update_player_race_progress() -> void:
 			race_laps += 1
 
 func collect_powerup(power_type: String) -> bool:
-	if not held_powerup.is_empty():
+	if not POWERUP_TYPES.has(power_type) or not held_powerup.is_empty():
 		return false
 	held_powerup = power_type
 	return true
@@ -408,7 +409,9 @@ func activate_powerup() -> void:
 	held_powerup = ""
 
 func activate_shield(duration: float) -> void:
-	shield_time = maxf(shield_time, maxf(duration, 0.0))
+	if duration <= 0.0:
+		return
+	shield_time = maxf(shield_time, duration)
 	slow_time = 0.0
 	slow_multiplier = 1.0
 	oil_grip_time = 0.0
@@ -416,13 +419,13 @@ func activate_shield(duration: float) -> void:
 	emp_time = 0.0
 
 func apply_emp(duration: float) -> void:
-	if shield_time > 0.0:
+	if duration <= 0.0 or shield_time > 0.0:
 		return
 	emp_time = maxf(emp_time, duration)
 	boost_time = 0.0
 
 func apply_slow(duration: float, multiplier: float) -> void:
-	if shield_time > 0.0:
+	if duration <= 0.0 or shield_time > 0.0:
 		return
 	slow_time = maxf(slow_time, duration)
 	slow_multiplier = minf(slow_multiplier, clampf(multiplier, 0.2, 1.0))
