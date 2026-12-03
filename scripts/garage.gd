@@ -216,7 +216,7 @@ func _ensure_selected_item_unlocked(option: String) -> bool:
 	if career.has_item(item_id):
 		garage_notice_label.text = "DESBLOQUEADO: %s" % str(unlock["name"])
 		return true
-	var purchase := career.purchase_item(item_id, int(unlock["price"]), int(unlock["level"]))
+	var purchase: Dictionary = career.purchase_item(item_id, int(unlock["price"]), int(unlock["level"]))
 	if bool(purchase.get("ok", false)):
 		garage_notice_label.text = "COMPRADO: %s" % str(unlock["name"])
 		return true
