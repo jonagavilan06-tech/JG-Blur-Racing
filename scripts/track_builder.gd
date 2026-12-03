@@ -2,7 +2,7 @@ extends Node3D
 class_name TrackBuilder
 ## Builds expanded original arcade-racing environments from TrackCatalog data.
 
-const POINT_COUNT := 64
+const POINT_COUNT := 128
 
 static func _safe_dimension(value: Variant, fallback: float, minimum: float, maximum: float) -> float:
 	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
