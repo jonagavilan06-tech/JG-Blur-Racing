@@ -51,6 +51,7 @@ var held_powerup := ""
 var shield_time := 0.0
 var slow_time := 0.0
 var slow_multiplier := 1.0
+var emp_time := 0.0
 var active_power_time := 0.0
 var powerup_label: Label
 var boost_particles: CPUParticles3D
@@ -83,13 +84,14 @@ func _physics_process(delta: float) -> void:
 			steering_input = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
 		_update_player_race_progress()
 
-	if not ai_controlled and _player_action_just_pressed("boost") and boost_time <= 0.0 and current_speed > 5.0:
+	if not ai_controlled and emp_time <= 0.0 and _player_action_just_pressed("boost") and boost_time <= 0.0 and current_speed > 5.0:
 		boost_time = BOOST_DURATION
 	if boost_time > 0.0:
 		boost_time = maxf(0.0, boost_time - delta)
 	if is_instance_valid(boost_particles):
 		boost_particles.emitting = boost_time > 0.0
 	shield_time = maxf(0.0, shield_time - delta)
+	emp_time = maxf(0.0, emp_time - delta)
 	slow_time = maxf(0.0, slow_time - delta)
 	if slow_time <= 0.0:
 		slow_multiplier = 1.0
@@ -106,6 +108,8 @@ func _physics_process(delta: float) -> void:
 	if boost_time > 0.0:
 		speed_limit *= BOOST_MULTIPLIER
 	speed_limit *= slow_multiplier
+	if emp_time > 0.0:
+		speed_limit *= 0.72
 	if ai_controlled:
 		speed_limit = ai_cruise_speed
 	if throttle_input > 0.0:
@@ -290,6 +294,15 @@ func _update_ai_powerup_usage() -> void:
 	if held_powerup == "surge" and current_speed > ai_cruise_speed * 0.6 and boost_time <= 0.0:
 		activate_powerup()
 		return
+	if held_powerup == "emp":
+		var nearest_rival_distance := INF
+		for other in get_tree().get_nodes_in_group("race_cars"):
+			if other == self or not is_instance_valid(other):
+				continue
+			nearest_rival_distance = minf(nearest_rival_distance, global_position.distance_to((other as Node3D).global_position))
+		if nearest_rival_distance <= 18.0:
+			activate_powerup()
+		return
 	if held_powerup == "pulse":
 		var nearest_human_distance := INF
 		for other in get_tree().get_nodes_in_group("race_cars"):
@@ -307,6 +320,8 @@ static func should_ai_use_powerup(power_type: String, target_distance: float, cu
 			return slowed
 		"surge":
 			return current_speed_value > cruise_speed * 0.6 and not boosting
+		"emp":
+			return target_distance <= 18.0
 	return false
 
 static func choose_ai_overtake_side(relative_x: float) -> float:
@@ -343,7 +358,19 @@ func activate_powerup() -> void:
 				shield_time = POWERUP_DURATION
 		"surge":
 				boost_time = maxf(boost_time, BOOST_DURATION * 2.0)
+		"emp":
+			for rival in get_tree().get_nodes_in_group("race_cars"):
+				if rival == self or not is_instance_valid(rival):
+					continue
+				if global_position.distance_to(rival.global_position) <= 18.0 and rival.has_method("apply_emp"):
+					rival.apply_emp(1.8)
 	held_powerup = ""
+
+func apply_emp(duration: float) -> void:
+	if shield_time > 0.0:
+		return
+	emp_time = maxf(emp_time, duration)
+	boost_time = 0.0
 
 func apply_slow(duration: float, multiplier: float) -> void:
 	if shield_time > 0.0:
