@@ -72,6 +72,7 @@ var race_elapsed_seconds := 0.0
 var current_lap_seconds := 0.0
 var last_lap_seconds := 0.0
 var best_lap_seconds := 0.0
+var best_lap_records: Dictionary = {}
 var last_observed_laps := 0
 
 static func sanitize_weather_id(value: String, fallback: String = "clear") -> String:
@@ -85,6 +86,27 @@ static func sanitize_lap_target(value: Variant, fallback: int = 3) -> int:
 	if typeof(value) != TYPE_INT:
 		return fallback
 	return clampi(int(value), 1, 20)
+
+static func sanitize_best_lap_records(value: Variant) -> Dictionary:
+	var sanitized: Dictionary = {}
+	if typeof(value) != TYPE_DICTIONARY:
+		return sanitized
+	for raw_key in value.keys():
+		if typeof(raw_key) != TYPE_STRING:
+			continue
+		var key := CareerProgression.sanitize_event_id(str(raw_key))
+			var raw_time: Variant = value[raw_key]
+			if key.is_empty() or (typeof(raw_time) != TYPE_INT and typeof(raw_time) != TYPE_FLOAT):
+				continue
+		var lap_time := float(raw_time)
+		if not is_finite(lap_time) or lap_time <= 0.0 or lap_time > 86400.0:
+			continue
+		sanitized[key] = lap_time
+	return sanitized
+
+func _get_timing_record_id() -> String:
+	var raw_id := "event_%s" % current_event_id if not current_event_id.is_empty() else current_track_id
+	return CareerProgression.sanitize_event_id(raw_id)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -104,7 +126,10 @@ func _ready() -> void:
 	track_data = TrackCatalog.get_track(current_track_id)
 	var timing_config := ConfigFile.new()
 	if timing_config.load("user://jg_blur_timing.cfg") == OK:
-		best_lap_seconds = maxf(0.0, float(timing_config.get_value("timing", "best_lap", 0.0)))
+		best_lap_records = sanitize_best_lap_records(timing_config.get_value("timing", "best_laps", {}))
+		var legacy_best := timing_config.get_value("timing", "best_lap", 0.0)
+		var safe_legacy := float(legacy_best) if (typeof(legacy_best) == TYPE_INT or typeof(legacy_best) == TYPE_FLOAT) and is_finite(float(legacy_best)) else 0.0
+		best_lap_seconds = float(best_lap_records.get(_get_timing_record_id(), clampf(safe_legacy, 0.0, 86400.0)))
 	var weather_config := ConfigFile.new()
 	if weather_config.load("user://jg_blur_weather.cfg") == OK:
 		current_weather_id = sanitize_weather_id(str(weather_config.get_value("weather", "selected", track_data.get("weather", "clear"))), str(track_data.get("weather", "clear")))
@@ -1015,8 +1040,12 @@ func _process(delta: float) -> void:
 				if best_lap_seconds <= 0.0 or last_lap_seconds < best_lap_seconds:
 					best_lap_seconds = last_lap_seconds
 					var timing_config := ConfigFile.new()
-					timing_config.set_value("timing", "best_lap", best_lap_seconds)
-					timing_config.save("user://jg_blur_timing.cfg")
+					var timing_id := _get_timing_record_id()
+					if not timing_id.is_empty():
+						best_lap_records[timing_id] = best_lap_seconds
+						timing_config.set_value("timing", "best_laps", best_lap_records)
+						timing_config.set_value("timing", "best_lap", best_lap_seconds)
+						timing_config.save("user://jg_blur_timing.cfg")
 		if is_instance_valid(lap_time_label):
 			var current_time_text := format_race_time(current_lap_seconds)
 			var best_time_text := format_race_time(best_lap_seconds) if best_lap_seconds > 0.0 else "--:--.--"
