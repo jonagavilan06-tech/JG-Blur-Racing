@@ -232,3 +232,10 @@ Los seis puntos de recogida de poderes ahora alternan entre carriles izquierdo, 
 - La lluvia, nieve, tormenta de arena, niebla y tormenta iónica aplican multiplicadores de agarre a todos los coches; la pista conserva además su agarre base. El clima desconocido mantiene el valor normal.
 - La expiración de sesiones de teléfono valida marcas de tiempo y elimina sesiones con datos inválidos, negativos o adelantados, evitando que una marca corrupta mantenga un mando reservado.
 - Se añadieron pruebas para dirección de recuperación de IA, perfiles de agarre y expiración segura de sesiones móviles.
+
+
+## Pantalla dividida y cámara dinámica
+- La resolución 3D de pantalla dividida ahora se ajusta según la cantidad de participantes: dos vistas conservan más detalle y tres/cuatro reducen más la escala para controlar el coste de renderizado.
+- La escala parte del perfil gráfico seleccionado y se limita a valores seguros; cada SubViewport mantiene MSAA desactivado.
+- Las cámaras de persecución de cada jugador aumentan gradualmente la distancia cuando el vehículo alcanza mayor velocidad y vuelven a acercarse al reducirla.
+- Las pruebas automáticas comprueban los niveles de escala por número de jugadores y la distancia de cámara a baja, media y máxima velocidad. El rendimiento visual real sigue pendiente de medición en teléfonos y Android TV.
