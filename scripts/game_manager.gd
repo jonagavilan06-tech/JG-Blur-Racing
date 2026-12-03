@@ -11,6 +11,7 @@ const GraphicsSettings = preload("res://scripts/graphics_settings.gd")
 const PhoneControllerServer = preload("res://scripts/phone_controller_server.gd")
 const QRCode = preload("res://addons/kenyoni/qr_code/qr_code.gd")
 const ControllerManager = preload("res://scripts/controller_manager.gd")
+const SplitScreenCamera = preload("res://scripts/split_screen_camera.gd")
 
 const TRACK_POINT_COUNT := 48
 const TRACK_RADIUS_X := 36.0
@@ -43,6 +44,8 @@ var controller_manager: Node
 var controller_status_panel: PanelContainer
 var controller_status_label: Label
 var local_player_cars: Dictionary = {}
+var split_screen_root: Control
+var split_cameras: Array[Camera3D] = []
 var camera_rig: Node3D
 var chase_camera: Camera3D
 var camera_mode := 0
@@ -250,6 +253,7 @@ func _build_rivals() -> void:
 func _build_hud() -> void:
 	var canvas := CanvasLayer.new()
 	add_child(canvas)
+	_build_split_screen(canvas)
 	var panel := PanelContainer.new()
 	panel.position = Vector2(22, 18)
 	panel.custom_minimum_size = Vector2(270, 112)
@@ -381,6 +385,85 @@ func _build_hud() -> void:
 	pause_button.pressed.connect(_toggle_pause)
 	canvas.add_child(pause_button)
 
+func _build_split_screen(canvas: CanvasLayer) -> void:
+	split_screen_root = Control.new()
+	split_screen_root.name = "SplitScreenRoot"
+	split_screen_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	split_screen_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	split_screen_root.visible = false
+	canvas.add_child(split_screen_root)
+
+func _refresh_split_screen() -> void:
+	if not is_instance_valid(split_screen_root):
+		return
+	var players: Array[Node3D] = []
+	if is_instance_valid(player):
+		players.append(player)
+	for device_id in local_player_cars.keys():
+		var car: Node3D = local_player_cars[device_id]
+		if is_instance_valid(car) and car != player:
+			players.append(car)
+	players.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return int(a.get("local_player_number")) < int(b.get("local_player_number"))
+	)
+	for child in split_screen_root.get_children():
+		child.queue_free()
+	split_cameras.clear()
+	var split_active := players.size() > 1
+	split_screen_root.visible = split_active
+	if is_instance_valid(chase_camera):
+		chase_camera.current = not split_active
+	if not split_active:
+		return
+	var columns := 2
+	var rows := 1 if players.size() == 2 else 2
+	var viewport_size := get_viewport_rect().size
+	var cell_size := Vector2i(
+		maxi(1, int(viewport_size.x / float(columns))),
+		maxi(1, int(viewport_size.y / float(rows)))
+	)
+	for index in range(players.size()):
+		var left := float(index % columns) / float(columns)
+		var top := float(index / columns) / float(rows)
+		var container := SubViewportContainer.new()
+		container.name = "PlayerView%d" % (index + 1)
+		container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		container.anchor_left = left
+		container.anchor_right = left + 1.0 / float(columns)
+		container.anchor_top = top
+		container.anchor_bottom = top + 1.0 / float(rows)
+		container.offset_left = 0.0
+		container.offset_top = 0.0
+		container.offset_right = 0.0
+		container.offset_bottom = 0.0
+		container.stretch = true
+		container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		split_screen_root.add_child(container)
+		var sub_viewport := SubViewport.new()
+		sub_viewport.name = "PlayerViewport%d" % (index + 1)
+		sub_viewport.size = cell_size
+		sub_viewport.world_3d = get_viewport().world_3d
+		sub_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		sub_viewport.handle_input_locally = false
+		container.add_child(sub_viewport)
+		var split_camera := Camera3D.new()
+		split_camera.name = "PlayerCamera%d" % (index + 1)
+		split_camera.set_script(SplitScreenCamera)
+		split_camera.set("target", players[index])
+		sub_viewport.add_child(split_camera)
+		split_camera.make_current()
+		split_cameras.append(split_camera)
+		var player_tag := Label.new()
+		player_tag.text = "J%d" % (index + 1)
+		player_tag.position = Vector2(left * viewport_size.x + 14.0, top * viewport_size.y + 12.0)
+		player_tag.add_theme_font_size_override("font_size", 22)
+		player_tag.add_theme_color_override("font_color", Color("#ffffff"))
+		player_tag.add_theme_color_override("font_shadow_color", Color("#101827"))
+		player_tag.add_theme_constant_override("shadow_offset_x", 2)
+		player_tag.add_theme_constant_override("shadow_offset_y", 2)
+		player_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		split_screen_root.add_child(player_tag)
+
 func _on_controller_assignments_changed(_slots: Array[Dictionary]) -> void:
 	_sync_local_players()
 	if is_instance_valid(controller_status_label) and is_instance_valid(controller_manager):
@@ -418,10 +501,7 @@ func _sync_local_players() -> void:
 		local_player_cars[device_id] = extra_car
 	if is_instance_valid(controller_status_label):
 		controller_status_label.text = controller_manager.call("get_status_text")
-
-func _toggle_controller_status() -> void:
-	if is_instance_valid(controller_status_label) and is_instance_valid(controller_manager):
-		controller_status_label.text = controller_manager.call("get_status_text")
+	_refresh_split_screen()
 
 func _toggle_controller_status() -> void:
 	if not is_instance_valid(controller_manager):
@@ -537,12 +617,14 @@ func _process(_delta: float) -> void:
 	speed_label.text = "%03d km/h" % roundi(player.current_speed * 3.6)
 	var player_progress := player.race_laps * route.size() + player.race_waypoint_index
 	var place := 1
-	for rival in rivals:
-		if is_instance_valid(rival):
-			var rival_progress := rival.race_laps * route.size() + rival.race_waypoint_index
-			if rival_progress > player_progress:
-				place += 1
-	position_label.text = "VUELTA: %d  |  POSICIÓN: %d / %d" % [player.race_laps + 1, place, RIVAL_COUNT + 1]
+	var racers := get_tree().get_nodes_in_group("race_cars")
+	for racer in racers:
+		if racer == player or not is_instance_valid(racer):
+			continue
+		var racer_progress := int(racer.get("race_laps")) * route.size() + int(racer.get("race_waypoint_index"))
+		if racer_progress > player_progress:
+			place += 1
+	position_label.text = "VUELTA: %d  |  POSICIÓN: %d / %d" % [player.race_laps + 1, place, racers.size()]
 	var power_name := "VACÍO"
 	match player.held_powerup:
 		"pulse": power_name = "PULSO"
@@ -569,9 +651,20 @@ func _toggle_pause() -> void:
 	get_tree().paused = paused
 
 func _toggle_camera() -> void:
+	camera_mode = (camera_mode + 1) % 2
+	if not split_cameras.is_empty():
+		for split_camera in split_cameras:
+			if camera_mode == 1:
+				split_camera.set("follow_height", 1.45)
+				split_camera.set("follow_distance", -0.35)
+				split_camera.fov = 88.0
+			else:
+				split_camera.set("follow_height", 3.8)
+				split_camera.set("follow_distance", 8.5)
+				split_camera.fov = 72.0
+		return
 	if not is_instance_valid(camera_rig) or not is_instance_valid(chase_camera):
 		return
-	camera_mode = (camera_mode + 1) % 2
 	if camera_mode == 1:
 		camera_rig.position = Vector3(0.0, 1.45, 0.35)
 		chase_camera.position = Vector3(0.0, 0.55, -0.25)
