@@ -256,15 +256,8 @@ func _test_vehicle_visual_meshes() -> void:
 		car.queue_free()
 		await process_frame
 		return
-	var mirror_count := 0
-	var hub_count := 0
-	for detail in car.get_children():
-		if detail is MeshInstance3D and detail.name.begins_with("SideMirror"):
-			mirror_count += 1
-		if detail is MeshInstance3D and detail.name.begins_with("Wheel_"):
-			for wheel_detail in detail.get_children():
-				if wheel_detail is MeshInstance3D and wheel_detail.name == "WheelHub":
-					hub_count += 1
+	var mirror_count := car.find_children("SideMirror*", "MeshInstance3D", true, false).size()
+	var hub_count := car.find_children("WheelHub", "MeshInstance3D", true, false).size()
 	if mirror_count != 2 or hub_count != 4:
 		_fail("Rounded side mirrors or metallic wheel hubs are missing")
 		car.queue_free()
