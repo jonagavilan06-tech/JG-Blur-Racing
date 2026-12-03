@@ -27,6 +27,7 @@ func _run_all_tests() -> void:
 	_test_mobile_touch_controls()
 	_test_android_graphics_defaults()
 	_test_virtual_car_input()
+	_test_ai_driving_profiles()
 	if test_failed:
 		quit(1)
 		return
@@ -283,6 +284,16 @@ func _test_virtual_car_input() -> void:
 	if not car._player_action_just_pressed("boost"):
 		_fail("Phone boost did not re-arm after release")
 	car.free()
+
+func _test_ai_driving_profiles() -> void:
+	var gentle := ArcadeCar.calculate_ai_corner_speed_factor(0.2, 1.0, 0.9)
+	var sharp := ArcadeCar.calculate_ai_corner_speed_factor(1.2, 1.0, 0.9)
+	var low_grip := ArcadeCar.calculate_ai_corner_speed_factor(1.2, 0.65, 0.9)
+	if gentle <= sharp or sharp <= low_grip:
+		_fail("AI corner speed did not respond correctly to bend severity and surface grip")
+		return
+	if ArcadeCar.choose_ai_overtake_side(1.5) >= 0.0 or ArcadeCar.choose_ai_overtake_side(-1.5) <= 0.0:
+		_fail("AI overtake side did not choose the clear side of nearby traffic")
 
 func _fail(message: String) -> void:
 	test_failed = true
