@@ -14,8 +14,10 @@ const TRACK_RADIUS_X := 36.0
 const TRACK_RADIUS_Z := 48.0
 const TRACK_WIDTH := 18.0
 const RIVAL_COUNT := 3
+const WEATHER_IDS := ["clear", "mist", "rain", "snow", "sandstorm", "ion_storm", "low_gravity", "night"]
 
 var current_track_id := "coast"
+var current_weather_id := "clear"
 var track_data: Dictionary = {}
 var track_builder: Node3D
 var player: CharacterBody3D
@@ -34,6 +36,14 @@ func _ready() -> void:
 	if track_config.load("user://jg_blur_track.cfg") == OK:
 		current_track_id = str(track_config.get_value("track", "selected", "coast"))
 	track_data = TrackCatalog.get_track(current_track_id)
+	var weather_config := ConfigFile.new()
+	if weather_config.load("user://jg_blur_weather.cfg") == OK:
+		current_weather_id = str(weather_config.get_value("weather", "selected", track_data.get("weather", "clear")))
+	else:
+		current_weather_id = str(track_data.get("weather", "clear"))
+	if not WEATHER_IDS.has(current_weather_id):
+		current_weather_id = str(track_data.get("weather", "clear"))
+	_apply_weather_profile()
 	_build_environment()
 	_generate_route()
 	_build_track()
@@ -43,6 +53,16 @@ func _ready() -> void:
 	_build_hud()
 	_build_garage()
 	_build_touch_controls()
+
+func _apply_weather_profile() -> void:
+	track_data["weather"] = current_weather_id
+	var base_grip := float(track_data.get("grip", 1.0))
+	var grip_factors := {"clear": 1.0, "mist": 0.96, "rain": 0.78, "snow": 0.68, "sandstorm": 0.84, "ion_storm": 0.9, "low_gravity": 0.94, "night": 0.98}
+	track_data["grip"] = clampf(base_grip * float(grip_factors.get(current_weather_id, 1.0)), 0.55, 1.1)
+	var fog_values := {"clear": float(track_data.get("fog", 0.0)), "mist": 0.04, "rain": 0.018, "snow": 0.026, "sandstorm": 0.032, "ion_storm": 0.02, "low_gravity": 0.0, "night": 0.012}
+	track_data["fog"] = float(fog_values.get(current_weather_id, 0.0))
+	if current_weather_id == "night":
+		track_data["sky"] = Color("#10182e")
 
 func _build_environment() -> void:
 	var world := WorldEnvironment.new()
@@ -62,7 +82,7 @@ func _build_environment() -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -25.0, 0.0)
-	sun.light_energy = 0.75 if track_data.get("weather", "clear") in ["rain", "mist", "sandstorm", "ion_storm"] else 1.1
+	sun.light_energy = 0.28 if track_data.get("weather", "clear") == "night" else (0.72 if track_data.get("weather", "clear") in ["rain", "mist", "snow", "sandstorm", "ion_storm"] else 1.1)
 	add_child(sun)
 	graphics_ui = GraphicsSettings.new()
 	graphics_ui.name = "GraphicsSettings"
@@ -103,7 +123,7 @@ func _build_player() -> void:
 
 func _build_weather_effects(parent: Node3D) -> void:
 	var weather: String = str(track_data.get("weather", "clear"))
-	if weather not in ["rain", "sandstorm", "ion_storm", "low_gravity"]:
+	if weather not in ["rain", "snow", "sandstorm", "ion_storm", "low_gravity"]:
 		return
 
 	var particles := CPUParticles3D.new()
@@ -130,6 +150,17 @@ func _build_weather_effects(parent: Node3D) -> void:
 			particle_mesh = BoxMesh.new()
 			(particle_mesh as BoxMesh).size = Vector3(0.025, 0.75, 0.025)
 			particle_color = Color(0.62, 0.78, 0.92, 0.62)
+		"snow":
+			particles.amount = 58
+			process.direction = Vector3(0.0, -1.0, 0.0)
+			process.gravity = Vector3(0.0, -0.45, 0.0)
+			process.spread = 24.0
+			process.initial_velocity_min = 0.8
+			process.initial_velocity_max = 2.5
+			particle_mesh = SphereMesh.new()
+			(particle_mesh as SphereMesh).radius = 0.055
+			(particle_mesh as SphereMesh).height = 0.11
+			particle_color = Color("#f3f7ff", 0.88)
 		"sandstorm":
 			particles.amount = 62
 			process.direction = Vector3(1.0, 0.08, 0.25)
