@@ -239,6 +239,7 @@ func _configure_car_weather(car: ArcadeCar) -> void:
 	car.weather_gravity_multiplier = 0.62 if current_weather_id == "low_gravity" else 1.0
 	var track_grip := float(track_data.get("grip", 1.0))
 	car.surface_grip = clampf(track_grip * get_weather_grip_multiplier(current_weather_id), 0.55, 1.15)
+	car.headlights_enabled = current_weather_id == "night"
 
 func _build_player() -> void:
 	player = ArcadeCar.new()
@@ -1159,6 +1160,11 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 	speed_label.text = "%03d km/h" % roundi(float(player.get("current_speed")) * 3.6)
+	if is_instance_valid(chase_camera):
+		var top_speed := maxf(float(player.get("max_forward_speed")), 1.0)
+		var speed_ratio := clampf(absf(float(player.get("current_speed"))) / top_speed, 0.0, 1.0)
+		var target_fov := 75.0 + speed_ratio * 15.0
+		chase_camera.fov = lerpf(chase_camera.fov, target_fov, clampf(delta * 5.0, 0.0, 1.0))
 	var racers := get_tree().get_nodes_in_group("race_cars")
 	var player_progress := _get_race_progress_score(player)
 	var place := 1
