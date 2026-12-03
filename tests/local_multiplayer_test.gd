@@ -9,6 +9,7 @@ const TrackCatalog = preload("res://scripts/track_catalog.gd")
 const TouchControls = preload("res://scripts/touch_controls.gd")
 const GraphicsSettings = preload("res://scripts/graphics_settings.gd")
 const CareerEventCatalog = preload("res://scripts/career_event_catalog.gd")
+const CareerShopCatalog = preload("res://scripts/career_shop_catalog.gd")
 
 var test_failed := false
 
@@ -20,6 +21,7 @@ func _run_all_tests() -> void:
 	_test_phone_session_identity()
 	_test_career_progression()
 	_test_career_events_and_economy()
+	_test_career_shop_catalog()
 	_test_vehicle_performance_profiles()
 	_test_track_catalog()
 	_test_mobile_touch_controls()
@@ -167,6 +169,18 @@ func _test_career_events_and_economy() -> void:
 	if not loaded.has_item("spoiler_carbon") or loaded.credits != 1230:
 		_fail("Purchased unlocks, event reward or remaining credits were not saved")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
+
+func _test_career_shop_catalog() -> void:
+	var spoiler := CareerShopCatalog.get_unlock("spoiler", 2)
+	if str(spoiler.get("id", "")) != "spoiler_carbon" or int(spoiler.get("price", 0)) != 450:
+		_fail("Garage spoiler unlock does not match the tested career economy")
+		return
+	var hood := CareerShopCatalog.get_unlock("hood", 3)
+	if str(hood.get("id", "")) != "hood_carbon" or int(hood.get("level", 0)) != 4:
+		_fail("Advanced hood unlock is missing its level requirement")
+		return
+	if not CareerShopCatalog.get_unlock("bumper", 0).is_empty():
+		_fail("Base body-kit styles should remain available without purchase")
 
 func _test_vehicle_performance_profiles() -> void:
 	if VehicleCatalog.get_count() != 6 or VehicleCatalog.get_names().size() != 6:
