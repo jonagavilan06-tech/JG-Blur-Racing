@@ -21,6 +21,7 @@ signal camera_change_requested(player_number: int)
 signal pause_requested(player_number: int)
 
 var surface_grip := 1.0
+var weather_gravity_multiplier := 1.0
 var vehicle_grip := 1.0
 var suspension_response := 1.0
 var body_roll_factor := 1.0
@@ -163,7 +164,7 @@ func _physics_process(delta: float) -> void:
 	lateral_velocity = lateral_velocity.move_toward(Vector3.ZERO, 5.5 * traction * delta)
 	velocity.x = forward.x * current_speed + lateral_velocity.x
 	velocity.z = forward.z * current_speed + lateral_velocity.z
-	velocity.y -= 22.0 * delta
+	velocity.y -= 22.0 * sanitize_weather_gravity_multiplier(weather_gravity_multiplier) * delta
 	_update_visual_handling(delta)
 	var velocity_before_collision := velocity
 	move_and_slide()
@@ -321,6 +322,11 @@ static func calculate_steering_direction_factor(speed: float) -> float:
 	if not is_finite(speed):
 		return 1.0
 	return -1.0 if speed < -0.5 else 1.0
+
+static func sanitize_weather_gravity_multiplier(value: float) -> float:
+	if not is_finite(value):
+		return 1.0
+	return clampf(value, 0.45, 1.15)
 
 static func sanitize_control_axis(value: float) -> float:
 	if not is_finite(value):
