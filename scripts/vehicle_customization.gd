@@ -24,19 +24,39 @@ class_name VehicleCustomization
 @export var vinyl_color: Color = Color("#f4f2e8")
 
 static func sanitize_number(value: Variant, fallback: float, minimum: float, maximum: float) -> float:
+	var safe_minimum := minf(minimum, maximum)
+	var safe_maximum := maxf(minimum, maximum)
+	var safe_fallback := clampf(fallback, safe_minimum, safe_maximum) if is_finite(fallback) else safe_minimum
 	if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
-		return fallback
+		return safe_fallback
 	var number := float(value)
 	if not is_finite(number):
-		return fallback
-	return clampf(number, minimum, maximum)
+		return safe_fallback
+	return clampf(number, safe_minimum, safe_maximum)
 
 static func sanitize_style_index(value: Variant, maximum: int, fallback: int = 0) -> int:
+	var safe_maximum := maxi(0, maximum)
+	var safe_fallback := clampi(fallback, 0, safe_maximum)
 	if typeof(value) != TYPE_INT:
+		return safe_fallback
+	return clampi(int(value), 0, safe_maximum)
+
+static func sanitize_color(value: Color, fallback: Color) -> Color:
+	if not is_finite(value.r) or not is_finite(value.g) or not is_finite(value.b) or not is_finite(value.a):
 		return fallback
-	return clampi(int(value), 0, maximum)
+	return Color(
+		clampf(value.r, 0.0, 1.0),
+		clampf(value.g, 0.0, 1.0),
+		clampf(value.b, 0.0, 1.0),
+		clampf(value.a, 0.0, 1.0)
+	)
 
 func sanitize() -> void:
+	paint_color = sanitize_color(paint_color, Color(0.04, 0.48, 0.88))
+	wheel_color = sanitize_color(wheel_color, Color(0.025, 0.025, 0.03))
+	accent_color = sanitize_color(accent_color, Color("#20d8ff"))
+	neon_color = sanitize_color(neon_color, Color("#20d8ff"))
+	vinyl_color = sanitize_color(vinyl_color, Color("#f4f2e8"))
 	paint_metallic = sanitize_number(paint_metallic, 0.45, 0.0, 1.0)
 	paint_roughness = sanitize_number(paint_roughness, 0.32, 0.0, 1.0)
 	ride_height = sanitize_number(ride_height, 0.0, -0.1, 0.5)
