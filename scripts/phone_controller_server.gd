@@ -11,18 +11,18 @@ const PHONE_TIMEOUT_MS := 4000
 const CLIENT_TIMEOUT_MS := 5000
 const MAX_REQUEST_BYTES := 8192
 const MAX_BODY_BYTES := 2048
-const PHONE_PLAYER_NUMBERS := [2, 3, 4]
+const PHONE_PLAYER_NUMBERS := [1, 2, 3, 4]
 
 var server := TCPServer.new()
 var clients: Array[Dictionary] = []
 var phone_clients: Dictionary = {}
-var reserved_players: Array[int] = [1]
+var reserved_players: Array[int] = []
 var session_token := ""
 var local_url := ""
 var active := false
 
 func set_reserved_players(player_numbers: Array) -> void:
-	var next_reserved: Array[int] = [1]
+	var next_reserved: Array[int] = []
 	for value in player_numbers:
 		var number := int(value)
 		if number >= 1 and number <= 4 and not next_reserved.has(number):
@@ -185,17 +185,12 @@ func _find_free_phone_slot(occupied: Array[int]) -> int:
 	return -1
 
 func _reassign_phone_slots() -> void:
-	if phone_clients.is_empty():
-		phone_slots_changed.emit(get_player_assignments())
-		return
 	var occupied: Array[int] = []
 	var client_ids: Array = phone_clients.keys()
 	client_ids.sort()
 	for client_id in client_ids:
 		var data: Dictionary = phone_clients[client_id]
-		var player_number := int(data.get("player", -1))
-		if player_number < 2 or reserved_players.has(player_number) or occupied.has(player_number):
-			player_number = _find_free_phone_slot(occupied)
+		var player_number := _find_free_phone_slot(occupied)
 		if player_number < 0:
 			phone_clients.erase(client_id)
 			continue
