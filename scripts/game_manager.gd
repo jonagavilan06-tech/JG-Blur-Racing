@@ -71,6 +71,8 @@ func _build_player() -> void:
 	player = ArcadeCar.new()
 	player.name = "PlayerCar"
 	player.position = route[0] + Vector3(0.0, 0.1, -5.0)
+	player.ai_waypoints = route
+	player.race_waypoint_index = 1
 	player.rotation.y = -PI * 0.5
 	add_child(player)
 
@@ -91,7 +93,8 @@ func _build_rivals() -> void:
 		rival.name = "AIRival%d" % (i + 1)
 		rival.ai_controlled = true
 		rival.ai_waypoints = route
-		rival.ai_target_index = (i * 3 + 2) % route.size()
+		rival.ai_target_index = (i * 2 + 3) % route.size()
+		rival.race_waypoint_index = rival.ai_target_index
 		rival.ai_cruise_speed = 25.0 + float(i) * 2.0
 		var spawn_index := (i * 2 + 2) % route.size()
 		rival.position = route[spawn_index] + Vector3(0.0, 0.1, 0.0)
@@ -170,12 +173,14 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 	speed_label.text = "%03d km/h" % roundi(player.current_speed * 3.6)
-	var player_progress := _nearest_route_index(player.global_position)
+	var player_progress := player.race_laps * route.size() + player.race_waypoint_index
 	var place := 1
 	for rival in rivals:
-		if is_instance_valid(rival) and _nearest_route_index(rival.global_position) > player_progress:
-			place += 1
-	position_label.text = "POSICIÓN: %d / %d" % [place, RIVAL_COUNT + 1]
+		if is_instance_valid(rival):
+			var rival_progress := rival.race_laps * route.size() + rival.race_waypoint_index
+			if rival_progress > player_progress:
+				place += 1
+	position_label.text = "VUELTA: %d  |  POSICIÓN: %d / %d" % [player.race_laps + 1, place, RIVAL_COUNT + 1]
 
 func _nearest_route_index(world_position: Vector3) -> int:
 	var best_index := 0
