@@ -1364,7 +1364,6 @@ func _test_career_event_win_limits() -> void:
 		return
 	if not CareerProgression.should_record_event_win(sanitized, "event_000") or CareerProgression.should_record_event_win(sanitized, "new_event") or CareerProgression.should_record_event_win(sanitized, "../unsafe"):
 		_fail("Career event wins exceeded the 128-key cap or rejected an existing event")
-	safe_wins.free()
 
 func _test_career_counter_sanitization() -> void:
 	if CareerProgression.sanitize_counter(-5) != 0 or CareerProgression.sanitize_counter(2000000000) != 1000000000:
