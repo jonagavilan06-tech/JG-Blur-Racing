@@ -3,6 +3,7 @@ extends Node3D
 
 const ArcadeCar = preload("res://scripts/arcade_car.gd")
 const TouchControls = preload("res://scripts/touch_controls.gd")
+const Garage = preload("res://scripts/garage.gd")
 
 const TRACK_POINT_COUNT := 48
 const TRACK_RADIUS_X := 36.0
@@ -16,6 +17,7 @@ var route: PackedVector3Array = PackedVector3Array()
 var speed_label: Label
 var status_label: Label
 var position_label: Label
+var garage_ui: CanvasLayer
 var paused := false
 
 func _ready() -> void:
@@ -25,6 +27,7 @@ func _ready() -> void:
 	_build_player()
 	_build_rivals()
 	_build_hud()
+	_build_garage()
 	_build_touch_controls()
 
 func _build_environment() -> void:
@@ -127,6 +130,17 @@ func _build_hud() -> void:
 	position_label.text = "POSICIÓN: 1 / 4"
 	stack.add_child(position_label)
 
+	var garage_button := Button.new()
+	garage_button.text = "GARAGE"
+	garage_button.anchor_left = 1.0
+	garage_button.anchor_right = 1.0
+	garage_button.offset_left = -252
+	garage_button.offset_top = 18
+	garage_button.offset_right = -142
+	garage_button.offset_bottom = 62
+	garage_button.pressed.connect(_toggle_garage)
+	canvas.add_child(garage_button)
+
 	var pause_button := Button.new()
 	pause_button.text = "PAUSA"
 	pause_button.anchor_left = 1.0
@@ -137,6 +151,18 @@ func _build_hud() -> void:
 	pause_button.offset_bottom = 62
 	pause_button.pressed.connect(_toggle_pause)
 	canvas.add_child(pause_button)
+
+func _build_garage() -> void:
+	garage_ui = Garage.new()
+	garage_ui.name = "GarageUI"
+	add_child(garage_ui)
+	garage_ui.set_target(player)
+
+func _toggle_garage() -> void:
+	if is_instance_valid(garage_ui) and garage_ui.panel:
+		garage_ui.panel.visible = not garage_ui.panel.visible
+		get_tree().paused = garage_ui.panel.visible
+		paused = garage_ui.panel.visible
 
 func _build_touch_controls() -> void:
 	if not DisplayServer.is_touchscreen_available():
