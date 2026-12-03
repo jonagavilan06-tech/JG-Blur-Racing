@@ -54,6 +54,7 @@ func _run_all_tests() -> void:
 	_test_virtual_car_input()
 	_test_ai_driving_profiles()
 	_test_driving_input_sanitization()
+	_test_weather_physics_profiles()
 	_test_drift_and_collision_physics()
 	_test_powerup_and_effect_validation()
 	_test_race_time_formatting()
@@ -932,6 +933,17 @@ func _test_ai_driving_profiles() -> void:
 	if not ArcadeCar.should_ai_use_powerup("pulse", 25.0, 20.0, 27.0, false, false) or ArcadeCar.should_ai_use_powerup("pulse", 26.0, 20.0, 27.0, false, false):
 		_fail("AI pulse tactical range is incorrect")
 		return
+func _test_weather_physics_profiles() -> void:
+	if not is_equal_approx(ArcadeCar.sanitize_weather_gravity_multiplier(0.62), 0.62):
+		_fail("Low-gravity weather multiplier was not preserved")
+		return
+	if not is_equal_approx(ArcadeCar.sanitize_weather_gravity_multiplier(NAN), 1.0):
+		_fail("Invalid weather gravity multiplier did not use normal gravity")
+		return
+	if not is_equal_approx(ArcadeCar.sanitize_weather_gravity_multiplier(0.01), 0.45) or not is_equal_approx(ArcadeCar.sanitize_weather_gravity_multiplier(5.0), 1.15):
+		_fail("Weather gravity multiplier was not clamped to safe physics bounds")
+		return
+
 func _test_driving_input_sanitization() -> void:
 	if ArcadeCar.sanitize_control_axis(NAN) != 0.0 or ArcadeCar.sanitize_control_axis(INF) != 0.0:
 		_fail("Non-finite driving control axes were not neutralized")
