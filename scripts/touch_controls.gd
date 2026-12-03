@@ -11,6 +11,7 @@ func _ready() -> void:
 	_add_hold_button(root, "FRENO", "brake", Vector2(-206, -112), Vector2(88, 82), false)
 	_add_hold_button(root, "GAS", "accelerate", Vector2(-108, -112), Vector2(88, 82), false)
 	_add_hold_button(root, "BOOST", "boost", Vector2(-108, -210), Vector2(88, 76), false)
+	_add_hold_button(root, "PODER", "use_powerup", Vector2(-206, -210), Vector2(88, 76), false)
 
 func _add_hold_button(parent: Control, caption: String, action: String, offset: Vector2, dimensions: Vector2, left_side: bool) -> void:
 	var button := Button.new()
