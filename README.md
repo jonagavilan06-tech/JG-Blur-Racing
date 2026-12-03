@@ -17,7 +17,7 @@ Development is organized into integrated milestones. The current prototype inclu
 - D / Right: steer right
 - Space: boost
 - Escape: pause
-- Touchscreen: steering, brake, throttle and boost buttons
+- Touchscreen: steering, brake, throttle, boost, power-up, camera and pause buttons
 - Phone controller: press MANDO MÓVIL in the race HUD, connect the TV and all phones to the same Wi-Fi, then scan the displayed QR or open its local URL on each phone
 - Gamepad: default common axis/button mappings (including boost, power and pause); device-specific layouts will be refined during controller testing.
 
@@ -76,7 +76,7 @@ The phone controller now generates an offline QR code inside the game from the l
 - Export setup and compatibility caveats: `docs/ANDROID_EXPORT.md`.
 
 
-The Android-only export preset is checked automatically by `tests/android_export_config_test.gd`. This validates preset configuration only; it does not export or install an APK.
+The Android-only export preset is checked automatically by `tests/android_export_config_test.gd`; CI also rejects any secondary export preset. This validates configuration only; it does not export or install an APK.
 
 
 
