@@ -8,6 +8,7 @@ const PowerupPickup = preload("res://scripts/powerup_pickup.gd")
 const TrackCatalog = preload("res://scripts/track_catalog.gd")
 const TrackBuilder = preload("res://scripts/track_builder.gd")
 const GraphicsSettings = preload("res://scripts/graphics_settings.gd")
+const PhoneControllerServer = preload("res://scripts/phone_controller_server.gd")
 
 const TRACK_POINT_COUNT := 48
 const TRACK_RADIUS_X := 36.0
@@ -30,6 +31,9 @@ var power_label: Label
 var garage_ui: CanvasLayer
 var paused := false
 var graphics_ui: CanvasLayer
+var phone_controller: Node
+var phone_controller_label: Label
+var phone_controller_button: Button
 
 func _ready() -> void:
 	var track_config := ConfigFile.new()
@@ -296,6 +300,20 @@ func _build_hud() -> void:
 	graphics_button.pressed.connect(_toggle_graphics)
 	canvas.add_child(graphics_button)
 
+	phone_controller_button = Button.new()
+	phone_controller_button.text = "MANDO MÓVIL"
+	phone_controller_button.position = Vector2(22, 142)
+	phone_controller_button.custom_minimum_size = Vector2(190, 48)
+	phone_controller_button.pressed.connect(_toggle_phone_controller)
+	canvas.add_child(phone_controller_button)
+
+	phone_controller_label = Label.new()
+	phone_controller_label.position = Vector2(22, 196)
+	phone_controller_label.custom_minimum_size = Vector2(580, 44)
+	phone_controller_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	phone_controller_label.text = "Celular como mando: desactivado"
+	canvas.add_child(phone_controller_label)
+
 	var pause_button := Button.new()
 	pause_button.text = "PAUSA"
 	pause_button.anchor_left = 1.0
@@ -306,6 +324,23 @@ func _build_hud() -> void:
 	pause_button.offset_bottom = 62
 	pause_button.pressed.connect(_toggle_pause)
 	canvas.add_child(pause_button)
+
+func _toggle_phone_controller() -> void:
+	if not is_instance_valid(phone_controller):
+		phone_controller = PhoneControllerServer.new()
+		phone_controller.name = "PhoneControllerServer"
+		add_child(phone_controller)
+	if bool(phone_controller.get("active")):
+		phone_controller.call("stop_server")
+		phone_controller_button.text = "MANDO MÓVIL"
+		phone_controller_label.text = "Celular como mando: desactivado"
+	else:
+		var result: String = phone_controller.call("start_server")
+		if result.begins_with("http://"):
+			phone_controller_button.text = "CERRAR MANDO"
+			phone_controller_label.text = "Conecta el celular al mismo Wi-Fi y abre:\n" + result
+		else:
+			phone_controller_label.text = result
 
 func _build_powerups() -> void:
 	var types := ["pulse", "shield", "surge"]
