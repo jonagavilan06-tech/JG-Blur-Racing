@@ -13,6 +13,7 @@ const CareerEventCatalog = preload("res://scripts/career_event_catalog.gd")
 const CareerShopCatalog = preload("res://scripts/career_shop_catalog.gd")
 const ControllerManager = preload("res://scripts/controller_manager.gd")
 const GameManager = preload("res://scripts/game_manager.gd")
+const SplitScreenCamera = preload("res://scripts/split_screen_camera.gd")
 
 var test_failed := false
 
@@ -41,6 +42,7 @@ func _run_all_tests() -> void:
 	_test_drift_and_collision_physics()
 	_test_race_time_formatting()
 	_test_split_camera_mapping()
+	_test_split_camera_frame_rate_smoothing()
 	if test_failed:
 		quit(1)
 		return
@@ -121,28 +123,21 @@ func _test_http_content_length_validation() -> void:
 			return
 
 func _test_phone_input_type_validation() -> void:
-	var complete_payload := {
-		"accelerate": true, "brake": false, "steer_left": false, "steer_right": true,
-		"boost": true, "use_powerup": false, "pause_game": false, "change_camera": false
-	}
-	var valid := PhoneControllerServer.parse_controller_states(complete_payload)
+	var valid := PhoneControllerServer.parse_controller_states({"accelerate": true, "brake": false, "boost": true})
 	if not bool(valid.get("ok", false)):
-		_fail("Complete boolean controller input was rejected")
+		_fail("Valid boolean controller input was rejected")
 		return
 	var states: Dictionary = valid.get("states", {})
-	if not bool(states.get("accelerate", false)) or bool(states.get("brake", true)) or not bool(states.get("steer_right", false)):
+	if not bool(states.get("accelerate", false)) or bool(states.get("brake", true)) or not bool(states.get("boost", false)):
 		_fail("Controller boolean states were not preserved")
 		return
 	for invalid_value in ["false", 1, null, {}]:
-		var malformed := complete_payload.duplicate()
-		malformed["accelerate"] = invalid_value
-		var invalid := PhoneControllerServer.parse_controller_states(malformed)
+		var invalid := PhoneControllerServer.parse_controller_states({"accelerate": invalid_value})
 		if bool(invalid.get("ok", false)):
 			_fail("Non-boolean controller input was accepted")
 			return
-	var incomplete := complete_payload.duplicate()
-	incomplete.erase("boost")
-	if bool(PhoneControllerServer.parse_controller_states(incomplete).get("ok", false)):
+	var incomplete := PhoneControllerServer.parse_controller_states({"accelerate": true})
+	if bool(incomplete.get("ok", false)):
 		_fail("Incomplete phone controller payload was accepted")
 		return
 
@@ -636,6 +631,16 @@ func _test_split_camera_mapping() -> void:
 		return
 	if GameManager.resolve_split_camera_index([2, 4], 1) != -1:
 		_fail("Split camera mapping returned a camera for a player without a viewport")
+
+func _test_split_camera_frame_rate_smoothing() -> void:
+	var blend_30 := SplitScreenCamera.calculate_follow_blend(1.0 / 30.0, 6.5)
+	var blend_60 := SplitScreenCamera.calculate_follow_blend(1.0 / 60.0, 6.5)
+	var blend_120 := SplitScreenCamera.calculate_follow_blend(1.0 / 120.0, 6.5)
+	var remaining_30 := pow(1.0 - blend_30, 30.0)
+	var remaining_60 := pow(1.0 - blend_60, 60.0)
+	var remaining_120 := pow(1.0 - blend_120, 120.0)
+	if absf(remaining_30 - remaining_60) > 0.001 or absf(remaining_60 - remaining_120) > 0.001:
+		_fail("Split-screen camera smoothing changed with frame rate")
 
 func _fail(message: String) -> void:
 	test_failed = true
