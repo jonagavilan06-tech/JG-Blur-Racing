@@ -42,6 +42,7 @@ func _run_all_tests() -> void:
 	_test_career_shop_catalog()
 	_test_vehicle_performance_profiles()
 	await _test_vehicle_visual_meshes()
+	await _test_garage_responsive_layout()
 	_test_track_catalog()
 	_test_track_hazard_effects()
 	_test_surface_hazard_profiles()
@@ -69,12 +70,21 @@ func _test_phone_slot_allocation() -> void:
 		_fail("Phone server accepted malformed reserved player numbers")
 		server.free()
 		return
+	var released_slots: Array[int] = []
+	server.phone_input_received.connect(func(_client_id: String, player_number: int, states: Dictionary) -> void:
+		if states == PhoneControllerServer.neutral_controller_states():
+			released_slots.append(player_number)
+	)
 	server.phone_clients = {
 		"phone-a": {"player": 1, "last_seen_ms": 100, "client_key": "test-key"},
 		"phone-b": {"player": 2, "last_seen_ms": 100, "client_key": "test-key"},
 		"phone-c": {"player": 3, "last_seen_ms": 100, "client_key": "test-key"}
 	}
 	server.set_reserved_players([1, 2])
+	if not released_slots.has(1) or not released_slots.has(2) or not released_slots.has(3):
+		_fail("Reassigning mobile players did not neutralize their previous vehicle inputs")
+		server.free()
+		return
 	var assignments := server.get_player_assignments()
 	if assignments.size() != 2:
 		_fail("Phone allocation did not respect two reserved physical player slots")
@@ -84,6 +94,10 @@ func _test_phone_slot_allocation() -> void:
 		return
 	server.set_reserved_players([])
 	assignments = server.get_player_assignments()
+	if not released_slots.has(4):
+		_fail("Moving a phone from J4 did not release the old player input")
+		server.free()
+		return
 	if assignments.size() != 2 or int(assignments[0]["player"]) != 1 or int(assignments[1]["player"]) != 2:
 		_fail("Phone slots did not compact to J1/J2 after physical controllers disconnected")
 		return
@@ -236,6 +250,10 @@ func _test_career_save_data_validation() -> void:
 		_fail("Career shop accepted an unsafe item identifier")
 
 func _test_controller_slot_stability() -> void:
+	var normalized_devices := ControllerManager.sanitize_connected_devices([4, 4, -1, "7", 7, 9])
+	if normalized_devices != [4, 7, 9]:
+		_fail("Gamepad hotplug list did not remove duplicate or malformed device IDs")
+		return
 	var initial := ControllerManager.reconcile_slots([], [4, 7], {4: "DualSense", 7: "Xbox"})
 	if initial.size() != 2 or int(initial[0]["player"]) != 1 or int(initial[1]["player"]) != 2:
 		_fail("New physical controllers were not assigned to the first free player slots")
@@ -253,6 +271,26 @@ func _test_controller_slot_stability() -> void:
 		return
 	if ControllerManager.sanitize_device_name("\n\t").is_empty() or ControllerManager.sanitize_device_name("X".repeat(80)).length() > 32:
 		_fail("Controller display names did not use a safe fallback or maximum length")
+
+func _test_garage_responsive_layout() -> void:
+	var garage := Garage.new()
+	root.add_child(garage)
+	await process_frame
+	if not is_instance_valid(garage.panel):
+		_fail("Garage responsive panel was not created")
+		garage.queue_free()
+		await process_frame
+		return
+	if garage.panel.anchor_left > 0.05 or garage.panel.anchor_right < 0.95 or garage.panel.anchor_top > 0.06 or garage.panel.anchor_bottom < 0.94:
+		_fail("Garage panel still uses fixed-size positioning instead of responsive screen anchors")
+		garage.queue_free()
+		await process_frame
+		return
+	var scroll := garage.panel.get_child(0) as ScrollContainer
+	if scroll == null or scroll.custom_minimum_size.x > 0.0 or scroll.custom_minimum_size.y > 0.0:
+		_fail("Garage content still enforces a minimum width or height that can overflow a phone display")
+	garage.queue_free()
+	await process_frame
 
 func _test_garage_saved_index_validation() -> void:
 	if Garage.sanitize_index(-20, 7) != 0 or Garage.sanitize_index(99, 7) != 7:
@@ -519,6 +557,14 @@ func _test_track_catalog() -> void:
 	var safe_dimensions := TrackBuilder.sanitize_dimensions({"radius_x": -5, "radius_z": 1000.0, "width": "invalid"})
 	if not is_equal_approx(float(safe_dimensions["radius_x"]), 20.0) or not is_equal_approx(float(safe_dimensions["radius_z"]), 80.0) or not is_equal_approx(float(safe_dimensions["width"]), 18.0):
 		_fail("Procedural track dimensions were not safely clamped")
+		return
+	var safe_visuals := TrackBuilder.sanitize_visuals({"ground": "red", "road": INF, "barrier": null, "biome": "../outside"})
+	if typeof(safe_visuals["ground"]) != TYPE_COLOR or typeof(safe_visuals["road"]) != TYPE_COLOR or typeof(safe_visuals["barrier"]) != TYPE_COLOR or str(safe_visuals["biome"]) != "coast":
+		_fail("Procedural track builder did not sanitize invalid visual colors or biome metadata")
+		return
+	var valid_visuals := TrackBuilder.sanitize_visuals({"ground": Color.BLUE, "road": Color.GRAY, "barrier": Color.WHITE, "biome": "canyon"})
+	if valid_visuals["ground"] != Color.BLUE or str(valid_visuals["biome"]) != "canyon":
+		_fail("Track visual sanitizer changed valid biome or color values")
 		return
 	if TrackCatalog.sanitize_track_id("  METRO ") != "metro" or TrackCatalog.sanitize_track_id("../outside") != "coast" or TrackCatalog.has_track("missing"):
 		_fail("Track identifiers were not normalized or safely rejected")
