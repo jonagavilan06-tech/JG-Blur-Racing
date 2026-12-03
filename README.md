@@ -203,3 +203,6 @@ The Android TV version remains 3D, with a clean image and rounded vehicle silhou
 
 ### Validación del mando móvil
 El servidor Wi-Fi comprueba el esquema completo de cada paquete antes de procesarlo: identificador de cliente de tipo texto, clave de sesión textual cuando corresponde, ocho controles booleanos obligatorios y rechazo de campos inesperados. Los identificadores y claves no se convierten silenciosamente desde números u otros tipos JSON.
+
+### Seguridad de geometría de pista
+La colocación lateral de obstáculos valida los tres puntos de ruta usados para calcular la tangente. Coordenadas no finitas producen una posición segura de reserva, y los desplazamientos laterales permanecen limitados para evitar propagar valores inválidos al escenario.
