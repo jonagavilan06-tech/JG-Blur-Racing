@@ -492,6 +492,15 @@ func _test_ai_driving_profiles() -> void:
 	if not ArcadeCar.should_ai_use_powerup("surge", 30.0, 20.0, 27.0, false, false) or ArcadeCar.should_ai_use_powerup("surge", 20.0, 27.0, 27.0, false, true):
 		_fail("AI surge activation conditions are incorrect")
 
+	if not ArcadeCar.should_ai_use_shield(false, true, false) or not ArcadeCar.should_ai_use_shield(false, false, true) or ArcadeCar.should_ai_use_shield(false, false, false):
+		_fail("AI shield decision did not react to oil, EMP and safe conditions")
+		return
+	if not ArcadeCar.should_ai_use_powerup("emp", 17.0, 20.0, 27.0, false, false) or ArcadeCar.should_ai_use_powerup("emp", 19.0, 20.0, 27.0, false, false):
+		_fail("AI EMP tactical range is incorrect")
+		return
+	if not ArcadeCar.should_ai_use_powerup("pulse", 25.0, 20.0, 27.0, false, false) or ArcadeCar.should_ai_use_powerup("pulse", 26.0, 20.0, 27.0, false, false):
+		_fail("AI pulse tactical range is incorrect")
+		return
 func _test_drift_and_collision_physics() -> void:
 	var straight_grip := ArcadeCar.calculate_drift_intensity(32.0, 0.0, 1.0)
 	var corner_drift := ArcadeCar.calculate_drift_intensity(32.0, 1.0, 1.0)
