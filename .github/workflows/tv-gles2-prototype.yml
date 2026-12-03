@@ -1,0 +1,35 @@
+name: TV GLES2 compatibility prototype
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "legacy_tv_gles2/**"
+      - ".github/workflows/tv-gles2-prototype.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "legacy_tv_gles2/**"
+      - ".github/workflows/tv-gles2-prototype.yml"
+  workflow_dispatch:
+
+jobs:
+  validate-gles2-prototype:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Godot 3.5.3
+        run: |
+          curl -L --fail --retry 3 \
+            -o godot3.zip \
+            https://github.com/godotengine/godot/releases/download/3.5.3-stable/Godot_v3.5.3-stable_linux.x86_64.zip
+          unzip godot3.zip
+          chmod +x Godot_v3.5.3-stable_linux.x86_64
+
+      - name: Import GLES2 prototype
+        run: ./Godot_v3.5.3-stable_linux.x86_64 --headless --editor --path legacy_tv_gles2 --quit
+
+      - name: Run GLES2 prototype startup smoke test
+        run: ./Godot_v3.5.3-stable_linux.x86_64 --headless --path legacy_tv_gles2 --quit-after 5
