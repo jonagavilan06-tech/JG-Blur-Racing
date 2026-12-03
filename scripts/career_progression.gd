@@ -21,9 +21,11 @@ func _init() -> void:
 	load_profile()
 
 static func sanitize_counter(value: Variant, fallback: int = 0, maximum: int = 1000000000) -> int:
+	var safe_maximum := maxi(0, maximum)
+	var safe_fallback := clampi(fallback, 0, safe_maximum)
 	if typeof(value) != TYPE_INT:
-		return fallback
-	return clampi(int(value), 0, maximum)
+		return safe_fallback
+	return clampi(int(value), 0, safe_maximum)
 
 static func sanitize_level(value: Variant) -> int:
 	if typeof(value) != TYPE_INT:
@@ -59,6 +61,8 @@ func sanitize_event_wins(value: Variant) -> Dictionary:
 	if typeof(value) != TYPE_DICTIONARY:
 		return sanitized
 	for event_id in value.keys():
+		if sanitized.size() >= 128:
+			break
 		if typeof(event_id) != TYPE_STRING:
 			continue
 		var key := sanitize_event_id(str(event_id))
@@ -186,7 +190,7 @@ func has_item(item_id: String) -> bool:
 
 func purchase_item(item_id: String, price: int, required_level: int = 1) -> Dictionary:
 	item_id = sanitize_event_id(item_id)
-	if item_id.is_empty() or price < 0 or required_level < 1:
+	if item_id.is_empty() or price < 0 or price > 1000000000 or required_level < 1 or required_level > 1000000:
 		return {"ok": false, "reason": "invalid"}
 	if has_item(item_id):
 		return {"ok": false, "reason": "owned"}
