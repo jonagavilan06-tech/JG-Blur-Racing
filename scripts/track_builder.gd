@@ -127,8 +127,39 @@ func build(track: Dictionary) -> PackedVector3Array:
 			_add_track_reflector(midpoint + side * (width * 0.56) + Vector3.UP * 0.82, safe_track)
 			_add_track_reflector(midpoint - side * (width * 0.56) + Vector3.UP * 0.82, safe_track)
 	_add_box("StartFinish", route[0] + Vector3.UP * -0.19, Vector3(width - 0.5, 0.035, 0.8), Color("#f4f2e8"), -PI * 0.5)
+	_build_start_finish_gate(route, width)
 	_build_landmarks(route, safe_track)
 	return route
+
+func _build_start_finish_gate(route: PackedVector3Array, width: float) -> void:
+	if route.size() < 2:
+		return
+	var direction: Vector3 = (route[1] - route[0]).normalized()
+	var side: Vector3 = Vector3(-direction.z, 0.0, direction.x)
+	var yaw: float = atan2(-direction.x, -direction.z)
+	var gate_center: Vector3 = route[0]
+	var post_offset: float = width * 0.5 + 1.05
+	var post_material: Color = Color("#182b3c")
+	_add_visual_box("StartGateLeft", gate_center + side * post_offset + Vector3.UP * 2.5, Vector3(0.42, 5.0, 0.5), post_material, yaw)
+	_add_visual_box("StartGateRight", gate_center - side * post_offset + Vector3.UP * 2.5, Vector3(0.42, 5.0, 0.5), post_material, yaw)
+	_add_visual_box("StartGateHeader", gate_center + Vector3.UP * 5.0, Vector3(width + 2.5, 0.58, 0.62), Color("#101c2a"), yaw)
+	_add_visual_box("StartGateAccent", gate_center + Vector3.UP * 4.62, Vector3(width + 2.25, 0.10, 0.68), Color("#19c8ed"), yaw)
+	_add_visual_box("StartGateDisplay", gate_center + Vector3.UP * 5.48, Vector3(width * 0.62, 0.62, 0.12), Color("#07121e"), yaw)
+	var gate_label := Label3D.new()
+	gate_label.name = "StartGateLabel"
+	gate_label.text = "JG  RACING"
+	gate_label.font_size = 48
+	gate_label.pixel_size = 0.01
+	gate_label.outline_size = 8
+	gate_label.modulate = Color("#eafaff")
+	gate_label.position = gate_center + Vector3.UP * 5.31 + direction * 0.38
+	gate_label.rotation.y = yaw
+	add_child(gate_label)
+	for index in range(8):
+		var light_color: Color = Color("#25d9ff") if index % 2 == 0 else Color("#ff4056")
+		var light_x: float = -width * 0.29 + float(index) * width * 0.58 / 7.0
+		_add_emissive_box("StartGateLight", gate_center + side * light_x + Vector3.UP * 5.02, Vector3(0.22, 0.20, 0.10), light_color)
+
 
 func _add_barrier(label: String, at: Vector3, length: float, color: Color, yaw: float) -> void:
 	var barrier := StaticBody3D.new()
