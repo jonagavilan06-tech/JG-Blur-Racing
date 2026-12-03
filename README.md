@@ -33,7 +33,7 @@ Development is organized into integrated milestones. The current prototype inclu
 - Three original pickup powers: pulse (temporarily slows nearby rivals), shield (blocks incoming pulse effects), and surge (extended speed burst). Pickups respawn after a cooldown; one power can be carried at a time.
 
 ## Build validation
-GitHub Actions imports/parses the project, starts the game briefly in headless mode, and runs logic tests for phone-slot allocation and virtual vehicle input. These checks do not simulate connected controllers, verify rendered split-screen output, Wi-Fi networking or physical devices. It is not yet an Android APK export. Android signing, export templates, minimum API level and Windows export will be configured and tested in a later integrated milestone.
+GitHub Actions imports/parses the project, starts the game briefly in headless mode, and runs logic tests for phone-slot allocation and virtual vehicle input. These checks do not simulate connected controllers, verify rendered split-screen output, Wi-Fi networking or physical devices. An Android APK export preset is now included with ARMv7/ARM64, Android TV visibility and local-network permissions. The preset is not itself an APK: export templates, JDK/SDK setup and a real device build are still required. See `docs/ANDROID_EXPORT.md`.
 
 ## Compatibility policy
 The project uses the GL Compatibility renderer to broaden support, but this alone does not guarantee support on every GPU or Android release. Android 5.0 remains a requested compatibility target and must be validated against the chosen Godot version, Android export templates, SDK and real devices before it can be claimed as supported.
@@ -67,3 +67,9 @@ The phone controller now generates an offline QR code inside the game from the l
 - La clasificación incluye vehículos humanos y rivales IA. Si no hay mandos, el jugador principal conserva teclado/táctil.
 - Es una primera implementación en código. La carga de renderizado, la compatibilidad de mandos y el funcionamiento en Android TV/celulares deben probarse en dispositivos reales antes de declarar compatibilidad. Cuatro vistas pueden ser demasiado exigentes para hardware modesto.
 - El mando móvil por QR admite sesiones de navegador independientes y asigna cada teléfono a una plaza libre J1–J4. La plaza J1 puede ser un teléfono si ningún mando físico la ocupa; las demás plazas se combinan con mandos físicos hasta cuatro participantes. La conexión simultánea y la reconexión aún requieren pruebas reales.
+
+
+## Android export preset
+- `export_presets.cfg` now contains an Android APK preset with ARMv7 and ARM64, Android TV launcher visibility and the network permissions required by the local phone-controller server.
+- No signing secrets or machine-specific paths are committed. First device tests should use a debug APK.
+- Export setup and compatibility caveats: `docs/ANDROID_EXPORT.md`.
