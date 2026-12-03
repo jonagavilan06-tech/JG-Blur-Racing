@@ -1,0 +1,31 @@
+# Visual quality and gameplay iteration
+
+## Visual direction
+
+JG Blur Racing remains a 3D arcade racing game on both Android phones and Android TV. The TV version is not a 2D conversion and must not switch to a block-based, voxel, pixel-art, Minecraft-like or Roblox-like presentation to gain performance.
+
+Visual priorities:
+- Smooth, rounded vehicle body and cabin silhouettes instead of a single rectangular body.
+- Class-specific proportions for the ten handling classes so their silhouettes are not identical.
+- Clear road surfaces, lane markings, biome landmarks and readable lighting.
+- Clean upscaling: the TV preset now starts at 75% 3D render scale, with a 70% minimum in the manual slider/config clamp.
+- TV profile remains conservative at 30 FPS with dynamic shadows and MSAA disabled by default; higher profiles can enable additional effects on capable devices.
+- Keep particle counts controlled on low-memory devices. Drift smoke and boost exhaust must not become a requirement for gameplay readability.
+
+The current procedural SphereMesh body/cabin and class proportions are an intermediate visual improvement, not finished production vehicle models. Detailed original vehicle meshes, UV textures, wheel wells, glass, lights and material passes remain future art work. Do not describe the current placeholders as final realistic cars.
+
+## Driving and combat iteration
+
+- Drift intensity now responds to speed, steering angle and available grip.
+- Lateral slip is introduced progressively rather than relying only on yaw rotation.
+- The chassis gets a small visual drift angle and rear-tire smoke is emitted only during sustained fast cornering.
+- Wall/object impacts reduce forward speed according to impact severity and use a short recovery gate to prevent repeated frame-by-frame penalties.
+- AI traffic detection is refreshed on a short interval instead of scanning all race cars every physics frame.
+- EMP is a fourth pickup: it disrupts nearby rivals, cancels active boost and temporarily limits their speed. An active shield blocks EMP.
+- AI can use EMP when a rival is within its tactical range.
+
+## Validation boundaries
+
+Automated Godot headless checks cover script parsing, main-scene startup, gameplay helper logic, rounded vehicle mesh types, vehicle class silhouette differences, drift/collision calculations, EMP rules and the TV render-scale default.
+
+These checks do not prove frame rate, visual quality, Android export success, GLES2 compatibility or operation on the physical TOKYO TV / Redmi phone. Hardware profiling and visual tuning are still required. The main Godot 4 project must not be assumed compatible with the TV's OpenGL ES 2.0 GPU; keep the isolated GLES2 investigation separate until its prototype is tested.
