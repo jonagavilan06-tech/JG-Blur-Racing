@@ -1091,7 +1091,7 @@ func _build_touch_controls() -> void:
 	# Android exports can report no touchscreen through DisplayServer on some
 	# devices/drivers. The platform feature is the reliable fallback.
 	var is_mobile := OS.has_feature("android") or OS.has_feature("ios")
-	if not is_mobile and not DisplayServer.is_touchscreen_available():
+	if not TouchControls.should_create_for_device(is_mobile, DisplayServer.is_touchscreen_available()):
 		return
 	var controls := TouchControls.new()
 	controls.name = "TouchControls"
