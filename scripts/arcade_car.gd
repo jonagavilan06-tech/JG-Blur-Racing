@@ -305,7 +305,7 @@ func _build_placeholder_car() -> void:
 			wheel.material_override = rubber
 			add_child(wheel)
 
-\tvar kit := Node3D.new()
+	var kit := Node3D.new()
 	kit.name = "BodyKit"
 	add_child(kit)
 	var accent := StandardMaterial3D.new()
