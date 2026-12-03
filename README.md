@@ -1,6 +1,6 @@
 # JG Blur Racing
 
-Original arcade racing game project for Android, Android TV and Windows.
+Original arcade racing game project exclusively for Android phones and Android TV.
 
 Development is organized into integrated milestones. The current prototype includes a closed procedural circuit, an original placeholder car, arcade driving physics, three waypoint-following AI rivals, lap/position tracking, chase camera, speed HUD, touch controls, keyboard input, per-device gamepad controls and a first local split-screen implementation. A working in-race garage now lets the player cycle paint colors, wheel colors, suspension height and wheel size; choices are saved locally on the device. A data-driven customization resource supports these options. The garage also includes selectable spoiler, bumper, side-skirt and hood styles; these modular low-poly body-kit parts are attached to the car and their selections persist locally. The project now includes four saved runtime graphics presets (TV performance, balanced, realistic and ultra), adjustable 3D render scale, FPS cap, shadow toggle and MSAA selection; the in-game graphics panel also exposes independent sliders/selectors for render scale (50–100%), 30/45/60 FPS, dynamic shadows and MSAA; these settings persist locally. the TV preset defaults to 65% 3D scale and 30 FPS, while higher presets are intended for more capable hardware. These are performance controls, not a claim that the current placeholder art already matches a photorealistic racing game. The garage has a scrollable menu and its selection logic has been corrected. A first local Wi-Fi phone-controller prototype is now integrated: the race HUD can start/stop a small HTTP server on the game device and show a session-token URL for a phone on the same network. The phone browser provides steering, throttle, brake, boost and power buttons. The QR is generated offline and each phone browser receives its own player slot and independent vehicle input. Up to four players can be a mix of phones and physical controllers; reconnection behavior and real Android TV/device verification still require testing. The project also includes nine original procedural biome presets (coast, forest, neon city, desert, alien planet, orbital space, snowy mountains, volcano and canyon), an in-game MAPA selector with locally saved selection, distinct procedural circuit silhouettes per biome, lane markings, weather-aware road materials, biome-specific low-poly landmarks, emissive neon city windows and rooftop signs, atmospheric fog profiles and per-track grip tuning. The garage now adds three prototype body silhouettes (coupé, muscle and compact sport), four window tints, selectable neon underglow colors and four vinyl layouts; those selections are saved locally and visibly change the player car. The driving controller now preserves and gradually reduces lateral velocity to create controlled low-grip sliding, with chassis roll and front-wheel steering feedback. These vehicles remain original primitive greybox models, not finished realistic car assets.
 
@@ -8,6 +8,7 @@ Development is organized into integrated milestones. The current prototype inclu
 1. Install Godot 4.x (standard build).
 2. Import this repository folder in Godot Project Manager.
 3. Open and run `project.godot`.
+4. The only release targets are Android phones and Android TV; Windows export has been removed.
 
 ## Current controls
 - W / Up: accelerate
@@ -33,10 +34,10 @@ Development is organized into integrated milestones. The current prototype inclu
 - Three original pickup powers: pulse (temporarily slows nearby rivals), shield (blocks incoming pulse effects), and surge (extended speed burst). Pickups respawn after a cooldown; one power can be carried at a time.
 
 ## Build validation
-GitHub Actions imports/parses the project, starts the game briefly in headless mode, and runs logic tests for phone-slot allocation and virtual vehicle input. These checks do not simulate connected controllers, verify rendered split-screen output, Wi-Fi networking or physical devices. An Android APK export preset is now included with ARMv7/ARM64, Android TV visibility and local-network permissions. The preset is not itself an APK: export templates, JDK/SDK setup and a real device build are still required. See `docs/ANDROID_EXPORT.md`.
+GitHub Actions imports the project, recursively loads every GDScript file, instantiates the main scene, starts a headless smoke test and runs gameplay, multiplayer, career, vehicle, track and Android-export configuration tests. These checks do not simulate connected controllers, verify rendered split-screen output, Wi-Fi networking or physical devices. An Android APK export preset is included with ARMv7/ARM64, API 23 minimum, API 35 target, landscape orientation, Android TV visibility and local-network permissions. The preset is not itself an APK: export templates, JDK/SDK setup and a real device build are still required. See `docs/ANDROID_EXPORT.md`.
 
 ## Compatibility policy
-The project uses the GL Compatibility renderer to broaden support, but this alone does not guarantee support on every GPU or Android release. Godot 4.4 Compatibility requires Android 6.0 and OpenGL ES 3.0. Android 5.0 is outside this engine's minimum. The target TOKYO TV reports Android 7.0 but Mali-450/OpenGL ES 2.0, below the renderer requirement; it is not currently considered compatible. See `docs/ANDROID_EXPORT.md`.
+The project targets Android phones and Android TV only. The project uses the GL Compatibility renderer to broaden support, but this alone does not guarantee support on every GPU or Android release. Godot 4.4 Compatibility requires Android 6.0 and OpenGL ES 3.0. Android 5.0 is outside this engine's minimum. The target TOKYO TV reports Android 7.0 but Mali-450/OpenGL ES 2.0, below the renderer requirement; it is not currently considered compatible. A separate GLES2-compatible engine/renderer route must be evaluated before promising support on that television. See `docs/ANDROID_EXPORT.md`.
 
 ## Assets and licensing
 All code and placeholder geometry in this repository are original. No Blur game assets, tracks, models, music, branding or proprietary materials are included. Added third-party assets must have documented licenses.
@@ -75,9 +76,8 @@ The phone controller now generates an offline QR code inside the game from the l
 - Export setup and compatibility caveats: `docs/ANDROID_EXPORT.md`.
 
 
-The Android export preset is checked automatically by `tests/android_export_config_test.gd`. This validates preset configuration only; it does not export or install an APK.
+The Android-only export preset is checked automatically by `tests/android_export_config_test.gd`. This validates preset configuration only; it does not export or install an APK.
 
-- También se incluye un preset Windows Desktop x86_64 para preparar exportaciones de PC; el ejecutable todavía no se ha compilado ni probado.
 
 
 ## Carrera y clases de vehículo
@@ -89,3 +89,10 @@ The Android export preset is checked automatically by `tests/android_export_conf
 - Nuevos circuitos: Cumbres Heladas (nieve), Caldera de Fuego (tormenta iónica) y Cañón Rojo (tormenta de arena), con geometrías de ruta y elementos ambientales diferenciados.
 
 - `tests/project_validation_test.gd` makes CI fail if a script cannot load or the main scene cannot instantiate; this was added after log review found parse errors that the previous smoke-test exit code did not expose.
+
+
+## Android-only development direction
+- Windows export has been removed. Build, UI layout, controls, performance profiles, QA and release work now target Android phones and Android TV only.
+- Phone touch controls now scale to the available screen size and include steering, throttle, brake, boost, power-up, camera and pause buttons. The layout rebuilds when the display size or orientation changes.
+- The graphics settings panel adapts to smaller Android screens, and its high-end preset is labeled for powerful Android devices.
+- The Android preset uses landscape orientation, ARMv7/ARM64, minimum API 23 and target API 35. The actual APK still requires Godot export templates, a configured Android SDK/JDK and a successful export build.
