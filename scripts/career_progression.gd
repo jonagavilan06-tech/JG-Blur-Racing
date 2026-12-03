@@ -155,6 +155,6 @@ func get_total_event_wins() -> int:
 
 func get_summary() -> String:
 	var best_text := "—" if best_position == 0 else str(best_position)
-	return "NIVEL %d  |  XP %d/%d\nCRÉDITOS %d\nCARRERAS %d  |  VICTORIAS %d  |  PODIOS %d\nCAMPEONATOS GANADOS: %d\nMEJOR POSICIÓN: %s" % [
+	return "NIVEL %d  |  XP %d/%d\nCRÉDITOS %d\nCARRERAS %d  |  VICTORIAS %d  |  PODIOS %d\nEVENTOS GANADOS: %d\nMEJOR POSICIÓN: %s" % [
 		level, experience, level * XP_PER_LEVEL, credits, races_completed, victories, podiums, get_total_event_wins(), best_text
 	]
