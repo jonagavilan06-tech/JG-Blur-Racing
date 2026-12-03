@@ -6,6 +6,7 @@ const CareerProgression = preload("res://scripts/career_progression.gd")
 const VehicleCatalog = preload("res://scripts/vehicle_catalog.gd")
 const VehicleCustomization = preload("res://scripts/vehicle_customization.gd")
 const TrackCatalog = preload("res://scripts/track_catalog.gd")
+const TrackHazard = preload("res://scripts/track_hazard.gd")
 const TouchControls = preload("res://scripts/touch_controls.gd")
 const GraphicsSettings = preload("res://scripts/graphics_settings.gd")
 const CareerEventCatalog = preload("res://scripts/career_event_catalog.gd")
@@ -270,6 +271,13 @@ func _test_track_catalog() -> void:
 		return
 	if str(TrackCatalog.get_track("canyon").get("biome")) != "canyon":
 		_fail("Canyon biome metadata is missing")
+	var oil_effect := TrackHazard.get_effect_profile("oil")
+	var boost_effect := TrackHazard.get_effect_profile("boost")
+	if float(oil_effect.get("multiplier", 1.0)) >= 1.0 or float(oil_effect.get("duration", 0.0)) <= 0.0:
+		_fail("Oil hazard does not apply a timed grip/speed penalty")
+		return
+	if float(boost_effect.get("boost_seconds", 0.0)) <= 0.0:
+		_fail("Boost strip does not provide a temporary boost")
 
 func _test_mobile_touch_controls() -> void:
 	var controls := TouchControls.new()
