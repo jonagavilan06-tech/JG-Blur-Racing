@@ -727,9 +727,11 @@ func _make_emissive_material(color: Color, energy: float) -> StandardMaterial3D:
 func _add_light_strip(parent: Node3D, label: String, at: Vector3, dimensions: Vector3, material: StandardMaterial3D) -> void:
 	var light_mesh := MeshInstance3D.new()
 	light_mesh.name = label
-	var box := BoxMesh.new()
-	box.size = dimensions
-	light_mesh.mesh = box
+	var lens := SphereMesh.new()
+	lens.radial_segments = 16
+	lens.rings = 8
+	light_mesh.mesh = lens
+	light_mesh.scale = dimensions * 0.5
 	light_mesh.position = at
 	light_mesh.material_override = material
 	parent.add_child(light_mesh)
@@ -737,9 +739,11 @@ func _add_light_strip(parent: Node3D, label: String, at: Vector3, dimensions: Ve
 func _add_kit_box(parent: Node3D, label: String, at: Vector3, dimensions: Vector3, material: StandardMaterial3D) -> void:
 	var part := MeshInstance3D.new()
 	part.name = label
-	var mesh := BoxMesh.new()
-	mesh.size = dimensions
-	part.mesh = mesh
+	var rounded_part := SphereMesh.new()
+	rounded_part.radial_segments = 16
+	rounded_part.rings = 8
+	part.mesh = rounded_part
+	part.scale = dimensions * 0.5
 	part.position = at
 	part.material_override = material
 	parent.add_child(part)
