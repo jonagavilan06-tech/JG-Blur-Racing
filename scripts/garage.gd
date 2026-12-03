@@ -293,7 +293,9 @@ func _save_settings() -> void:
 	file.set_value("garage", "tint_index", tint_index)
 	file.set_value("garage", "neon_index", neon_index)
 	file.set_value("garage", "vinyl_index", vinyl_index)
-	file.save(SAVE_PATH)
+	var save_error := file.save(SAVE_PATH)
+	if save_error != OK and is_instance_valid(garage_notice_label):
+		garage_notice_label.text = "ERROR AL GUARDAR: %s" % error_string(save_error)
 
 func _load_settings() -> void:
 	var file := ConfigFile.new()
