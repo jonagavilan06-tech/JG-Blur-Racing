@@ -78,3 +78,10 @@ The phone controller now generates an offline QR code inside the game from the l
 The Android export preset is checked automatically by `tests/android_export_config_test.gd`. This validates preset configuration only; it does not export or install an APK.
 
 - También se incluye un preset Windows Desktop x86_64 para preparar exportaciones de PC; el ejecutable todavía no se ha compilado ni probado.
+
+
+## Carrera y clases de vehículo
+- La primera modalidad de carrera usa un objetivo de tres vueltas, pantalla de resultado y recompensas locales por posición.
+- El perfil de carrera guarda créditos, experiencia, nivel, carreras completadas, victorias, podios y mejor posición en el dispositivo.
+- El garaje incluye seis clases originales con estadísticas de velocidad máxima, aceleración, frenado, dirección y agarre: Callejero, Velocista, Muscle, Drift, Rally y Gran Turismo. La clase elegida afecta la conducción y se guarda localmente.
+- Estas clases son perfiles de manejo aplicados al vehículo placeholder actual; no equivalen todavía a seis modelos 3D terminados ni a un concesionario con desbloqueos.
