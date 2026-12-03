@@ -1,4 +1,4 @@
-name: Godot project validation
+name: Android game project validation
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
 
 jobs:
   validate:
-    name: Import and parse project
+    name: Validate Android game project
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
