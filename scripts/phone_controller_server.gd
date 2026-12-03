@@ -356,12 +356,20 @@ func _reassign_phone_slots() -> void:
 		occupied.append(player_number)
 	phone_slots_changed.emit(get_player_assignments())
 
+static func is_phone_session_expired(last_seen_value: Variant, now_ms: int, timeout_ms: int) -> bool:
+	if typeof(last_seen_value) != TYPE_INT or now_ms < 0 or timeout_ms <= 0:
+		return true
+	var last_seen := int(last_seen_value)
+	if last_seen < 0 or last_seen > now_ms:
+		return true
+	return now_ms - last_seen > timeout_ms
+
 func _expire_phone_clients() -> void:
 	var now := Time.get_ticks_msec()
 	var changed := false
 	for client_id in phone_clients.keys():
 		var data: Dictionary = phone_clients[client_id]
-		if now - int(data.get("last_seen_ms", now)) > PHONE_TIMEOUT_MS:
+		if is_phone_session_expired(data.get("last_seen_ms", null), now, PHONE_TIMEOUT_MS):
 			var player_number := int(data.get("player", -1))
 			if player_number >= 1 and player_number <= 4:
 				phone_input_received.emit(str(client_id), player_number, neutral_controller_states())
