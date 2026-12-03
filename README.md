@@ -219,3 +219,9 @@ Los seis puntos de recogida de poderes ahora alternan entre carriles izquierdo, 
 - Cada participante humano que completa las vueltas queda bloqueado en meta: deja de recibir aceleración, dirección y acciones de carrera, mientras los demás siguen compitiendo.
 - La pantalla de resultados aparece cuando todos los jugadores humanos terminan o al cumplirse una espera máxima de 45 segundos desde la primera llegada humana. Los rivales IA no bloquean indefinidamente el cierre.
 - Las pruebas automáticas cubren carrera individual, llegada de todos los humanos, espera restante, límite de espera y contadores malformados. La sincronización real con mandos y teléfonos sigue pendiente de pruebas en dispositivos.
+
+
+## Clima y física de baja gravedad
+- El clima de baja gravedad ahora aplica un multiplicador físico vertical controlado a todos los vehículos: jugador principal, rivales IA, mandos físicos y teléfonos conectados.
+- Los demás climas conservan la gravedad normal; el multiplicador se limita a un rango seguro y los valores no finitos regresan a 1.0.
+- Las pruebas automáticas validan el valor de baja gravedad, el respaldo ante datos inválidos y los límites físicos. La sensación de conducción y los saltos/irregularidades aún requieren ajuste con pruebas en dispositivos.
