@@ -36,7 +36,7 @@ Development is organized into integrated milestones. The current prototype inclu
 GitHub Actions imports/parses the project, starts the game briefly in headless mode, and runs logic tests for phone-slot allocation and virtual vehicle input. These checks do not simulate connected controllers, verify rendered split-screen output, Wi-Fi networking or physical devices. An Android APK export preset is now included with ARMv7/ARM64, Android TV visibility and local-network permissions. The preset is not itself an APK: export templates, JDK/SDK setup and a real device build are still required. See `docs/ANDROID_EXPORT.md`.
 
 ## Compatibility policy
-The project uses the GL Compatibility renderer to broaden support, but this alone does not guarantee support on every GPU or Android release. Android 5.0 remains a requested compatibility target and must be validated against the chosen Godot version, Android export templates, SDK and real devices before it can be claimed as supported.
+The project uses the GL Compatibility renderer to broaden support, but this alone does not guarantee support on every GPU or Android release. Godot 4.4 Compatibility requires Android 6.0 and OpenGL ES 3.0. Android 5.0 is outside this engine's minimum. The target TOKYO TV reports Android 7.0 but Mali-450/OpenGL ES 2.0, below the renderer requirement; it is not currently considered compatible. See `docs/ANDROID_EXPORT.md`.
 
 ## Assets and licensing
 All code and placeholder geometry in this repository are original. No Blur game assets, tracks, models, music, branding or proprietary materials are included. Added third-party assets must have documented licenses.
@@ -73,3 +73,6 @@ The phone controller now generates an offline QR code inside the game from the l
 - `export_presets.cfg` now contains an Android APK preset with ARMv7 and ARM64, Android TV launcher visibility and the network permissions required by the local phone-controller server.
 - No signing secrets or machine-specific paths are committed. First device tests should use a debug APK.
 - Export setup and compatibility caveats: `docs/ANDROID_EXPORT.md`.
+
+
+The Android export preset is checked automatically by `tests/android_export_config_test.gd`. This validates preset configuration only; it does not export or install an APK.
