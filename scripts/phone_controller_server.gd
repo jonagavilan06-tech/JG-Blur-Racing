@@ -298,6 +298,9 @@ func _reassign_phone_slots() -> void:
 		var data: Dictionary = phone_clients[client_id]
 		var player_number := _find_free_phone_slot(occupied)
 		if player_number < 0:
+			var removed_player := int(data.get("player", -1))
+			if removed_player >= 1 and removed_player <= 4:
+				phone_input_received.emit(str(client_id), removed_player, neutral_controller_states())
 			phone_clients.erase(client_id)
 			continue
 		data["player"] = player_number
