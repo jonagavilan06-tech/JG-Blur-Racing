@@ -904,9 +904,17 @@ func _build_powerups() -> void:
 		pickup.position = route[route_index] + Vector3.UP * 1.2
 		add_child(pickup)
 
+static func resolve_surface_hazard(track_id: String, weather_id: String) -> String:
+	if weather_id == "snow" or track_id == "mountain":
+		return "ice"
+	if track_id in ["forest", "canyon"] or weather_id == "rain":
+		return "mud"
+	return "oil"
+
 func _build_track_hazards() -> void:
-	var hazard_points := [8, 22, 30, 43]
-	var hazard_types := ["boost", "oil", "boost", "oil"]
+	var hazard_points := [8, 17, 22, 30, 38, 43]
+	var surface_hazard := resolve_surface_hazard(current_track_id, current_weather_id)
+	var hazard_types := ["boost", surface_hazard, "oil", "boost", surface_hazard, "oil"]
 	for i in range(hazard_points.size()):
 		var hazard := TrackHazard.new()
 		hazard.name = "TrackHazard_%02d" % i
