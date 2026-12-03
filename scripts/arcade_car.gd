@@ -312,16 +312,25 @@ static func calculate_drift_intensity(speed: float, steering: float, grip: float
 	var low_grip_factor := clampf(1.18 - grip, 0.35, 0.9)
 	return clampf(speed_factor * steering_factor * low_grip_factor * 1.65, 0.0, 1.0)
 
+static func sanitize_collision_impact(impact: float) -> float:
+	if not is_finite(impact):
+		return 0.0
+	return clampf(impact, 0.0, 1.0)
+
 static func calculate_collision_speed(speed: float, impact: float) -> float:
-	var severity := clampf(impact, 0.0, 1.0)
+	if not is_finite(speed):
+		return 0.0
+	var severity := sanitize_collision_impact(impact)
 	return speed * (1.0 - severity * 0.42)
 
 static func calculate_collision_bounce(normal_velocity: float, impact: float) -> float:
-	var severity := clampf(impact, 0.0, 1.0)
+	if not is_finite(normal_velocity):
+		return 0.0
+	var severity := sanitize_collision_impact(impact)
 	return clampf(absf(normal_velocity) * 0.18 * severity, 0.0, 7.5)
 
 static func calculate_collision_tangent_retention(impact: float) -> float:
-	return lerpf(1.0, 0.38, clampf(impact, 0.0, 1.0))
+	return lerpf(1.0, 0.38, sanitize_collision_impact(impact))
 
 static func calculate_brake_light_energy(throttle: float) -> float:
 	return 2.7 if throttle < -0.05 else 1.6
