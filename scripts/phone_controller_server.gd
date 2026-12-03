@@ -426,5 +426,7 @@ let clientId='';try{clientId=sessionStorage.getItem('jgbr-client-id')||'';if(!cl
 let busy=false;let clientKey='';try{clientKey=sessionStorage.getItem('jgbr-client-key')||''}catch(e){}
 function send(){if(busy)return;busy=true;const payload=Object.assign({client_id:clientId,client_key:clientKey},state);fetch(location.pathname+'/input',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(data=>{clientKey=data.client_key||clientKey;try{sessionStorage.setItem('jgbr-client-key',clientKey)}catch(e){}document.getElementById('status').textContent='Conectado · J'+data.player}).catch(()=>{document.getElementById('status').textContent='Sin plaza o conexión · revisa la TV'}).finally(()=>busy=false)}
 document.querySelectorAll('[data-a]').forEach(b=>{const a=b.dataset.a;const down=e=>{e.preventDefault();state[a]=true;b.classList.add('active');send()};const up=e=>{e.preventDefault();state[a]=false;b.classList.remove('active');send()};b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up))});
-setInterval(send,120);window.addEventListener('pagehide',()=>{for(const k in state)state[k]=false;send()});
+function releaseAll(){let changed=false;for(const k in state){if(state[k])changed=true;state[k]=false}document.querySelectorAll('[data-a]').forEach(b=>b.classList.remove('active'));if(changed)send()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAll()});window.addEventListener('blur',releaseAll);
+setInterval(send,120);window.addEventListener('pagehide',releaseAll);
 </script></body></html>"""
