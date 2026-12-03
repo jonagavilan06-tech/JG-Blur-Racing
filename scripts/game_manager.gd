@@ -1155,7 +1155,7 @@ func _process(delta: float) -> void:
 				held_power
 			]
 
-	if not race_finished and is_instance_valid(player) and _update_human_finish_gate(delta):
+	if not paused and not race_finished and is_instance_valid(player) and _update_human_finish_gate(delta):
 		_finish_race()
 
 static func should_finish_race_for_humans(human_lap_counts: Array, lap_target: int, wait_elapsed: float, grace_seconds: float = HUMAN_FINISH_GRACE_SECONDS) -> bool:
