@@ -118,7 +118,7 @@ func _player_action_just_pressed(action: String) -> bool:
 		"use_powerup": button_index = JOY_BUTTON_X
 	if button_index < 0:
 		return false
-	return Input.is_joy_button_pressed(player_device_id, button_index) and not _was_joy_button_pressed(button_index)
+	return _was_joy_button_pressed(button_index)
 
 func _was_joy_button_pressed(button_index: int) -> bool:
 	var key := "joy_%d_button_%d" % [player_device_id, button_index]
