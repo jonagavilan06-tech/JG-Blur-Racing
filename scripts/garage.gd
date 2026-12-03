@@ -227,11 +227,12 @@ func _ensure_selected_item_unlocked(option: String) -> bool:
 			garage_notice_label.text = "FALTAN CRÉDITOS: %s — COSTO %d" % [str(unlock["name"]), int(unlock["price"])]
 		_:
 			garage_notice_label.text = "NO SE PUDO DESBLOQUEAR: %s" % str(unlock["name"])
+	var fallback_style := maxi(0, selected_style - 1)
 	match option:
-		"ALERÓN": spoiler_index = 1
-		"PARACHOQUES": bumper_index = 1
-		"FALDONES": skirt_index = 1
-		"CAPÓ": hood_index = 1
+		"ALERÓN": spoiler_index = fallback_style
+		"PARACHOQUES": bumper_index = fallback_style
+		"FALDONES": skirt_index = fallback_style
+		"CAPÓ": hood_index = fallback_style
 	return false
 
 func _update_settings_from_indices() -> void:
