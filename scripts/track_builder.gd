@@ -91,6 +91,7 @@ func build(track: Dictionary) -> PackedVector3Array:
 		var b := route[(i + 1) % route.size()]
 		var direction := (b - a).normalized()
 		var midpoint := (a + b) * 0.5
+		var side := Vector3(-direction.z, 0.0, direction.x)
 		var yaw := atan2(-direction.x, -direction.z)
 		var length := a.distance_to(b) + 1.5
 		var road_roughness := 0.72
@@ -116,7 +117,6 @@ func build(track: Dictionary) -> PackedVector3Array:
 		_add_visual_box("RoadEdgeRight_%02d" % i, midpoint - side * edge_offset + Vector3.UP * -0.205, Vector3(0.22, 0.028, length * 0.92), edge_color, yaw)
 		if i % 3 == 0:
 			_add_visual_box("LaneMark_%02d" % i, midpoint + Vector3.UP * -0.202, Vector3(0.16, 0.025, length * 0.34), Color("#e9edf2"), yaw)
-		var side := Vector3(-direction.z, 0.0, direction.x)
 		_add_barrier("BarrierOuter_%02d" % i, midpoint + side * (width * 0.56) + Vector3.UP * 0.15, length, safe_track["barrier"], yaw)
 		_add_barrier("BarrierInner_%02d" % i, midpoint - side * (width * 0.56) + Vector3.UP * 0.15, length, safe_track["barrier"], yaw)
 		if i % 6 == 0:
@@ -197,7 +197,7 @@ func _build_landmarks(route: PackedVector3Array, track: Dictionary) -> void:
 		for side in [-1.0, 1.0]:
 			var offset := outward * 18.0 + lateral * side * 6.5
 			var landmark_position := p + offset
-			var height_variant := 3.0 + float((i + int(side * 2.0)) % 3)
+			var height_variant := 3.0 + float(posmod(i + int(side * 2.0), 3))
 			match biome:
 				"forest":
 					_add_tree(landmark_position, height_variant)
@@ -246,7 +246,9 @@ func _add_canyon_arch(at: Vector3, height: float) -> void:
 
 func _add_tree(at: Vector3, height: float) -> void:
 	_add_cylinder(at + Vector3.UP * (height * 0.35), 0.35, height * 0.7, Color("#765037"))
-	_add_cone(at + Vector3.UP * (height * 0.9), height * 0.9, Color("#236b39"))
+	_add_cone(at + Vector3.UP * (height * 0.52), height * 0.68, Color("#1d5733"))
+	_add_cone(at + Vector3.UP * (height * 0.76), height * 0.62, Color("#287744"))
+	_add_cone(at + Vector3.UP * (height * 0.98), height * 0.48, Color("#378c4d"))
 
 func _add_palm(at: Vector3, height: float) -> void:
 	_add_cylinder(at + Vector3.UP * (height * 0.5), 0.22, height, Color("#8d6942"))
