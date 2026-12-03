@@ -32,12 +32,25 @@ func load_profile() -> void:
 	podiums = maxi(0, int(config.get_value("career", "podiums", 0)))
 	best_position = maxi(0, int(config.get_value("career", "best_position", 0)))
 	last_event = str(config.get_value("career", "last_event", ""))
-	event_wins = config.get_value("career", "event_wins", {})
+	event_wins = sanitize_event_wins(config.get_value("career", "event_wins", {}))
 	var saved_unlocks: Array = config.get_value("career", "unlocked_items", ["body_street", "body_coupe", "paint_solid", "wheel_basic"])
 	unlocked_items.clear()
 	for item_id in saved_unlocks:
 		if not unlocked_items.has(str(item_id)):
 			unlocked_items.append(str(item_id))
+
+static func sanitize_event_wins(value: Variant) -> Dictionary:
+	var sanitized: Dictionary = {}
+	if typeof(value) != TYPE_DICTIONARY:
+		return sanitized
+	for event_id in value.keys():
+		var key := str(event_id).strip_edges()
+		if key.is_empty() or key.length() > 64 or typeof(event_id) != TYPE_STRING:
+			continue
+		var wins := int(value[event_id])
+		if wins >= 0:
+			sanitized[key] = wins
+	return sanitized
 
 func record_race(position: int, total_racers: int, event_id: String) -> Dictionary:
 	var safe_total := maxi(1, total_racers)
