@@ -83,12 +83,25 @@ func _physics_process(delta: float) -> void:
 	var steering_factor := clampf(absf(current_speed) / 10.0, 0.0, 1.0)
 	rotate_y(-steering_input * STEERING_RATE * steering_factor * clampf(surface_grip, 0.65, 1.05) * delta)
 	var forward := -global_transform.basis.z
-	velocity.x = forward.x * current_speed
-	velocity.z = forward.z * current_speed
+	var lateral_velocity := global_transform.basis.x * velocity.dot(global_transform.basis.x)
+	var traction := clampf(surface_grip, 0.55, 1.15)
+	lateral_velocity = lateral_velocity.move_toward(Vector3.ZERO, 5.5 * traction * delta)
+	velocity.x = forward.x * current_speed + lateral_velocity.x
+	velocity.z = forward.z * current_speed + lateral_velocity.z
 	velocity.y -= 22.0 * delta
+	_update_visual_handling(delta)
 	move_and_slide()
 	if is_on_floor():
 		velocity.y = -0.5
+
+func _update_visual_handling(delta: float) -> void:
+	var chassis := get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
+	if chassis:
+		var target_roll := -steering_input * clampf(absf(current_speed) / MAX_FORWARD_SPEED, 0.0, 1.0) * 0.075
+		chassis.rotation.z = lerpf(chassis.rotation.z, target_roll, clampf(delta * 7.0, 0.0, 1.0))
+	for wheel in get_children():
+		if wheel is MeshInstance3D and wheel.name.begins_with("Wheel_") and wheel.name.contains("_-1.2"):
+			wheel.rotation.y = -steering_input * 0.24
 
 func _update_ai_inputs() -> void:
 	if ai_waypoints.is_empty():
