@@ -14,6 +14,7 @@ const ControllerManager = preload("res://scripts/controller_manager.gd")
 const SplitScreenCamera = preload("res://scripts/split_screen_camera.gd")
 const VehicleCustomization = preload("res://scripts/vehicle_customization.gd")
 const CareerProgression = preload("res://scripts/career_progression.gd")
+const CareerEventCatalog = preload("res://scripts/career_event_catalog.gd")
 
 const TRACK_POINT_COUNT := 48
 const TRACK_RADIUS_X := 36.0
@@ -62,11 +63,24 @@ var race_result_panel: PanelContainer
 var race_result_label: Label
 var race_finished := false
 var race_lap_target := 3
+var current_event_id := ""
+var current_event_data: Dictionary = {}
+var event_panel: PanelContainer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var event_config := ConfigFile.new()
+	if event_config.load("user://jg_blur_event.cfg") == OK:
+		current_event_id = str(event_config.get_value("event", "selected", ""))
+	if not current_event_id.is_empty():
+		current_event_data = CareerEventCatalog.get_event(current_event_id)
+		if current_event_data.is_empty():
+			current_event_id = ""
+		else:
+			race_lap_target = int(current_event_data.get("laps", 3))
+			current_track_id = str(current_event_data.get("track", "coast"))
 	var track_config := ConfigFile.new()
-	if track_config.load("user://jg_blur_track.cfg") == OK:
+	if track_config.load("user://jg_blur_track.cfg") == OK and current_event_id.is_empty():
 		current_track_id = str(track_config.get_value("track", "selected", "coast"))
 	track_data = TrackCatalog.get_track(current_track_id)
 	var weather_config := ConfigFile.new()
@@ -89,6 +103,10 @@ func _ready() -> void:
 	controller_manager.assignments_changed.connect(_on_controller_assignments_changed)
 	_sync_local_players()
 	career_progression = CareerProgression.new()
+	if not current_event_id.is_empty() and not CareerEventCatalog.is_unlocked(current_event_id, career_progression.level, career_progression.victories):
+		current_event_id = ""
+		current_event_data.clear()
+		race_lap_target = 3
 	_build_hud()
 	_build_garage()
 	_build_touch_controls()
@@ -257,7 +275,8 @@ func _build_rivals() -> void:
 		rival.surface_grip = float(track_data.get("grip", 1.0))
 		rival.ai_target_index = (i * 2 + 3) % route.size()
 		rival.race_waypoint_index = rival.ai_target_index
-		rival.ai_cruise_speed = 25.0 + float(i) * 2.0
+		var event_difficulty := int(current_event_data.get("difficulty", 1)) if not current_event_data.is_empty() else 1
+		rival.ai_cruise_speed = (25.0 + float(i) * 2.0) * (1.0 + float(event_difficulty - 1) * 0.055)
 		var spawn_index := (i * 2 + 2) % route.size()
 		rival.position = route[spawn_index] + Vector3(0.0, 0.1, 0.0)
 		var next_point := route[(spawn_index + 1) % route.size()]
@@ -284,7 +303,7 @@ func _build_hud() -> void:
 	stack.add_child(speed_label)
 
 	status_label = Label.new()
-	status_label.text = "JG BLUR RACING  •  %s / %s" % [track_data.get("name", "Circuito"), str(track_data.get("weather", "clear")).to_upper()]
+	status_label.text = "JG BLUR RACING  •  %s / %s" % [str(current_event_data.get("name", track_data.get("name", "Circuito"))), str(track_data.get("weather", "clear")).to_upper()]
 	stack.add_child(status_label)
 
 	position_label = Label.new()
@@ -425,10 +444,53 @@ func _build_hud() -> void:
 	career_info_label.text = career_progression.get_summary()
 	career_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	career_stack.add_child(career_info_label)
+	var event_open_button := Button.new()
+	event_open_button.text = "EVENTOS Y CAMPEONATOS"
+	event_open_button.pressed.connect(_toggle_event_panel)
+	career_stack.add_child(event_open_button)
 	var career_close := Button.new()
 	career_close.text = "VOLVER"
 	career_close.pressed.connect(_close_career_panel)
 	career_stack.add_child(career_close)
+
+	event_panel = PanelContainer.new()
+	event_panel.process_mode = Node.PROCESS_MODE_ALWAYS
+	event_panel.anchor_left = 0.5
+	event_panel.anchor_top = 0.5
+	event_panel.anchor_right = 0.5
+	event_panel.anchor_bottom = 0.5
+	event_panel.offset_left = -285
+	event_panel.offset_top = -245
+	event_panel.offset_right = 285
+	event_panel.offset_bottom = 245
+	event_panel.visible = false
+	canvas.add_child(event_panel)
+	var event_column := VBoxContainer.new()
+	event_panel.add_child(event_column)
+	var event_heading := Label.new()
+	event_heading.text = "CALENDARIO DE COMPETICIÓN"
+	event_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	event_heading.add_theme_font_size_override("font_size", 20)
+	event_column.add_child(event_heading)
+	var event_scroll := ScrollContainer.new()
+	event_scroll.custom_minimum_size = Vector2(540, 390)
+	event_column.add_child(event_scroll)
+	var event_list := VBoxContainer.new()
+	event_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	event_scroll.add_child(event_list)
+	for event_data in CareerEventCatalog.get_all():
+		var event_id := str(event_data["id"])
+		var unlocked := CareerEventCatalog.is_unlocked(event_id, career_progression.level, career_progression.victories)
+		var event_button := Button.new()
+		var event_status := "DISPONIBLE" if unlocked else "BLOQUEADO: NIVEL %d / %d VICTORIAS" % [int(event_data["required_level"]), int(event_data["required_wins"])]
+		event_button.text = "%s  |  %s vueltas  |  %d créditos  |  %s" % [str(event_data["name"]), str(event_data["laps"]), int(event_data["credits"]), event_status]
+		event_button.disabled = not unlocked
+		event_button.pressed.connect(_select_career_event.bind(event_id))
+		event_list.add_child(event_button)
+	var event_close := Button.new()
+	event_close.text = "VOLVER A CARRERA"
+	event_close.pressed.connect(_toggle_event_panel)
+	event_column.add_child(event_close)
 
 	race_result_panel = PanelContainer.new()
 	race_result_panel.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -829,6 +891,12 @@ func _cycle_weather() -> void:
 	get_tree().reload_current_scene()
 
 func _cycle_track() -> void:
+	current_event_id = ""
+	current_event_data.clear()
+	race_lap_target = 3
+	var event_config := ConfigFile.new()
+	event_config.set_value("event", "selected", "")
+	event_config.save("user://jg_blur_event.cfg")
 	var ids: PackedStringArray = TrackCatalog.get_ids()
 	var current_index := ids.find(current_track_id)
 	current_track_id = ids[(current_index + 1) % ids.size()]
@@ -991,7 +1059,13 @@ func _finish_race() -> void:
 	race_finished = true
 	var total_racers := get_tree().get_nodes_in_group("race_cars").size()
 	var place := _calculate_race_position(player)
-	var reward: Dictionary = career_progression.record_race(place, total_racers, current_track_id)
+	var reward: Dictionary
+	if not current_event_id.is_empty():
+		reward = career_progression.record_event_race(current_event_id, place, total_racers)
+		if not bool(reward.get("ok", false)):
+			reward = career_progression.record_race(place, total_racers, current_track_id)
+	else:
+		reward = career_progression.record_race(place, total_racers, current_track_id)
 	var level_message := "\n¡SUBISTE AL NIVEL %d!" % int(reward["level"]) if bool(reward["level_up"]) else ""
 	race_result_label.text = "Circuito: %s\nPosición final: %d / %d\nRecompensa: %d créditos\nExperiencia: +%d XP%s\n\nEl progreso se guarda en este dispositivo." % [
 		str(track_data.get("name", current_track_id)),
@@ -1005,6 +1079,31 @@ func _finish_race() -> void:
 	race_result_panel.visible = true
 	paused = true
 	get_tree().paused = true
+
+func _toggle_event_panel() -> void:
+	if not is_instance_valid(event_panel):
+		return
+	event_panel.visible = not event_panel.visible
+	career_panel.visible = not event_panel.visible
+	paused = event_panel.visible or career_panel.visible or race_finished
+	get_tree().paused = paused
+
+func _select_career_event(event_id: String) -> void:
+	var event_data := CareerEventCatalog.get_event(event_id)
+	if event_data.is_empty() or not CareerEventCatalog.is_unlocked(event_id, career_progression.level, career_progression.victories):
+		return
+	current_event_id = event_id
+	var event_config := ConfigFile.new()
+	event_config.set_value("event", "selected", event_id)
+	event_config.save("user://jg_blur_event.cfg")
+	var track_config := ConfigFile.new()
+	track_config.set_value("track", "selected", str(event_data["track"]))
+	track_config.save("user://jg_blur_track.cfg")
+	var weather_config := ConfigFile.new()
+	weather_config.set_value("weather", "selected", str(TrackCatalog.get_track(str(event_data["track"])).get("weather", "clear")))
+	weather_config.save("user://jg_blur_weather.cfg")
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 func _toggle_career_panel() -> void:
 	if not is_instance_valid(career_panel):
