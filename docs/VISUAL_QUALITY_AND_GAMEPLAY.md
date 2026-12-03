@@ -6,6 +6,7 @@ JG Blur Racing remains a 3D arcade racing game on both Android phones and Androi
 
 Visual priorities:
 - Smooth, rounded vehicle body and cabin silhouettes instead of a single rectangular body.
+- Added rounded front fascia, aerodynamic side mirrors and metallic wheel hubs to improve vehicle definition without using voxel or cube-based art.
 - Class-specific proportions for the ten handling classes so their silhouettes are not identical.
 - Clear road surfaces, lane markings, biome landmarks and readable lighting.
 - Clean upscaling: the TV preset now starts at 85% 3D render scale, with an 85% minimum with Compatibility-renderer bilinear upscaling; this avoids blocky pixel-art styling but may look softer than native resolution.
