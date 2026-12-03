@@ -111,3 +111,10 @@ The Android-only export preset is checked automatically by `tests/android_export
 ## Visual quality and gameplay iteration
 
 The Android TV version remains 3D, with a clean image and rounded vehicle silhouettes; it is not converted to 2D or a block/voxel style. The TV profile now starts at 85% 3D render scale and 30 FPS, while keeping expensive effects conservative. Recent gameplay work adds progressive drift, tire smoke, impact-based speed loss with lateral damping, shield cleansing of active debuffs, smarter AI shield/EMP/Pulse decisions with throttled tactical scans, lower-frequency AI traffic scans, a fourth EMP combat pickup and oil/boost hazards on each circuit. A separate Godot 3.5.3 GLES2 prototype is being validated for the legacy TV renderer, without changing the main Godot 4 project. See [Visual quality and gameplay](docs/VISUAL_QUALITY_AND_GAMEPLAY.md) for current implementation and validation limits. Procedural vehicle meshes are still intermediate placeholders, and no physical-device performance or TV GLES2 compatibility is claimed.
+
+
+## Recent reliability safeguards
+- The phone-controller HTTP server now rejects malformed request lines before routing requests, while retaining the existing request-size, content-length, transfer-encoding and strict boolean-input checks.
+- Career event identifiers are trimmed and restricted to short alphanumeric IDs with underscores, hyphens or periods before they are stored in race history.
+- Automated tests cover valid and malformed phone HTTP request lines and career event identifier sanitation.
+- These checks validate project logic in Godot headless CI; they do not replace testing the phone-to-TV connection over a real Wi-Fi network or testing performance on the target TV.
