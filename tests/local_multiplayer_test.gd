@@ -3,6 +3,8 @@ extends SceneTree
 const PhoneControllerServer = preload("res://scripts/phone_controller_server.gd")
 const ArcadeCar = preload("res://scripts/arcade_car.gd")
 const CareerProgression = preload("res://scripts/career_progression.gd")
+const VehicleCatalog = preload("res://scripts/vehicle_catalog.gd")
+const VehicleCustomization = preload("res://scripts/vehicle_customization.gd")
 
 var test_failed := false
 
@@ -10,6 +12,7 @@ func _initialize() -> void:
 	_test_phone_slot_allocation()
 	_test_phone_session_identity()
 	_test_career_progression()
+	_test_vehicle_performance_profiles()
 	_test_virtual_car_input()
 	if test_failed:
 		quit(1)
@@ -95,6 +98,25 @@ func _test_career_progression() -> void:
 	if loaded.credits != 1350 or loaded.last_event != "metro" or loaded.victories != 2:
 		_fail("Career profile did not persist all updated statistics")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(career.save_path))
+
+func _test_vehicle_performance_profiles() -> void:
+	if VehicleCatalog.get_count() != 6 or VehicleCatalog.get_names().size() != 6:
+		_fail("The vehicle catalog does not contain six handling classes")
+		return
+	var customization := VehicleCustomization.new()
+	customization.vehicle_class = 3
+	var car := ArcadeCar.new()
+	car.apply_customization(customization)
+	if not is_equal_approx(car.max_forward_speed, 42.0):
+		_fail("Drift class top speed was not applied")
+		return
+	if not is_equal_approx(car.steering_rate, 2.15) or not is_equal_approx(car.vehicle_grip, 0.78):
+		_fail("Drift class steering or grip was not applied")
+		return
+	customization.vehicle_class = 1
+	car.apply_customization(customization)
+	if not is_equal_approx(car.max_forward_speed, 46.0) or not is_equal_approx(car.acceleration_force, 27.0):
+		_fail("Sprint class speed or acceleration was not applied")
 
 func _test_virtual_car_input() -> void:
 	var car := ArcadeCar.new()
