@@ -102,8 +102,11 @@ func _build_controls() -> void:
 	_add_control("boost", "TURBO", Rect2(Vector2(accelerator_x, utility_y), utility_size), "utility")
 
 	var small_size := Vector2(96.0, 54.0) * scale_factor
-	_add_control("change_camera", "CÁMARA", Rect2(Vector2(viewport_size.x - margin - small_size.x, margin), small_size), "utility")
-	_add_control("pause_game", "PAUSA", Rect2(Vector2(viewport_size.x - margin - small_size.x * 2.0 - gap, margin), small_size), "utility")
+	# Keep utility touch hitboxes below the race menu. On Android, _input runs
+	# before GUI button dispatch, so overlapping hitboxes would swallow menu taps.
+	var small_y := maxf(116.0, utility_y - small_size.y - gap)
+	_add_control("change_camera", "CÁMARA", Rect2(Vector2(viewport_size.x - margin - small_size.x, small_y), small_size), "utility")
+	_add_control("pause_game", "PAUSA", Rect2(Vector2(viewport_size.x - margin - small_size.x * 2.0 - gap, small_y), small_size), "utility")
 
 func _add_control(action: String, caption: String, rect: Rect2, style: String) -> void:
 	control_hitboxes[action] = rect
