@@ -20,6 +20,9 @@ var boost_time := 0.0
 var steering_input := 0.0
 var throttle_input := 0.0
 var ai_controlled := false
+var local_player_controlled := false
+var player_device_id := -1
+var local_player_number := 1
 var ai_waypoints: PackedVector3Array = PackedVector3Array()
 var ai_target_index := 0
 var ai_cruise_speed := 27.0
@@ -47,11 +50,14 @@ func _physics_process(delta: float) -> void:
 	if ai_controlled:
 		_update_ai_inputs()
 	else:
-		throttle_input = Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
-		steering_input = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
+		if local_player_controlled and player_device_id >= 0:
+			_read_gamepad_inputs()
+		else:
+			throttle_input = Input.get_action_strength("accelerate") - Input.get_action_strength("brake")
+			steering_input = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
 		_update_player_race_progress()
 
-	if not ai_controlled and Input.is_action_just_pressed("boost") and boost_time <= 0.0 and current_speed > 5.0:
+	if not ai_controlled and _player_action_just_pressed("boost") and boost_time <= 0.0 and current_speed > 5.0:
 		boost_time = BOOST_DURATION
 	if boost_time > 0.0:
 		boost_time = maxf(0.0, boost_time - delta)
@@ -61,7 +67,7 @@ func _physics_process(delta: float) -> void:
 		slow_multiplier = 1.0
 	if active_power_time > 0.0:
 		active_power_time = maxf(0.0, active_power_time - delta)
-	if not ai_controlled and Input.is_action_just_pressed("use_powerup"):
+	if not ai_controlled and _player_action_just_pressed("use_powerup"):
 		activate_powerup()
 
 	var speed_limit := MAX_FORWARD_SPEED
@@ -93,6 +99,33 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor():
 		velocity.y = -0.5
+
+func _read_gamepad_inputs() -> void:
+	var steer := Input.get_joy_axis(player_device_id, JOY_AXIS_LEFT_X)
+	var accelerate_axis := Input.get_joy_axis(player_device_id, JOY_AXIS_TRIGGER_RIGHT)
+	var brake_axis := Input.get_joy_axis(player_device_id, JOY_AXIS_TRIGGER_LEFT)
+	var accelerate_value := maxf(0.0, (accelerate_axis + 1.0) * 0.5)
+	var brake_value := maxf(0.0, (brake_axis + 1.0) * 0.5)
+	throttle_input = accelerate_value - brake_value
+	steering_input = clampf(steer, -1.0, 1.0)
+
+func _player_action_just_pressed(action: String) -> bool:
+	if not local_player_controlled or player_device_id < 0:
+		return Input.is_action_just_pressed(action)
+	var button_index := -1
+	match action:
+		"boost": button_index = JOY_BUTTON_A
+		"use_powerup": button_index = JOY_BUTTON_X
+	if button_index < 0:
+		return false
+	return Input.is_joy_button_pressed(player_device_id, button_index) and not _was_joy_button_pressed(button_index)
+
+func _was_joy_button_pressed(button_index: int) -> bool:
+	var key := "joy_%d_button_%d" % [player_device_id, button_index]
+	var previous := bool(get_meta(key, false))
+	var current := Input.is_joy_button_pressed(player_device_id, button_index)
+	set_meta(key, current)
+	return previous
 
 func _update_visual_handling(delta: float) -> void:
 	var chassis := get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
