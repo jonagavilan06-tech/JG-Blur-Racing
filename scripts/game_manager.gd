@@ -173,6 +173,8 @@ func _build_weather_effects(parent: Node3D) -> void:
 	particle_mesh.material = material
 	particles.mesh = particle_mesh
 	parent.add_child(particles)
+	if is_instance_valid(graphics_ui):
+		graphics_ui.register_weather_particles(particles)
 
 func _build_rivals() -> void:
 	for i in range(RIVAL_COUNT):
