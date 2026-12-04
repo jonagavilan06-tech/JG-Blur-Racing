@@ -289,8 +289,10 @@ func _build_player() -> void:
 	player.surface_grip = float(track_data.get("grip", 1.0))
 	_configure_car_weather(player)
 	player.race_waypoint_index = 1
-	# look_at orienta el frente local -Z exactamente hacia el primer tramo.
-	player.look_at(player.position + initial_direction, Vector3.UP)
+	# Orientación calculada antes de entrar al árbol de escena.
+	# Node3D.look_at() no funciona de forma fiable antes de add_child().
+	# El morro local -Z queda alineado con la tangente real del circuito.
+	player.rotation.y = atan2(-initial_direction.x, -initial_direction.z)
 	player.camera_change_requested.connect(_on_player_camera_requested)
 	player.pause_requested.connect(_on_player_pause_requested)
 	add_child(player)
