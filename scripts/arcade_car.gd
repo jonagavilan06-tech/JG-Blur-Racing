@@ -16,7 +16,6 @@ const POWERUP_TYPES := ["pulse", "shield", "surge", "emp"]
 const EXTERNAL_ACTIONS := ["accelerate", "brake", "steer_left", "steer_right", "boost", "use_powerup", "pause_game", "change_camera"]
 const Customization = preload("res://scripts/vehicle_customization.gd")
 const VehicleCatalog = preload("res://scripts/vehicle_catalog.gd")
-const VehicleVisualFactory = preload("res://scripts/vehicle_visual_factory.gd")
 
 signal camera_change_requested(player_number: int)
 signal pause_requested(player_number: int)
@@ -75,9 +74,8 @@ var headlights_enabled := false
 func _ready() -> void:
 	name = "ArcadeCar"
 	add_to_group("race_cars")
-	var vehicle_visuals := VehicleVisualFactory.build(self, not ai_controlled)
-	headlight_lights = vehicle_visuals["headlights"]
-	rear_light_material = vehicle_visuals["rear_material"]
+	if not _build_imported_sports_car():
+		push_error("No se pudo cargar assets/models/red_sports_car.glb; no se sustituirá por un coche provisional.")
 	_build_boost_effect()
 	_build_drift_effect()
 	apply_customization(Customization.new())
@@ -708,6 +706,51 @@ func apply_customization(config) -> void:
 		if street_details: street_details.visible = style_index == 0
 		if supercar_details: supercar_details.visible = style_index == 1
 		if drag_details: drag_details.visible = style_index == 2
+
+
+func _build_imported_sports_car() -> bool:
+	# Modelo 3D completo con sus mallas y materiales originales embebidos.
+	var model_resource: Resource = load("res://assets/models/red_sports_car.glb")
+	if not model_resource is PackedScene:
+		push_error("red_sports_car.glb no se importó como PackedScene.")
+		return false
+	var model_root := (model_resource as PackedScene).instantiate()
+	if not model_root is Node3D:
+		model_root.free()
+		push_error("La raíz del modelo deportivo no es Node3D.")
+		return false
+	model_root.name = "RealSportsCarModel"
+	# El GLB original mira hacia +Z; el coche del juego avanza hacia -Z.
+	model_root.rotation.y = PI
+	model_root.scale = Vector3(2.0, 2.0, 2.0)
+	model_root.position = Vector3(0.0, 0.54, 0.0)
+	add_child(model_root)
+
+	var collision := CollisionShape3D.new()
+	collision.name = "CollisionShape3D"
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.9, 1.1, 3.8)
+	collision.shape = shape
+	collision.position.y = 0.5
+	add_child(collision)
+
+	# La carrocería, cristales, llantas y ópticas proceden del GLB.
+	# Solo se añaden focos de iluminación funcionales; no se dibuja otra carrocería.
+	rear_light_material = _make_emissive_material(Color("#ff263f"), 1.6)
+	if not ai_controlled:
+		for side in [-1.0, 1.0]:
+			var beam := SpotLight3D.new()
+			beam.name = "HeadlightBeam"
+			beam.position = Vector3(side * 0.55, 0.58, -1.88)
+			beam.rotation_degrees = Vector3(-3.0, 0.0, 0.0)
+			beam.light_color = Color("#dceeff")
+			beam.light_energy = 5.0
+			beam.spot_range = 55.0
+			beam.spot_angle = 42.0
+			beam.shadow_enabled = false
+			add_child(beam)
+			headlight_lights.append(beam)
+	return true
 
 
 func _build_boost_effect() -> void:
