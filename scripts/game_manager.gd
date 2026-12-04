@@ -185,7 +185,19 @@ func _apply_weather_profile() -> void:
 func _build_environment() -> void:
 	var world := WorldEnvironment.new()
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
+	var sky_material := ProceduralSkyMaterial.new()
+	var night_sky := current_weather_id == "night"
+	sky_material.sky_top_color = Color("#07101f") if night_sky else Color("#27618f")
+	sky_material.sky_horizon_color = track_data.get("sky", Color("#72bde8"))
+	sky_material.ground_bottom_color = Color("#10151d") if night_sky else Color("#52634e")
+	sky_material.ground_horizon_color = Color("#26394a") if night_sky else Color("#87917e")
+	sky_material.sun_angle_max = 18.0
+	sky_material.sun_curve = 0.12
+	sky_material.use_debanding = true
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
 	environment.background_color = track_data.get("sky", Color("#72bde8"))
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.82, 0.86, 0.94)
@@ -202,6 +214,9 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -25.0, 0.0)
 	sun.light_energy = 0.58 if track_data.get("weather", "clear") == "night" else (1.12 if track_data.get("weather", "clear") in ["rain", "mist", "snow", "sandstorm", "ion_storm"] else 1.35)
+	sun.shadow_enabled = current_weather_id != "night"
+	sun.shadow_bias = 0.045
+	sun.directional_shadow_max_distance = 180.0
 	add_child(sun)
 	graphics_ui = GraphicsSettings.new()
 	graphics_ui.name = "GraphicsSettings"
