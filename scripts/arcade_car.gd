@@ -153,10 +153,14 @@ func _physics_process(delta: float) -> void:
 		else:
 			current_speed = move_toward(current_speed, -max_reverse_speed, acceleration_force * 0.55 * delta)
 	else:
-		current_speed = move_toward(current_speed, 0.0, DRAG * delta)
+		var speed_ratio_for_drag := clampf(absf(current_speed) / maxf(max_forward_speed, 1.0), 0.0, 1.0)
+		var aerodynamic_drag := speed_ratio_for_drag * 0.72
+		current_speed = move_toward(current_speed, 0.0, (DRAG + aerodynamic_drag) * delta)
 
 	var steering_factor := clampf(absf(current_speed) / 10.0, 0.0, 1.0)
 	var base_grip := clampf(calculate_effective_grip(surface_grip, vehicle_grip, oil_grip_multiplier), 0.55, 1.15)
+	var speed_ratio_for_aero := clampf(absf(current_speed) / maxf(max_forward_speed, 1.0), 0.0, 1.0)
+	var aerodynamic_grip := 1.0 + speed_ratio_for_aero * 0.14
 	var drift_target := calculate_drift_intensity(current_speed, steering_input, base_grip)
 	drift_intensity = move_toward(drift_intensity, drift_target, delta * 2.8)
 	var steering_grip := lerpf(1.0, 0.78, drift_intensity)
@@ -167,11 +171,13 @@ func _physics_process(delta: float) -> void:
 	var lateral_velocity := right * velocity.dot(right)
 	var drift_push := right * steering_input * drift_intensity * minf(absf(current_speed), 32.0) * 0.30 * delta
 	lateral_velocity += drift_push
-	var traction := base_grip * lerpf(1.0, 0.48, drift_intensity)
-	lateral_velocity = lateral_velocity.move_toward(Vector3.ZERO, 4.2 * traction * delta)
+	var traction := base_grip * aerodynamic_grip * lerpf(1.0, 0.48, drift_intensity)
+	lateral_velocity = lateral_velocity.move_toward(Vector3.ZERO, 5.0 * traction * delta)
 	velocity.x = forward.x * current_speed + lateral_velocity.x
 	velocity.z = forward.z * current_speed + lateral_velocity.z
-	velocity.y -= 22.0 * sanitize_weather_gravity_multiplier(weather_gravity_multiplier) * delta
+	# Downforce increases with speed, improving high-speed stability while preserving
+	# the existing weather gravity and jump behavior.
+	velocity.y -= (22.0 + speed_ratio_for_aero * 4.5) * sanitize_weather_gravity_multiplier(weather_gravity_multiplier) * delta
 	_update_visual_handling(delta)
 	var velocity_before_collision := velocity
 	move_and_slide()
@@ -267,6 +273,8 @@ func _update_visual_handling(delta: float) -> void:
 		var target_roll := -steering_input * clampf(absf(current_speed) / max_forward_speed, 0.0, 1.0) * 0.055 * body_roll_factor
 		real_model.rotation.z = lerpf(real_model.rotation.z, target_roll, clampf(delta * 7.0, 0.0, 1.0))
 		real_model.rotation.y = lerpf(real_model.rotation.y, -steering_input * drift_intensity * 0.08, clampf(delta * 5.0, 0.0, 1.0))
+		var pitch_target := -throttle_input * 0.028
+		real_model.rotation.x = lerpf(real_model.rotation.x, pitch_target, clampf(delta * 5.5, 0.0, 1.0))
 	var chassis := get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
 	if chassis:
 		var base_body_height := float(chassis.get_meta("base_position_y", chassis.position.y))
@@ -938,6 +946,22 @@ func _build_imported_sports_car() -> bool:
 	var headlight_material := _make_emissive_material(Color("#dff6ff"), 2.4)
 	rear_light_material = _make_emissive_material(Color("#ff263f"), 1.6)
 	for side in [-1.0, 1.0]:
+		var headlamp := MeshInstance3D.new()
+		headlamp.name = "RealHeadlampLens"
+		var headlamp_mesh := BoxMesh.new()
+		headlamp_mesh.size = Vector3(0.30, 0.075, 0.045)
+		headlamp.mesh = headlamp_mesh
+		headlamp.position = Vector3(side * 0.55, 0.56, -1.88)
+		headlamp.material_override = headlight_material
+		add_child(headlamp)
+		var tail_lamp := MeshInstance3D.new()
+		tail_lamp.name = "RealTailLampLens"
+		var tail_mesh := BoxMesh.new()
+		tail_mesh.size = Vector3(0.34, 0.085, 0.045)
+		tail_lamp.mesh = tail_mesh
+		tail_lamp.position = Vector3(side * 0.55, 0.55, 1.88)
+		tail_lamp.material_override = rear_light_material
+		add_child(tail_lamp)
 		if not ai_controlled:
 			var beam := SpotLight3D.new()
 			beam.name = "HeadlightBeam"
