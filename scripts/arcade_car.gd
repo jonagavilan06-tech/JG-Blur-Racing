@@ -720,10 +720,13 @@ func _build_imported_sports_car() -> bool:
 		push_error("La raíz del modelo deportivo no es Node3D.")
 		return false
 	model_root.name = "RealSportsCarModel"
-	# El GLB original mira hacia +Z; el coche del juego avanza hacia -Z.
-	model_root.rotation.y = PI
+	# El coche y el controlador avanzan hacia -Z. No girar el GLB:
+	# hacerlo invierte el frontal, deja los faros mirando hacia atrás y
+	# provoca que la cámara de persecución parezca estar delante del vehículo.
+	model_root.rotation = Vector3.ZERO
 	model_root.scale = Vector3(2.0, 2.0, 2.0)
 	model_root.position = Vector3(0.0, 0.54, 0.0)
+	_apply_gtr_livery(model_root)
 	add_child(model_root)
 
 	var collision := CollisionShape3D.new()
@@ -751,6 +754,90 @@ func _build_imported_sports_car() -> bool:
 			add_child(beam)
 			headlight_lights.append(beam)
 	return true
+
+
+func _apply_gtr_livery(root: Node) -> void:
+	# Cambia únicamente superficies identificadas como carrocería. Se conservan
+	# cristales, neumáticos, llantas, interior y ópticas del modelo importado.
+	for child in root.get_children():
+		if child is MeshInstance3D:
+			var mesh_instance := child as MeshInstance3D
+			var node_name := mesh_instance.name.to_lower()
+			for surface_index in range(mesh_instance.mesh.get_surface_count() if mesh_instance.mesh else 0):
+				var source_material := mesh_instance.get_active_material(surface_index)
+				if not source_material is StandardMaterial3D:
+					continue
+				var material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+				var material_name := material.resource_name.to_lower()
+				var identity := node_name + " " + material_name
+				var protected_part := false
+				for token in ["glass", "window", "windshield", "tire", "tyre", "wheel", "rim", "rubber", "interior", "seat", "light", "lamp", "grille", "brake", "carbon"]:
+					if identity.contains(token):
+						protected_part = true
+						break
+				var body_part := false
+				for token in ["body", "carpaint", "paint", "hood", "bonnet", "door", "fender", "bumper", "roof", "trunk", "quarter", "wing", "spoiler", "bodywork"]:
+					if identity.contains(token):
+						body_part = true
+						break
+				var original := material.albedo_color
+				var red_paint := original.r > 0.42 and original.r > original.g * 1.25 and original.r > original.b * 1.25
+				if protected_part or not (body_part or red_paint):
+					continue
+				if identity.contains("wing") or identity.contains("spoiler"):
+					material.albedo_color = Color("#0A1A6B")
+					material.metallic = 0.7
+					material.roughness = 0.35
+				else:
+					material.albedo_color = Color("#1A3FD6")
+					material.metallic = 0.85
+					material.roughness = 0.28
+					material.clearcoat_enabled = true
+					material.clearcoat = 1.0
+					material.clearcoat_roughness = 0.15
+				mesh_instance.set_surface_override_material(surface_index, material)
+		_apply_gtr_livery_to_children(root)
+
+
+func _apply_gtr_livery_to_children(parent: Node) -> void:
+	for child in parent.get_children():
+		if child is MeshInstance3D:
+			var mesh_instance := child as MeshInstance3D
+			var node_name := mesh_instance.name.to_lower()
+			for surface_index in range(mesh_instance.mesh.get_surface_count() if mesh_instance.mesh else 0):
+				var source_material := mesh_instance.get_active_material(surface_index)
+				if not source_material is StandardMaterial3D:
+					continue
+				var material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+				var identity := node_name + " " + material.resource_name.to_lower()
+				var protected_part := false
+				for token in ["glass", "window", "windshield", "tire", "tyre", "wheel", "rim", "rubber", "interior", "seat", "light", "lamp", "grille", "brake", "carbon"]:
+					if identity.contains(token):
+						protected_part = true
+						break
+				var body_part := false
+				for token in ["body", "carpaint", "paint", "hood", "bonnet", "door", "fender", "bumper", "roof", "trunk", "quarter", "wing", "spoiler", "bodywork"]:
+					if identity.contains(token):
+						body_part = true
+						break
+				var original := material.albedo_color
+				var red_paint := original.r > 0.42 and original.r > original.g * 1.25 and original.r > original.b * 1.25
+				if protected_part or not (body_part or red_paint):
+					continue
+				if identity.contains("wing") or identity.contains("spoiler"):
+					material.albedo_color = Color("#0A1A6B")
+					material.metallic = 0.7
+					material.roughness = 0.35
+				else:
+					material.albedo_color = Color("#1A3FD6")
+					material.metallic = 0.85
+					material.roughness = 0.28
+					material.clearcoat_enabled = true
+					material.clearcoat = 1.0
+					material.clearcoat_roughness = 0.15
+				mesh_instance.set_surface_override_material(surface_index, material)
+		if child.get_child_count() > 0:
+			_apply_gtr_livery_to_children(child)
 
 
 func _build_boost_effect() -> void:
