@@ -595,6 +595,30 @@ func _test_vehicle_visual_meshes() -> void:
 	var car := ArcadeCar.new()
 	root.add_child(car)
 	await process_frame
+	var imported_model := car.get_node_or_null("RealSportsCarModel") as Node3D
+	if imported_model:
+		var imported_meshes := imported_model.find_children("*", "MeshInstance3D", true, false)
+		var collision := car.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		if imported_meshes.is_empty() or collision == null or car.rear_light_material == null:
+			_fail("Imported sports car must contain a visible 3D mesh, collision and brake-light material")
+			car.queue_free()
+			await process_frame
+			return
+		if not imported_model.scale.is_equal_approx(Vector3(2.0, 2.0, 2.0)):
+			_fail("Imported sports car scale is not calibrated to the race vehicle")
+			car.queue_free()
+			await process_frame
+			return
+		var imported_scale := imported_model.scale
+		var imported_customization := VehicleCustomization.new()
+		imported_customization.vehicle_class = 7
+		car.apply_customization(imported_customization)
+		car.apply_customization(imported_customization)
+		if not imported_model.scale.is_equal_approx(imported_scale):
+			_fail("Vehicle customization changed the imported model scale cumulatively")
+		car.queue_free()
+		await process_frame
+		return
 	var chassis := car.get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
 	var roof := car.get_node_or_null("SculptedCabinRoof") as MeshInstance3D
 	var windshield := car.get_node_or_null("FrontWindshield") as MeshInstance3D
