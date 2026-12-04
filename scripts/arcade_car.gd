@@ -76,6 +76,7 @@ func _ready() -> void:
 	add_to_group("race_cars")
 	_build_placeholder_car()
 	_build_style_visuals()
+	_build_real_car_panels()
 	_build_boost_effect()
 	_build_drift_effect()
 	apply_customization(Customization.new())
@@ -711,6 +712,13 @@ func _build_style_visuals() -> void:
 			_add_style_box(street, "WidebodyFlare", Vector3(side * 0.99, 0.57, wheel_z), Vector3(0.16, 0.27, 0.82), flare_material)
 	_add_style_box(street, "FrontSplitter", Vector3(0.0, 0.12, -2.06), Vector3(2.05, 0.07, 0.38), flare_material)
 	_add_style_box(street, "RearDiffuser", Vector3(0.0, 0.12, 2.02), Vector3(1.72, 0.12, 0.34), flare_material)
+	_add_style_box(street, "LeftSideSkirt", Vector3(-0.91, 0.23, 0.0), Vector3(0.13, 0.16, 2.45), flare_material)
+	_add_style_box(street, "RightSideSkirt", Vector3(0.91, 0.23, 0.0), Vector3(0.13, 0.16, 2.45), flare_material)
+	_add_style_box(street, "RearWingBlade", Vector3(0.0, 1.24, 1.62), Vector3(2.05, 0.10, 0.34), flare_material)
+	for side in [-0.72, 0.72]:
+		_add_style_box(street, "RearWingSupport", Vector3(side, 0.91, 1.62), Vector3(0.10, 0.58, 0.12), flare_material)
+	for side in [-0.38, 0.0, 0.38]:
+		_add_style_box(street, "HoodVent", Vector3(side, 0.72, -1.18), Vector3(0.16, 0.025, 0.48), flare_material)
 
 	var supercar := Node3D.new()
 	supercar.name = "SupercarLow"
@@ -754,16 +762,48 @@ func _add_style_box(parent: Node3D, label: String, at: Vector3, dimensions: Vect
 	parent.add_child(part)
 
 
+
+func _build_real_car_panels() -> void:
+	var dark_carbon := StandardMaterial3D.new()
+	dark_carbon.albedo_color = Color("#111820")
+	dark_carbon.metallic = 0.42
+	dark_carbon.roughness = 0.3
+	var glass_material := StandardMaterial3D.new()
+	glass_material.albedo_color = Color("#07131c")
+	glass_material.metallic = 0.48
+	glass_material.roughness = 0.12
+	glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_material.albedo_color.a = 0.92
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color("#8796a4")
+	metal.metallic = 0.88
+	metal.roughness = 0.2
+	for side in [-1.0, 1.0]:
+		_add_style_box(self, "FrontAirIntake", Vector3(side * 0.48, 0.34, -2.035), Vector3(0.48, 0.16, 0.045), dark_carbon)
+		_add_style_box(self, "HoodHeatExtractor", Vector3(side * 0.34, 0.72, -1.13), Vector3(0.22, 0.025, 0.44), dark_carbon)
+		_add_style_box(self, "SideWindow", Vector3(side * 0.82, 0.99, -0.12), Vector3(0.045, 0.29, 0.82), glass_material)
+		_add_style_box(self, "CarbonSideSkirt", Vector3(side * 0.91, 0.22, 0.0), Vector3(0.12, 0.14, 2.45), dark_carbon)
+		_add_style_box(self, "ExhaustTip", Vector3(side * 0.42, 0.27, 2.04), Vector3(0.20, 0.15, 0.24), metal)
+	for side in [-0.52, -0.26, 0.0, 0.26, 0.52]:
+		_add_style_box(self, "RearDiffuserFin", Vector3(side, 0.12, 1.91), Vector3(0.045, 0.16, 0.38), dark_carbon)
+	_add_style_box(self, "CarbonFrontSplitter", Vector3(0.0, 0.105, -2.08), Vector3(1.92, 0.055, 0.34), dark_carbon)
+
+
 func _create_racing_body_mesh() -> ArrayMesh:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Perfil longitudinal con frontal bajo, hombros anchos y cola corta.
 	var sections := [
-		Vector3(0.70, 0.27, -1.98),
-		Vector3(0.91, 0.43, -1.66),
-		Vector3(0.94, 0.48, -0.92),
-		Vector3(0.94, 0.49, 0.88),
-		Vector3(0.86, 0.43, 1.55),
-		Vector3(0.70, 0.31, 1.94)
+		Vector3(0.58, 0.22, -2.02),
+		Vector3(0.72, 0.31, -1.86),
+		Vector3(0.84, 0.39, -1.58),
+		Vector3(0.91, 0.46, -1.12),
+		Vector3(0.94, 0.49, -0.55),
+		Vector3(0.94, 0.49, 0.55),
+		Vector3(0.91, 0.46, 1.12),
+		Vector3(0.86, 0.40, 1.55),
+		Vector3(0.76, 0.33, 1.82),
+		Vector3(0.63, 0.25, 1.98)
 	]
 	var rings: Array[PackedVector3Array] = []
 	for section in sections:
@@ -771,13 +811,14 @@ func _create_racing_body_mesh() -> ArrayMesh:
 		var h: float = section.y
 		var z: float = section.z
 		var ring := PackedVector3Array([
-			Vector3(-w, 0.02, z),
-			Vector3(-w * 0.96, h * 0.48, z),
-			Vector3(-w * 0.62, h, z),
-			Vector3(w * 0.62, h, z),
-			Vector3(w * 0.96, h * 0.48, z),
-			Vector3(w, 0.02, z),
-			Vector3(0.0, -0.035, z)
+			Vector3(-w * 0.92, 0.015, z),
+			Vector3(-w, h * 0.25, z),
+			Vector3(-w * 0.91, h * 0.62, z),
+			Vector3(-w * 0.68, h * 0.94, z),
+			Vector3(w * 0.68, h * 0.94, z),
+			Vector3(w * 0.91, h * 0.62, z),
+			Vector3(w, h * 0.25, z),
+			Vector3(w * 0.92, 0.015, z)
 		])
 		rings.append(ring)
 	for section_index in range(rings.size() - 1):
