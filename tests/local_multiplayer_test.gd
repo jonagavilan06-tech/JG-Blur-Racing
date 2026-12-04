@@ -597,8 +597,8 @@ func _test_vehicle_visual_meshes() -> void:
 	await process_frame
 	var chassis := car.get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
 	var cabin := car.get_node_or_null("Cabin") as MeshInstance3D
-	if chassis == null or cabin == null or not chassis.mesh is SphereMesh or not cabin.mesh is SphereMesh:
-		_fail("Vehicle body and cabin must use rounded 3D meshes instead of block-shaped boxes")
+	if chassis == null or cabin == null or not (chassis.mesh is ArrayMesh or chassis.mesh is SphereMesh) or not cabin.mesh is SphereMesh:
+		_fail("Vehicle body must use the optimized shaped mesh and cabin must remain rounded")
 		car.queue_free()
 		await process_frame
 		return
