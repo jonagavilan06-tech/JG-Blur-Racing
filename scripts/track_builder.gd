@@ -493,13 +493,22 @@ func _build_secondary_city_skyline(dimensions: Dictionary) -> void:
 	var windows := _create_multimesh("DistantMetroSkylineWindows", window_mesh, window_material)
 	var building_transforms: Array[Transform3D] = []
 	var window_transforms: Array[Transform3D] = []
-	for index in range(32):
-		var angle := TAU * float(index) / 32.0
+	# El anillo interior mantiene los edificios cercanos; el exterior añade
+	# una segunda profundidad de rascacielos para que el horizonte no se vea vacío.
+	for index in range(56):
+		var angle := TAU * float(index) / 56.0
+		var is_outer_ring := index >= 32
 		var distance := radius + float(index % 4) * 13.0
+		if is_outer_ring:
+			distance = radius + 285.0 + float(index % 5) * 22.0
 		var at := Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
 		var height := 28.0 + float((index * 17) % 55)
 		var building_width := 10.0 + float((index * 7) % 9)
 		var building_depth := 10.0 + float((index * 11) % 8)
+		if is_outer_ring:
+			height = 36.0 + float((index * 19) % 68)
+			building_width = 13.0 + float((index * 7) % 12)
+			building_depth = 12.0 + float((index * 11) % 11)
 		var yaw := angle + PI * 0.5 + float(index % 3) * 0.12
 		var basis := Basis(Vector3.UP, yaw)
 		building_transforms.append(Transform3D(basis.scaled(Vector3(building_width, height, building_depth)), at + Vector3.UP * (height * 0.5)))
