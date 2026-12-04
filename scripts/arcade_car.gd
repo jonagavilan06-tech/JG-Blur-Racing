@@ -757,6 +757,7 @@ func _build_imported_sports_car() -> bool:
 
 
 func _apply_gtr_livery(root: Node) -> void:
+	# La textura está en assets/cars; el GLB placeholder sin nombres de piezas no se fuerza.
 	var livery_texture := load("res://assets/cars/gtr_livery.png") as Texture2D
 	if livery_texture == null:
 		push_warning("No se encontró gtr_livery.png; se conservarán los materiales originales del modelo.")
