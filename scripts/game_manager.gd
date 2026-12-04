@@ -186,7 +186,8 @@ func _build_environment() -> void:
 	var world := WorldEnvironment.new()
 	var environment := Environment.new()
 	var sky_material := ProceduralSkyMaterial.new()
-	var night_sky := current_weather_id == "night"
+	var urban_night := str(track_data.get("biome", "")) == "city"
+	var night_sky := current_weather_id == "night" or urban_night
 	sky_material.sky_top_color = Color("#07101f") if night_sky else Color("#27618f")
 	sky_material.sky_horizon_color = track_data.get("sky", Color("#72bde8"))
 	sky_material.ground_bottom_color = Color("#10151d") if night_sky else Color("#52634e")
@@ -200,8 +201,8 @@ func _build_environment() -> void:
 	environment.sky = sky
 	environment.background_color = track_data.get("sky", Color("#72bde8"))
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.82, 0.86, 0.94)
-	environment.ambient_light_energy = 0.62 if current_weather_id == "night" else 1.05
+	environment.ambient_light_color = Color("#52769c") if urban_night else Color(0.82, 0.86, 0.94)
+	environment.ambient_light_energy = 0.48 if urban_night else (0.62 if current_weather_id == "night" else 1.05)
 	# Filmic tonemapping and restrained bloom give headlights, neon and wet asphalt
 	# a richer presentation without requiring a desktop-only renderer.
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
@@ -214,19 +215,19 @@ func _build_environment() -> void:
 	environment.glow_strength = 0.78
 	environment.glow_bloom = 0.06
 	environment.glow_hdr_threshold = 1.15
-	var fog_density: float = track_data.get("fog", 0.0)
+	var fog_density: float = maxf(float(track_data.get("fog", 0.0)), 0.022 if urban_night else 0.0)
 	if fog_density > 0.0:
 		environment.fog_enabled = true
-		environment.fog_light_color = Color("#192536") if current_weather_id == "night" else track_data.get("sky", Color("#72bde8"))
-		environment.fog_aerial_perspective = 0.5
+		environment.fog_light_color = Color("#182c49") if night_sky else track_data.get("sky", Color("#72bde8"))
+		environment.fog_aerial_perspective = 0.72 if urban_night else 0.5
 		environment.fog_density = fog_density
 	world.environment = environment
 	add_child(world)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -25.0, 0.0)
-	sun.light_energy = 0.58 if track_data.get("weather", "clear") == "night" else (1.12 if track_data.get("weather", "clear") in ["rain", "mist", "snow", "sandstorm", "ion_storm"] else 1.35)
-	sun.shadow_enabled = current_weather_id != "night"
+	sun.light_energy = 0.42 if urban_night else (0.58 if current_weather_id == "night" else (1.12 if track_data.get("weather", "clear") in ["rain", "mist", "snow", "sandstorm", "ion_storm"] else 1.35))
+	sun.shadow_enabled = current_weather_id != "night" and not urban_night
 	sun.shadow_bias = 0.035
 	sun.directional_shadow_max_distance = 145.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
