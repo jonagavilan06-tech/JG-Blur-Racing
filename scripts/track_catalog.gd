@@ -24,7 +24,7 @@ const TRACKS := {
 	"metro": {
 		"name": "Distrito Neón",
 		"biome": "city", "layout": "metro",
-		"weather": "night",
+		"weather": "rain",
 		"radius_x": 210.0, "radius_z": 330.0, "width": 19.0,
 		"ground": Color("#343943"), "road": Color("#202a35"),
 		"barrier": Color("#23b9d4"), "grip": 0.82,
