@@ -239,6 +239,15 @@ func _apply_settings() -> void:
 	if is_instance_valid(key_light):
 		key_light.shadow_enabled = shadows_enabled
 	_apply_weather_quality()
+	if is_instance_valid(world_environment) and is_instance_valid(world_environment.environment):
+		var environment := world_environment.environment
+		environment.glow_enabled = selected_preset != "tv"
+		environment.glow_intensity = 0.36 if selected_preset == "balanced" else (0.62 if selected_preset == "realistic" else 0.78)
+		environment.glow_strength = 0.72
+		environment.glow_bloom = 0.045 if selected_preset == "balanced" else 0.07
+		environment.adjustment_enabled = true
+		environment.adjustment_contrast = 1.06 if selected_preset == "tv" else 1.10
+		environment.adjustment_saturation = 1.08 if selected_preset == "tv" else 1.16
 	if is_instance_valid(preset_picker):
 		var ids := ["tv", "balanced", "realistic", "ultra"]
 		preset_picker.select(ids.find(selected_preset))
