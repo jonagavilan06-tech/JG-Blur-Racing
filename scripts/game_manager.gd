@@ -274,14 +274,21 @@ func _configure_car_weather(car: ArcadeCar) -> void:
 func _build_player() -> void:
 	player = ArcadeCar.new()
 	player.name = "PlayerCar"
-	player.position = route[0] + Vector3(0.0, 0.1, -5.0)
+	# La salida se coloca detrás del primer tramo siguiendo la tangente real,
+	# no desplazando el coche sobre el eje Z global.
+	var initial_direction := (route[1] - route[0]).normalized()
+	initial_direction.y = 0.0
+	if initial_direction.length_squared() < 0.0001:
+		initial_direction = Vector3.FORWARD
+	else:
+		initial_direction = initial_direction.normalized()
+	player.position = route[0] - initial_direction * 5.0 + Vector3.UP * 0.1
 	player.ai_waypoints = route
 	player.surface_grip = float(track_data.get("grip", 1.0))
 	_configure_car_weather(player)
 	player.race_waypoint_index = 1
-	# Orienta el chasis y la cámara según la primera sección real del circuito.
-	var initial_direction := (route[1] - route[0]).normalized()
-	player.rotation.y = atan2(-initial_direction.x, -initial_direction.z)
+	# look_at orienta el frente local -Z exactamente hacia el primer tramo.
+	player.look_at(player.position + initial_direction, Vector3.UP)
 	player.camera_change_requested.connect(_on_player_camera_requested)
 	player.pause_requested.connect(_on_player_pause_requested)
 	add_child(player)
