@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Runtime graphics profiles and manual controls for Android TV and phones.
+## Mobile-first runtime graphics profiles and manual controls for Android phones.
 
 const SAVE_PATH := "user://jg_blur_graphics.cfg"
 const PRESETS := {
@@ -61,7 +61,7 @@ static func sanitize_boolean(value: Variant, fallback: bool = false) -> bool:
 	return value if typeof(value) == TYPE_BOOL else fallback
 
 static func get_default_profile(is_android: bool, has_touchscreen: bool) -> String:
-	return "balanced" if is_android and has_touchscreen else "tv"
+	return "realistic" if is_android and has_touchscreen else "balanced"
 
 static func get_default_render_scale(profile_id: String) -> float:
 	var profile: Dictionary = PRESETS[sanitize_profile_id(profile_id)]
