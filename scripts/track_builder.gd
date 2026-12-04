@@ -1162,9 +1162,9 @@ func _build_real_roadside_details(route: PackedVector3Array, width: float, track
 		var yaw := atan2(-tangent.x, -tangent.z)
 		var basis := Basis(Vector3.UP, yaw)
 		for direction in [-1.0, 1.0]:
-			var edge_position := center + side * direction * (width * 0.475)
+			var edge_position: Vector3 = center + side * direction * (width * 0.475)
 			edge_transforms.append(Transform3D(basis, edge_position))
-			var curb_position := center + side * direction * (width * 0.49) + Vector3.UP * 0.035
+			var curb_position: Vector3 = center + side * direction * (width * 0.49) + Vector3.UP * 0.035
 			var curb_transform := Transform3D(basis, curb_position)
 			if (index / 2) % 2 == 0:
 				red_transforms.append(curb_transform)
