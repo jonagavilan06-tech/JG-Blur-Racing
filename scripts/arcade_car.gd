@@ -658,7 +658,7 @@ func apply_customization(config) -> void:
 		paint.clearcoat = 0.72 if config.paint_metallic > 0.25 else 0.0
 		paint.clearcoat_roughness = clampf(config.paint_roughness * 0.35, 0.04, 0.35)
 		chassis.material_override = paint
-	for panel_name in ["RoofPanel", "HoodPanel", "RearDeckPanel"]:
+	for panel_name in ["SculptedCabinRoof", "HoodPanel", "RearDeckPanel"]:
 		var paint_panel := get_node_or_null(panel_name) as MeshInstance3D
 		if paint_panel and paint_panel.material_override is StandardMaterial3D:
 			var panel_paint := (paint_panel.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
