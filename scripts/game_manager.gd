@@ -17,6 +17,8 @@ const VehicleCustomization = preload("res://scripts/vehicle_customization.gd")
 const CareerProgression = preload("res://scripts/career_progression.gd")
 const CareerEventCatalog = preload("res://scripts/career_event_catalog.gd")
 
+const CHASE_CAMERA_RIG_OFFSET := Vector3(0.0, 2.45, 2.55)
+const CHASE_CAMERA_LOCAL_OFFSET := Vector3(0.0, 0.45, 1.15)
 const TRACK_POINT_COUNT := 48
 const TRACK_RADIUS_X := 36.0
 const TRACK_RADIUS_Z := 48.0
@@ -297,10 +299,10 @@ func _build_player() -> void:
 	camera_rig.name = "ChaseCameraRig"
 	# Cámara trasera fija y cercana: 3.70 m detrás del centro del coche.
 	# No se aleja al acelerar ni cambia de encuadre durante la carrera.
-	camera_rig.position = Vector3(0, 2.45, 2.55)
+	camera_rig.position = CHASE_CAMERA_RIG_OFFSET
 	player.add_child(camera_rig)
 	chase_camera = Camera3D.new()
-	chase_camera.position = Vector3(0, 0.45, 1.15)
+	chase_camera.position = CHASE_CAMERA_LOCAL_OFFSET
 	chase_camera.rotation_degrees = Vector3(-10, 0, 0)
 	chase_camera.current = true
 	chase_camera.fov = 64
