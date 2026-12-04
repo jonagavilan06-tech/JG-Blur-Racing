@@ -369,35 +369,36 @@ void fragment() {
 	var magenta_material := ShaderMaterial.new()
 	magenta_material.shader = neon_shader
 	magenta_material.set_shader_parameter("neon_color", Color("#ff315f"))
-	for direction in [-1.0, 1.0]:
-		var surface := SurfaceTool.new()
+	for direction_value in [-1.0, 1.0]:
+		var direction: float = float(direction_value)
+		var surface: SurfaceTool = SurfaceTool.new()
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var distance_along := 0.0
-		var previous_center := route[0]
+		var distance_along: float = 0.0
+		var previous_center: Vector3 = route[0]
 		for index in range(route.size()):
-			var previous := route[(index - 1 + route.size()) % route.size()]
-			var next := route[(index + 1) % route.size()]
-			var tangent := (next - previous).normalized()
-			var side := Vector3(-tangent.z, 0.0, tangent.x).normalized()
-			var center := route[index] + side * direction * (width * 0.485) + Vector3.UP * -0.145
+			var previous: Vector3 = route[(index - 1 + route.size()) % route.size()]
+			var next: Vector3 = route[(index + 1) % route.size()]
+			var tangent: Vector3 = (next - previous).normalized()
+			var side: Vector3 = Vector3(-tangent.z, 0.0, tangent.x).normalized()
+			var center: Vector3 = route[index] + side * direction * (width * 0.485) + Vector3.UP * -0.145
 			if index > 0:
 				distance_along += previous_center.distance_to(route[index])
 			previous_center = route[index]
-			var next_index := (index + 1) % route.size()
-			var next_previous := route[(next_index - 1 + route.size()) % route.size()]
-			var next_next := route[(next_index + 1) % route.size()]
-			var next_tangent := (next_next - next_previous).normalized()
-			var next_side := Vector3(-next_tangent.z, 0.0, next_tangent.x).normalized()
-			var next_center := route[next_index] + next_side * direction * (width * 0.485) + Vector3.UP * -0.145
-			var edge_width := 0.16 if weather != "rain" else 0.20
-			var outward := side * direction * edge_width
-			var next_outward := next_side * direction * edge_width
-			var left := center - outward
-			var right := center + outward
-			var next_left := next_center - next_outward
-			var next_right := next_center + next_outward
-			var uv_start := distance_along / 4.0
-			var uv_end := (distance_along + center.distance_to(next_center)) / 4.0
+			var next_index: int = (index + 1) % route.size()
+			var next_previous: Vector3 = route[(next_index - 1 + route.size()) % route.size()]
+			var next_next: Vector3 = route[(next_index + 1) % route.size()]
+			var next_tangent: Vector3 = (next_next - next_previous).normalized()
+			var next_side: Vector3 = Vector3(-next_tangent.z, 0.0, next_tangent.x).normalized()
+			var next_center: Vector3 = route[next_index] + next_side * direction * (width * 0.485) + Vector3.UP * -0.145
+			var edge_width: float = 0.16 if weather != "rain" else 0.20
+			var outward: Vector3 = side * direction * edge_width
+			var next_outward: Vector3 = next_side * direction * edge_width
+			var left: Vector3 = center - outward
+			var right: Vector3 = center + outward
+			var next_left: Vector3 = next_center - next_outward
+			var next_right: Vector3 = next_center + next_outward
+			var uv_start: float = distance_along / 4.0
+			var uv_end: float = (distance_along + center.distance_to(next_center)) / 4.0
 			surface.set_uv(Vector2(0.0, uv_start))
 			surface.add_vertex(left)
 			surface.set_uv(Vector2(1.0, uv_start))
@@ -410,7 +411,7 @@ void fragment() {
 			surface.add_vertex(next_right)
 			surface.set_uv(Vector2(0.0, uv_end))
 			surface.add_vertex(next_left)
-		var neon_mesh := MeshInstance3D.new()
+		var neon_mesh: MeshInstance3D = MeshInstance3D.new()
 		neon_mesh.name = "NeonWetRoadEdge_Cyan" if direction < 0.0 else "NeonWetRoadEdge_Magenta"
 		neon_mesh.mesh = surface.commit()
 		neon_mesh.material_override = cyan_material if direction < 0.0 else magenta_material
