@@ -55,6 +55,15 @@ jobs:
           file assets/textures/grass_ground_diff_1k.jpg
           test -s assets/textures/grass_ground_diff_1k.jpg
 
+      - name: Download real CC0 sports car model with embedded textures
+        run: |
+          set -euxo pipefail
+          mkdir -p assets/models
+          curl -L --fail --retry 3 -o assets/models/red_sports_car.glb https://cdn.mint.gg/owned-artifacts/a48562173ee793d79703636cb0ccc623ae9b75bd3299837797fbad45f7dc6946
+          test "$(stat -c%s assets/models/red_sports_car.glb)" -eq 1853660
+          test "$(head -c 4 assets/models/red_sports_car.glb)" = "glTF"
+          file assets/models/red_sports_car.glb
+
       - name: Download Godot
         run: |
           curl -L --fail --retry 3 \
