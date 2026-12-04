@@ -270,16 +270,28 @@ func _build_continuous_road_surface(route: PackedVector3Array, width: float, tra
 	road_instance.mesh = surface_tool.commit()
 	# Real CC0 asphalt texture is downloaded by the Android build workflow.
 	var asphalt_texture: Texture2D = null
+	var asphalt_normal: Texture2D = null
+	var asphalt_roughness: Texture2D = null
 	var asphalt_texture_path := "res://assets/textures/asphalt_01_diff_1k.jpg"
+	var asphalt_normal_path := "res://assets/textures/asphalt_01_nor_gl_1k.png"
+	var asphalt_roughness_path := "res://assets/textures/asphalt_01_rough_1k.jpg"
 	if ResourceLoader.exists(asphalt_texture_path):
 		asphalt_texture = load(asphalt_texture_path) as Texture2D
+	if ResourceLoader.exists(asphalt_normal_path):
+		asphalt_normal = load(asphalt_normal_path) as Texture2D
+	if ResourceLoader.exists(asphalt_roughness_path):
+		asphalt_roughness = load(asphalt_roughness_path) as Texture2D
 	var asphalt_shader := Shader.new()
 	asphalt_shader.code = """
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
 uniform vec4 asphalt_color : source_color = vec4(0.12, 0.14, 0.17, 1.0);
 uniform sampler2D asphalt_texture : source_color, repeat_enable;
+uniform sampler2D asphalt_normal : hint_normal, repeat_enable;
+uniform sampler2D asphalt_roughness : repeat_enable;
 uniform bool use_asphalt_texture = false;
+uniform bool use_asphalt_normal = false;
+uniform bool use_asphalt_roughness = false;
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 float asphalt_hash(vec2 point) {
 	return fract(sin(dot(point, vec2(127.1, 311.7))) * 43758.5453);
@@ -302,7 +314,12 @@ void fragment() {
 		base_surface = photographed_asphalt * 0.92;
 	}
 	ALBEDO = base_surface * (1.0 - rubber_wear * 0.12) - vec3(fine_pitting);
-	ROUGHNESS = mix(0.96, 0.24, wetness);
+	if (use_asphalt_normal) {
+		NORMAL_MAP = texture(asphalt_normal, UV * vec2(1.0, 0.20)).rgb;
+		NORMAL_MAP_DEPTH = 0.72;
+	}
+	float material_roughness = use_asphalt_roughness ? texture(asphalt_roughness, UV * vec2(1.0, 0.20)).r : 0.92;
+	ROUGHNESS = mix(material_roughness, 0.22, wetness);
 	METALLIC = wetness * 0.18;
 }
 """
@@ -312,6 +329,12 @@ void fragment() {
 	if asphalt_texture != null:
 		road_material.set_shader_parameter("asphalt_texture", asphalt_texture)
 		road_material.set_shader_parameter("use_asphalt_texture", true)
+	if asphalt_normal != null:
+		road_material.set_shader_parameter("asphalt_normal", asphalt_normal)
+		road_material.set_shader_parameter("use_asphalt_normal", true)
+	if asphalt_roughness != null:
+		road_material.set_shader_parameter("asphalt_roughness", asphalt_roughness)
+		road_material.set_shader_parameter("use_asphalt_roughness", true)
 	road_material.set_shader_parameter("wetness", wetness)
 	road_instance.material_override = road_material
 	add_child(road_instance)
@@ -855,17 +878,30 @@ func _apply_real_ground_material(base_color: Color, biome: String) -> void:
 	var mesh_instance := ground.get_node_or_null("MeshInstance3D") as MeshInstance3D
 	if not mesh_instance:
 		return
-	var grass_texture: Texture2D = null
-	var grass_texture_path := "res://assets/textures/grass_ground_diff_1k.jpg"
-	if ResourceLoader.exists(grass_texture_path):
-		grass_texture = load(grass_texture_path) as Texture2D
+	var ground_texture: Texture2D = null
+	var ground_normal: Texture2D = null
+	var ground_roughness: Texture2D = null
+	var use_dirt := biome in ["desert", "canyon", "volcano"]
+	var ground_texture_path := "res://assets/textures/grass_ground_diff_1k.jpg" if not use_dirt else "res://assets/textures/dirt_diff_1k.jpg"
+	var ground_normal_path := "res://assets/textures/grass_ground_nor_gl_1k.png" if not use_dirt else "res://assets/textures/dirt_nor_gl_1k.png"
+	var ground_roughness_path := "res://assets/textures/dirt_rough_1k.jpg" if use_dirt else ""
+	if ResourceLoader.exists(ground_texture_path):
+		ground_texture = load(ground_texture_path) as Texture2D
+	if ResourceLoader.exists(ground_normal_path):
+		ground_normal = load(ground_normal_path) as Texture2D
+	if not ground_roughness_path.is_empty() and ResourceLoader.exists(ground_roughness_path):
+		ground_roughness = load(ground_roughness_path) as Texture2D
 	var shader := Shader.new()
 	shader.code = """
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform vec4 base_tint : source_color = vec4(0.12, 0.25, 0.12, 1.0);
 uniform sampler2D ground_texture : source_color, repeat_enable;
+uniform sampler2D ground_normal : hint_normal, repeat_enable;
+uniform sampler2D ground_roughness : repeat_enable;
 uniform bool use_ground_texture = false;
+uniform bool use_ground_normal = false;
+uniform bool use_ground_roughness = false;
 uniform float roughness_value = 0.96;
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -894,7 +930,11 @@ void fragment() {
 		ground_color = photographed_ground * base_tint.rgb * 2.1;
 	}
 	ALBEDO = ground_color;
-	ROUGHNESS = roughness_value;
+	if (use_ground_normal) {
+		NORMAL_MAP = texture(ground_normal, UV * 42.0).rgb;
+		NORMAL_MAP_DEPTH = 0.62;
+	}
+	ROUGHNESS = use_ground_roughness ? texture(ground_roughness, UV * 42.0).r : roughness_value;
 }
 """
 	var material := ShaderMaterial.new()
@@ -909,9 +949,15 @@ void fragment() {
 		"alien", "space": tint = Color("#34364f")
 		_: tint = Color("#66845a")
 	material.set_shader_parameter("base_tint", tint)
-	if grass_texture != null and biome not in ["city", "desert", "canyon", "volcano", "alien", "space"]:
-		material.set_shader_parameter("ground_texture", grass_texture)
+	if ground_texture != null and biome not in ["city", "alien", "space"]:
+		material.set_shader_parameter("ground_texture", ground_texture)
 		material.set_shader_parameter("use_ground_texture", true)
+	if ground_normal != null and biome not in ["city", "alien", "space"]:
+		material.set_shader_parameter("ground_normal", ground_normal)
+		material.set_shader_parameter("use_ground_normal", true)
+	if ground_roughness != null:
+		material.set_shader_parameter("ground_roughness", ground_roughness)
+		material.set_shader_parameter("use_ground_roughness", true)
 	mesh_instance.material_override = material
 
 
