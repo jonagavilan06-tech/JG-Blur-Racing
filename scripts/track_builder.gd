@@ -1135,6 +1135,12 @@ func _build_real_roadside_details(route: PackedVector3Array, width: float, track
 	var line_material := StandardMaterial3D.new()
 	line_material.albedo_color = Color("#f4f1df")
 	line_material.roughness = 0.7
+	var curb_red := StandardMaterial3D.new()
+	curb_red.albedo_color = Color("#c92d32")
+	curb_red.roughness = 0.78
+	var curb_white := StandardMaterial3D.new()
+	curb_white.albedo_color = Color("#e8e4dc")
+	curb_white.roughness = 0.78
 	for index in range(0, route.size(), 2):
 		var previous := route[(index - 1 + route.size()) % route.size()]
 		var next := route[(index + 1) % route.size()]
@@ -1151,6 +1157,16 @@ func _build_real_roadside_details(route: PackedVector3Array, width: float, track
 			edge.rotation.y = atan2(-tangent.x, -tangent.z)
 			edge.material_override = line_material
 			add_child(edge)
+			# Raised alternating kerbs make the racing surface read as a real circuit.
+			var curb := MeshInstance3D.new()
+			curb.name = "AlternatingRacingKerb"
+			var curb_mesh := BoxMesh.new()
+			curb_mesh.size = Vector3(0.38, 0.11, 4.45)
+			curb.mesh = curb_mesh
+			curb.position = center + side * direction * (width * 0.49) + Vector3.UP * 0.035
+			curb.rotation.y = atan2(-tangent.x, -tangent.z)
+			curb.material_override = curb_red if (index / 2) % 2 == 0 else curb_white
+			add_child(curb)
 		if index % 8 == 0:
 			var dash := MeshInstance3D.new()
 			dash.name = "RoadCenterDash"
