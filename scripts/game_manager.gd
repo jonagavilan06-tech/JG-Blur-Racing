@@ -1312,9 +1312,10 @@ func _toggle_camera() -> void:
 	if not split_cameras.is_empty():
 		for split_camera in split_cameras:
 			if camera_mode == 1:
-				split_camera.set("follow_height", 1.45)
-				split_camera.set("follow_distance", -0.35)
-				split_camera.fov = 88.0
+				# Segunda vista de persecución cercana, siempre detrás del vehículo.
+				split_camera.set("follow_height", 2.15)
+				split_camera.set("follow_distance", 4.3)
+				split_camera.fov = 78.0
 			else:
 				split_camera.set("follow_height", 3.0)
 				split_camera.set("follow_distance", 6.5)
@@ -1323,10 +1324,11 @@ func _toggle_camera() -> void:
 	if not is_instance_valid(camera_rig) or not is_instance_valid(chase_camera):
 		return
 	if camera_mode == 1:
-		camera_rig.position = Vector3(0.0, 1.45, 0.35)
-		chase_camera.position = Vector3(0.0, 0.55, -0.25)
-		chase_camera.rotation_degrees = Vector3(-3.0, 0.0, 0.0)
-		chase_camera.fov = 88.0
+		# Vista cercana tipo chase: la cámara permanece detrás, nunca delante.
+		camera_rig.position = Vector3(0.0, 2.0, 3.0)
+		chase_camera.position = Vector3(0.0, 0.55, 1.3)
+		chase_camera.rotation_degrees = Vector3(-8.0, 0.0, 0.0)
+		chase_camera.fov = 78.0
 	else:
 		camera_rig.position = Vector3(0.0, 2.8, 4.6)
 		chase_camera.position = Vector3(0.0, 0.75, 2.4)
