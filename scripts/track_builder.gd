@@ -535,7 +535,9 @@ func _add_horizon_building(at: Vector3, height: float, index: int) -> void:
 		add_child(window)
 
 func _build_roadside_lighting(route: PackedVector3Array, width: float) -> void:
-	for index in range(0, route.size(), 4):
+	var lamp_path := "res://assets/models/city_street_lamp_lod2.glb"
+	var lamp_scene := load(lamp_path) as PackedScene if ResourceLoader.exists(lamp_path) else null
+	for index in range(0, route.size(), 8):
 		var previous := route[(index - 1 + route.size()) % route.size()]
 		var next := route[(index + 1) % route.size()]
 		var forward := (next - previous).normalized()
@@ -543,9 +545,18 @@ func _build_roadside_lighting(route: PackedVector3Array, width: float) -> void:
 		var center := route[index]
 		for direction in [-1.0, 1.0]:
 			var base: Vector3 = center + side * float(direction) * (width * 0.72 + 2.8)
-			_add_visual_box("StreetLightPole", base + Vector3.UP * 3.0, Vector3(0.16, 6.0, 0.16), Color("#26384b"))
-			_add_visual_box("StreetLightArm", base + Vector3.UP * 5.7 - forward * 0.65, Vector3(0.14, 0.14, 1.45), Color("#26384b"))
-			_add_emissive_box("StreetLightGlow", base + Vector3.UP * 5.58 - forward * 1.15, Vector3(0.72, 0.16, 0.38), Color("#8cecff"))
+			if lamp_scene != null:
+				var lamp := lamp_scene.instantiate() as Node3D
+				if lamp != null:
+					lamp.name = "ImportedCityStreetLamp"
+					lamp.position = base
+					lamp.rotation.y = atan2(-forward.x, -forward.z)
+					lamp.scale = Vector3.ONE * 1.0
+					add_child(lamp)
+			else:
+				_add_visual_box("StreetLightPole", base + Vector3.UP * 3.0, Vector3(0.16, 6.0, 0.16), Color("#26384b"))
+				_add_visual_box("StreetLightArm", base + Vector3.UP * 5.7 - forward * 0.65, Vector3(0.14, 0.14, 1.45), Color("#26384b"))
+				_add_emissive_box("StreetLightGlow", base + Vector3.UP * 5.58 - forward * 1.15, Vector3(0.72, 0.16, 0.38), Color("#8cecff"))
 
 func _build_start_finish_gate(route: PackedVector3Array, width: float) -> void:
 	if route.size() < 2:
@@ -630,22 +641,32 @@ func _add_barrier(label: String, at: Vector3, length: float, color: Color, yaw: 
 	barrier.name = label
 	barrier.position = at
 	barrier.rotation.y = yaw
-	var visual := MeshInstance3D.new()
-	visual.name = "RoundedRail"
-	var rail := CapsuleMesh.new()
-	rail.radius = 0.34
-	rail.height = maxf(length, 0.7)
-	rail.radial_segments = 10
-	rail.rings = 4
-	visual.mesh = rail
-	visual.rotation.x = PI * 0.5
-	visual.scale = Vector3(1.0, 1.0, 1.45)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.48
-	material.metallic = 0.12
-	visual.material_override = material
-	barrier.add_child(visual)
+	var guardrail_path := "res://assets/models/guardrail_section_lod2.glb"
+	var guardrail_scene := load(guardrail_path) as PackedScene if ResourceLoader.exists(guardrail_path) else null
+	if guardrail_scene != null:
+		var guardrail := guardrail_scene.instantiate() as Node3D
+		if guardrail != null:
+			guardrail.name = "ImportedCC0Guardrail"
+			guardrail.rotation.y = PI * 0.5
+			guardrail.scale = Vector3(length / 4.32, 1.0, 1.0)
+			barrier.add_child(guardrail)
+	else:
+		var visual := MeshInstance3D.new()
+		visual.name = "RoundedRail"
+		var rail := CapsuleMesh.new()
+		rail.radius = 0.34
+		rail.height = maxf(length, 0.7)
+		rail.radial_segments = 10
+		rail.rings = 4
+		visual.mesh = rail
+		visual.rotation.x = PI * 0.5
+		visual.scale = Vector3(1.0, 1.0, 1.45)
+		var material := StandardMaterial3D.new()
+		material.albedo_color = color
+		material.roughness = 0.48
+		material.metallic = 0.12
+		visual.material_override = material
+		barrier.add_child(visual)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(0.68, 1.1, length)
@@ -1138,6 +1159,38 @@ func _build_coastal_vegetation(route: PackedVector3Array, width: float) -> void:
 
 
 func _build_city_district(route: PackedVector3Array, width: float) -> void:
+	var tower_path := "res://assets/models/pencil_building_lod2.glb"
+	var shop_path := "res://assets/models/storefront_module_lod1.glb"
+	var tower_scene := load(tower_path) as PackedScene if ResourceLoader.exists(tower_path) else null
+	var shop_scene := load(shop_path) as PackedScene if ResourceLoader.exists(shop_path) else null
+	if tower_scene == null:
+		_build_city_district_fallback(route, width)
+		return
+	var placed := 0
+	for index in range(0, route.size(), 16):
+		var tangent := (route[(index + 1) % route.size()] - route[(index - 1 + route.size()) % route.size()]).normalized()
+		var side := Vector3(-tangent.z, 0.0, tangent.x)
+		for direction in [-1.0, 1.0]:
+			var base: Vector3 = route[index] + side * direction * (width * 0.5 + 29.0 + float(placed % 3) * 5.0)
+			if placed % 3 == 0 and shop_scene != null:
+				var shop := shop_scene.instantiate() as Node3D
+				if shop != null:
+					shop.name = "ImportedStorefrontModule_%02d" % placed
+					shop.position = base
+					shop.rotation.y = atan2(-tangent.x, -tangent.z)
+					add_child(shop)
+			var tower := tower_scene.instantiate() as Node3D
+			if tower != null:
+				tower.name = "ImportedTexturedCityBuilding_%02d" % placed
+				tower.position = base + Vector3.UP * (0.0 if placed % 3 != 0 else 6.0)
+				tower.rotation.y = atan2(-tangent.x, -tangent.z) + float((placed % 3) - 1) * 0.12
+				add_child(tower)
+			placed += 1
+			if placed >= 12:
+				return
+
+
+func _build_city_district_fallback(route: PackedVector3Array, width: float) -> void:
 	var concrete := StandardMaterial3D.new()
 	concrete.albedo_color = Color("#3b4654")
 	concrete.metallic = 0.18
@@ -1152,38 +1205,27 @@ func _build_city_district(route: PackedVector3Array, width: float) -> void:
 	window_material.emission_enabled = true
 	window_material.emission = Color("#64c9ed")
 	window_material.emission_energy_multiplier = 0.65
-	# Edificios espaciados y fachadas agrupadas: ciudad densa sin miles de nodos.
 	for index in range(0, route.size(), 8):
 		var tangent := (route[(index + 1) % route.size()] - route[(index - 1 + route.size()) % route.size()]).normalized()
 		var side := Vector3(-tangent.z, 0.0, tangent.x)
 		for direction in [-1.0, 1.0]:
-			var distance := width * 0.5 + 22.0 + float((index * 3) % 15)
-			var base: Vector3 = route[index] + side * direction * distance
+			var base: Vector3 = route[index] + side * direction * (width * 0.5 + 22.0)
 			var height := 17.0 + float((index * 7 + int(direction * 3.0)) % 27)
-			var w := 8.0 + float(index % 4) * 1.7
-			var d := 9.0 + float((index + 2) % 5) * 1.4
-			var building := MeshInstance3D.new()
-			building.name = "RealCityBuilding_%03d_%d" % [index, int(direction)]
 			var box := BoxMesh.new()
-			box.size = Vector3(w, height, d)
+			box.size = Vector3(9.0, height, 10.0)
+			var building := MeshInstance3D.new()
+			building.name = "FallbackCityBuilding_%03d_%d" % [index, int(direction)]
 			building.mesh = box
-			building.rotation.y = atan2(-tangent.x, -tangent.z) + float((index % 3) - 1) * 0.08
 			building.position = base + Vector3.UP * (height * 0.5)
 			building.material_override = concrete if index % 3 != 0 else glass
 			add_child(building)
-			# Una banda de ventanas por fachada conserva lectura urbana con bajo coste.
 			var facade := MeshInstance3D.new()
 			var facade_mesh := BoxMesh.new()
-			facade_mesh.size = Vector3(w * 0.72, height * 0.62, 0.055)
+			facade_mesh.size = Vector3(6.5, height * 0.62, 0.055)
 			facade.mesh = facade_mesh
-			facade.position = base + Vector3(0.0, height * 0.52, -d * 0.5 - 0.04)
-			facade.rotation.y = building.rotation.y
+			facade.position = base + Vector3(0.0, height * 0.52, -5.04)
 			facade.material_override = window_material
 			add_child(facade)
-			_add_visual_box("CitySidewalk", base + Vector3(0.0, 0.12, d * 0.5 + 3.2), Vector3(w + 4.0, 0.24, 5.5), Color("#626b70"), building.rotation.y)
-			if index % 16 == 0:
-				_add_visual_box("CityBillboard", base + Vector3(0.0, height + 2.0, -d * 0.5 - 0.4), Vector3(w * 0.8, 2.4, 0.28), Color("#101c2b"), building.rotation.y)
-				_add_emissive_box("CityBillboardGlow", base + Vector3(0.0, height + 2.0, -d * 0.5 - 0.56), Vector3(w * 0.72, 1.85, 0.08), Color("#25cce9"))
 
 
 func _build_coastal_cliffs(route: PackedVector3Array, dimensions: Dictionary) -> void:
