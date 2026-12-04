@@ -1,4 +1,5 @@
 name: Android game project validation and APK
+# Full validation is intentionally run after each main-branch repair.
 
 on:
   push:
