@@ -855,11 +855,17 @@ func _apply_real_ground_material(base_color: Color, biome: String) -> void:
 	var mesh_instance := ground.get_node_or_null("MeshInstance3D") as MeshInstance3D
 	if not mesh_instance:
 		return
+	var grass_texture: Texture2D = null
+	var grass_texture_path := "res://assets/textures/grass_ground_diff_1k.jpg"
+	if ResourceLoader.exists(grass_texture_path):
+		grass_texture = load(grass_texture_path) as Texture2D
 	var shader := Shader.new()
 	shader.code = """
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform vec4 base_tint : source_color = vec4(0.12, 0.25, 0.12, 1.0);
+uniform sampler2D ground_texture : source_color, repeat_enable;
+uniform bool use_ground_texture = false;
 uniform float roughness_value = 0.96;
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -883,6 +889,10 @@ void fragment() {
 	vec3 light_tint = base_tint.rgb * 1.22;
 	vec3 ground_color = mix(dark_tint, light_tint, detail);
 	ground_color *= mix(0.78, 1.18, patches);
+	if (use_ground_texture) {
+		vec3 photographed_ground = texture(ground_texture, UV * 42.0).rgb;
+		ground_color = photographed_ground * base_tint.rgb * 2.1;
+	}
 	ALBEDO = ground_color;
 	ROUGHNESS = roughness_value;
 }
@@ -899,6 +909,9 @@ void fragment() {
 		"alien", "space": tint = Color("#34364f")
 		_: tint = Color("#66845a")
 	material.set_shader_parameter("base_tint", tint)
+	if grass_texture != null and biome not in ["city", "desert", "canyon", "volcano", "alien", "space"]:
+		material.set_shader_parameter("ground_texture", grass_texture)
+		material.set_shader_parameter("use_ground_texture", true)
 	mesh_instance.material_override = material
 
 
