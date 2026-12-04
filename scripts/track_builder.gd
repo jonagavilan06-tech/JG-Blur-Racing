@@ -1254,7 +1254,8 @@ func _build_city_district(route: PackedVector3Array, width: float) -> void:
 		_build_city_district_fallback(route, width)
 		return
 	var placed := 0
-	for index in range(0, route.size(), 12):
+	# Más módulos por circuito para formar una ciudad continua y no unos pocos edificios aislados.
+	for index in range(0, route.size(), 6):
 		var tangent := (route[(index + 1) % route.size()] - route[(index - 1 + route.size()) % route.size()]).normalized()
 		var side := Vector3(-tangent.z, 0.0, tangent.x)
 		for direction in [-1.0, 1.0]:
@@ -1270,10 +1271,12 @@ func _build_city_district(route: PackedVector3Array, width: float) -> void:
 			if tower != null:
 				tower.name = "ImportedTexturedCityBuilding_%02d" % placed
 				tower.position = base + Vector3.UP * (0.0 if placed % 3 != 0 else 6.0)
+				var tower_height_scale := 1.75 + float(placed % 4) * 0.28
+				tower.scale = Vector3(1.15, tower_height_scale, 1.15)
 				tower.rotation.y = atan2(-tangent.x, -tangent.z) + float((placed % 3) - 1) * 0.12
 				add_child(tower)
 			placed += 1
-			if placed >= 18:
+			if placed >= 64:
 				return
 
 
