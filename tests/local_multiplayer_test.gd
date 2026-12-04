@@ -596,9 +596,10 @@ func _test_vehicle_visual_meshes() -> void:
 	root.add_child(car)
 	await process_frame
 	var chassis := car.get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
-	var cabin := car.get_node_or_null("Cabin") as MeshInstance3D
-	if chassis == null or cabin == null or not (chassis.mesh is ArrayMesh or chassis.mesh is SphereMesh) or not cabin.mesh is SphereMesh:
-		_fail("Vehicle body must use the optimized shaped mesh and cabin must remain rounded")
+	var roof := car.get_node_or_null("SculptedCabinRoof") as MeshInstance3D
+	var windshield := car.get_node_or_null("FrontWindshield") as MeshInstance3D
+	if chassis == null or not chassis.mesh is ArrayMesh or roof == null or roof.mesh == null or windshield == null or windshield.mesh == null:
+		_fail("Vehicle must use the optimized body mesh, sculpted roof and sloped windshield")
 		car.queue_free()
 		await process_frame
 		return
@@ -1535,8 +1536,10 @@ func _test_track_surface_visuals() -> void:
 		_fail("Rain weather did not apply the wet asphalt material profile")
 		builder.queue_free()
 		return
-	if builder.find_children("CurveRumbleStrip_*", "MeshInstance3D", true, false).is_empty():
-		_fail("Sharp track corners did not receive outer rumble strips")
+	var red_kerbs := builder.get_node_or_null("RedRacingKerbs") as MultiMeshInstance3D
+	var white_kerbs := builder.get_node_or_null("WhiteRacingKerbs") as MultiMeshInstance3D
+	if red_kerbs == null or white_kerbs == null or red_kerbs.multimesh == null or white_kerbs.multimesh == null or red_kerbs.multimesh.instance_count == 0 or white_kerbs.multimesh.instance_count == 0:
+		_fail("Track must generate alternating red and white racing kerbs with MultiMesh")
 		builder.queue_free()
 		return
 	builder.queue_free()
