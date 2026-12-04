@@ -94,6 +94,22 @@ jobs:
           test "$(head -c 4 assets/models/limestone_boulder.glb)" = "glTF"
           file assets/models/fir_tree.glb assets/models/limestone_boulder.glb
 
+
+      - name: Download CC0 detailed race infrastructure and city models
+        run: |
+          set -euxo pipefail
+          mkdir -p assets/models
+          curl -L --fail --retry 3 -o assets/models/guardrail_section_lod2.glb https://tevy.dev/models/guardrail-section/v1/lod2.glb
+          curl -L --fail --retry 3 -o assets/models/city_street_lamp_lod2.glb https://tevy.dev/models/city-street-lamp/v1/lod2.glb
+          curl -L --fail --retry 3 -o assets/models/pencil_building_lod2.glb https://tevy.dev/models/pencil-building/v1/lod2.glb
+          curl -L --fail --retry 3 -o assets/models/storefront_module_lod1.glb https://tevy.dev/models/storefront-module/v2/lod1.glb
+          curl -L --fail --retry 3 -o assets/models/marshal_post_lod2.glb https://tevy.dev/models/marshal-post/v1/lod2.glb
+          for model in assets/models/guardrail_section_lod2.glb assets/models/city_street_lamp_lod2.glb assets/models/pencil_building_lod2.glb assets/models/storefront_module_lod1.glb assets/models/marshal_post_lod2.glb; do
+            test -s "$model"
+            test "$(head -c 4 "$model")" = "glTF"
+            file "$model"
+          done
+
       - name: Download Godot
         run: |
           curl -L --fail --retry 3 \
