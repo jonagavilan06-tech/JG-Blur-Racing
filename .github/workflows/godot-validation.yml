@@ -47,6 +47,16 @@ jobs:
           file assets/textures/asphalt_01_diff_1k.jpg
           test -s assets/textures/asphalt_01_diff_1k.jpg
 
+      - name: Download real CC0 grass ground texture
+        run: |
+          set -euxo pipefail
+          mkdir -p assets/textures
+          curl -L --fail --retry 3 \\
+            -o assets/textures/grass_ground_diff_1k.jpg \\
+            https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg
+          file assets/textures/grass_ground_diff_1k.jpg
+          test -s assets/textures/grass_ground_diff_1k.jpg
+
       - name: Download Godot
         run: |
           curl -L --fail --retry 3 \
