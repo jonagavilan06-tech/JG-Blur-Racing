@@ -928,9 +928,9 @@ func _build_imported_sports_car() -> bool:
 		return false
 
 	model_root.name = "RealSportsCarModel"
-	# El morro del GLB ya apunta hacia -Z. No girarlo 180°: eso dejaba
-	# el frente del coche mirando hacia la cámara de persecución.
-	model_root.rotation.y = 0.0
+	# Alinea el morro del modelo con el avance real del vehículo (-Z).
+	# El GLB llega orientado al sentido contrario, por eso se gira 180°.
+	model_root.rotation.y = PI
 	model_root.scale = Vector3(2.0, 2.0, 2.0)
 	model_root.position = Vector3(0.0, 0.54, 0.0)
 	add_child(model_root)
