@@ -40,6 +40,55 @@ static func sanitize_visuals(track: Dictionary) -> Dictionary:
 	safe_track["biome"] = biome if biome in allowed_biomes else "coast"
 	return safe_track
 
+func _generate_irregular_circuit(radius_x: float, radius_z: float, layout: String) -> PackedVector3Array:
+	var anchors := PackedVector3Array()
+	var shape := [
+		Vector2(0.00, -1.00),
+		Vector2(0.43, -0.98),
+		Vector2(0.80, -0.83),
+		Vector2(0.99, -0.52),
+		Vector2(0.96, -0.12),
+		Vector2(0.79, 0.18),
+		Vector2(0.57, 0.36),
+		Vector2(0.47, 0.70),
+		Vector2(0.19, 0.96),
+		Vector2(-0.28, 0.99),
+		Vector2(-0.70, 0.80),
+		Vector2(-0.98, 0.43),
+		Vector2(-0.93, 0.02),
+		Vector2(-0.68, -0.34),
+		Vector2(-0.49, -0.72),
+		Vector2(-0.18, -0.91)
+	]
+	var biome_scale := 1.0
+	match layout:
+		"forest": biome_scale = 1.035
+		"metro": biome_scale = 0.985
+		"desert": biome_scale = 1.02
+		"alien", "orbital": biome_scale = 1.045
+		"mountain", "volcanic", "canyon": biome_scale = 1.06
+	for point in shape:
+		anchors.append(Vector3(point.x * radius_x * biome_scale, 0.0, point.y * radius_z * biome_scale))
+	var samples_per_section := maxi(4, int(ceil(float(POINT_COUNT) / float(anchors.size()))))
+	for section in range(anchors.size()):
+		var p0: Vector3 = anchors[(section - 1 + anchors.size()) % anchors.size()]
+		var p1: Vector3 = anchors[section]
+		var p2: Vector3 = anchors[(section + 1) % anchors.size()]
+		var p3: Vector3 = anchors[(section + 2) % anchors.size()]
+		for sample in range(samples_per_section):
+			var t := float(sample) / float(samples_per_section)
+			var t2 := t * t
+			var t3 := t2 * t
+			var point := 0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3)
+			route_point_guard(point)
+			route.append(point)
+	return route
+
+func route_point_guard(point: Vector3) -> void:
+	# Protege el generador ante valores no finitos sin alterar puntos válidos.
+	if not is_finite(point.x) or not is_finite(point.z):
+		push_error("El generador de circuito produjo un punto no válido.")
+
 func build(track: Dictionary) -> PackedVector3Array:
 	var route := PackedVector3Array()
 	var safe_track := sanitize_visuals(track)
@@ -48,27 +97,10 @@ func build(track: Dictionary) -> PackedVector3Array:
 	var radius_z: float = dimensions["radius_z"]
 	var width: float = dimensions["width"]
 	var layout := sanitize_layout(str(safe_track.get("layout", "coastal")))
-	# Circuito largo de estilo arcade: cuatro curvas amplias y largas rectas.
-	# El trazado cerrado permite repetir vueltas sin teletransportar a los rivales.
-	for i in range(POINT_COUNT):
-		var angle := TAU * float(i) / float(POINT_COUNT)
-		var sin_a := sin(angle)
-		var cos_a := cos(angle)
-		# Superelipse: lados largos casi rectos y esquinas redondeadas.
-		var x := signf(sin_a) * pow(absf(sin_a), 0.34) * radius_x
-		var z := signf(cos_a) * pow(absf(cos_a), 0.34) * radius_z
-		# Ondulación lateral muy leve según el bioma; conserva pocas curvas.
-		var variation := 0.0
-		match layout:
-			"coastal": variation = sin(angle * 2.0) * 4.0
-			"forest": variation = sin(angle * 2.0) * 6.0
-			"metro": variation = sin(angle * 2.0) * 2.0
-			"desert": variation = cos(angle * 2.0) * 5.0
-			"alien", "orbital": variation = sin(angle * 2.0) * 3.0
-			"mountain", "volcanic", "canyon": variation = sin(angle * 2.0) * 7.0
-		x += variation * cos_a
-		z -= variation * sin_a
-		route.append(Vector3(x, 0.0, z))
+	# Trazado inspirado en el generador del código MainGame enviado:
+	# segmentos largos, cambios de dirección variados y curvas enlazadas.
+	# Se cierra el recorrido para conservar las vueltas, rivales y cronometraje.
+	route = _generate_irregular_circuit(radius_x, radius_z, layout)
 	var weather := sanitize_weather(str(safe_track.get("weather", "clear")))
 	var ground_color: Color = safe_track["ground"]
 	if weather == "snow":
