@@ -110,6 +110,19 @@ jobs:
             file "$model"
           done
 
+      - name: Convert downloaded GLB assets to Godot-compatible geometry
+        run: |
+          set -euxo pipefail
+          npm install --global @gltf-transform/cli@4.2.1
+          for model in assets/models/guardrail_section_lod2.glb assets/models/city_street_lamp_lod2.glb assets/models/pencil_building_lod2.glb assets/models/storefront_module_lod1.glb assets/models/marshal_post_lod2.glb; do
+            converted="${model%.glb}.godot.glb"
+            gltf-transform dequantize "$model" "$converted"
+            test -s "$converted"
+            test "$(head -c 4 "$converted")" = "glTF"
+            mv "$converted" "$model"
+            file "$model"
+          done
+
       - name: Download Godot
         run: |
           curl -L --fail --retry 3 \
@@ -145,7 +158,7 @@ jobs:
           EOF
 
       - name: Import and validate project
-        run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --quit
+        run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --editor --import --path . --quit
 
       - name: Run strict script and main-scene validation
         run: ./Godot_v4.4.1-stable_linux.x86_64 --headless --path . --script tests/project_validation_test.gd
