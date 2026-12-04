@@ -148,6 +148,8 @@ func build(track: Dictionary) -> PackedVector3Array:
 	_build_race_infrastructure(route, width, safe_track)
 	# La decoración anterior fue sustituida por los biomas detallados nuevos.
 	_build_horizon(route, safe_track, dimensions)
+	if str(safe_track.get("biome", "")) == "city":
+		_build_secondary_city_skyline(dimensions)
 	_build_biome_terrain(route, safe_track, dimensions)
 	_build_route_structures(route, width, safe_track)
 	_build_real_environment(route, width, safe_track, dimensions)
@@ -467,6 +469,56 @@ func _build_horizon(route: PackedVector3Array, track: Dictionary, dimensions: Di
 				_add_star_pylon(at, height)
 			_:
 				_add_palm(at, height * 0.62)
+
+
+func _build_secondary_city_skyline(dimensions: Dictionary) -> void:
+	# Segundo anillo de edificios: añade profundidad a la ciudad sin crear
+	# cientos de nodos individuales ni afectar la superficie de conducción.
+	var radius := maxf(float(dimensions["radius_x"]), float(dimensions["radius_z"])) + 168.0
+	var building_mesh := BoxMesh.new()
+	building_mesh.size = Vector3.ONE
+	var building_material := StandardMaterial3D.new()
+	building_material.albedo_color = Color("#17283b")
+	building_material.metallic = 0.24
+	building_material.roughness = 0.86
+	var buildings := _create_multimesh("DistantMetroSkylineBuildings", building_mesh, building_material)
+	var window_mesh := BoxMesh.new()
+	window_mesh.size = Vector3.ONE
+	var window_material := StandardMaterial3D.new()
+	window_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	window_material.albedo_color = Color("#62cce8")
+	window_material.emission_enabled = true
+	window_material.emission = Color("#39bfe9")
+	window_material.emission_energy_multiplier = 0.72
+	var windows := _create_multimesh("DistantMetroSkylineWindows", window_mesh, window_material)
+	var building_transforms: Array[Transform3D] = []
+	var window_transforms: Array[Transform3D] = []
+	for index in range(32):
+		var angle := TAU * float(index) / 32.0
+		var distance := radius + float(index % 4) * 13.0
+		var at := Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
+		var height := 28.0 + float((index * 17) % 55)
+		var building_width := 10.0 + float((index * 7) % 9)
+		var building_depth := 10.0 + float((index * 11) % 8)
+		var yaw := angle + PI * 0.5 + float(index % 3) * 0.12
+		var basis := Basis(Vector3.UP, yaw)
+		building_transforms.append(Transform3D(basis.scaled(Vector3(building_width, height, building_depth)), at + Vector3.UP * (height * 0.5)))
+		var floors := maxi(3, int(height / 7.0))
+		var columns := maxi(2, int(building_width / 4.5))
+		for floor_index in range(floors):
+			var window_y := 3.0 + float(floor_index) * (height - 6.0) / float(floors)
+			for column in range(columns):
+				var window_x := -building_width * 0.5 + (float(column) + 0.5) * building_width / float(columns)
+				var window_width := minf(1.0, building_width / float(columns) * 0.48)
+				var front_position := at + basis * Vector3(window_x, window_y, building_depth * 0.5 + 0.07)
+				var side_position := at + basis * Vector3(building_width * 0.5 + 0.07, window_y, -building_depth * 0.5 + (float(column) + 0.5) * building_depth / float(columns))
+				var window_scale := Vector3(window_width, 0.72, 0.10)
+				window_transforms.append(Transform3D(basis.scaled(window_scale), front_position))
+				window_transforms.append(Transform3D((basis * Basis(Vector3.UP, PI * 0.5)).scaled(Vector3(0.10, 0.72, window_width)), side_position))
+	_set_multimesh_transforms(buildings, building_transforms)
+	_set_multimesh_transforms(windows, window_transforms)
+
+
 
 func _build_biome_terrain(route: PackedVector3Array, track: Dictionary, dimensions: Dictionary) -> void:
 	var biome := str(track.get("biome", "coast"))
