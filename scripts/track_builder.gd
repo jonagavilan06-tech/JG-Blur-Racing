@@ -1253,7 +1253,7 @@ func _build_city_district(route: PackedVector3Array, width: float) -> void:
 		_build_city_district_fallback(route, width)
 		return
 	var placed := 0
-	for index in range(0, route.size(), 16):
+	for index in range(0, route.size(), 12):
 		var tangent := (route[(index + 1) % route.size()] - route[(index - 1 + route.size()) % route.size()]).normalized()
 		var side := Vector3(-tangent.z, 0.0, tangent.x)
 		for direction in [-1.0, 1.0]:
@@ -1272,7 +1272,7 @@ func _build_city_district(route: PackedVector3Array, width: float) -> void:
 				tower.rotation.y = atan2(-tangent.x, -tangent.z) + float((placed % 3) - 1) * 0.12
 				add_child(tower)
 			placed += 1
-			if placed >= 12:
+			if placed >= 18:
 				return
 
 
