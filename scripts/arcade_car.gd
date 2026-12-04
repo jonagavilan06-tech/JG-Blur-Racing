@@ -928,9 +928,9 @@ func _build_imported_sports_car() -> bool:
 		return false
 
 	model_root.name = "RealSportsCarModel"
-	# El GLB de origen viene orientado hacia +Z; el vehículo conduce hacia -Z.
-	# Girarlo 180° alinea morro, faros, aceleración y cámara de persecución.
-	model_root.rotation.y = PI
+	# El morro del GLB ya apunta hacia -Z. No girarlo 180°: eso dejaba
+	# el frente del coche mirando hacia la cámara de persecución.
+	model_root.rotation.y = 0.0
 	model_root.scale = Vector3(2.0, 2.0, 2.0)
 	model_root.position = Vector3(0.0, 0.54, 0.0)
 	add_child(model_root)
@@ -969,9 +969,9 @@ func _build_imported_sports_car() -> bool:
 			beam.position = Vector3(side * 0.55, 0.58, -1.88)
 			beam.rotation_degrees = Vector3(-3.0, 0.0, 0.0)
 			beam.light_color = Color("#dceeff")
-			beam.light_energy = 3.2
-			beam.spot_range = 42.0
-			beam.spot_angle = 34.0
+			beam.light_energy = 5.0
+			beam.spot_range = 55.0
+			beam.spot_angle = 42.0
 			beam.shadow_enabled = false
 			add_child(beam)
 			headlight_lights.append(beam)
@@ -1006,9 +1006,9 @@ func _build_placeholder_car() -> void:
 			beam.position = Vector3(side * 0.55, 0.58, -1.88)
 			beam.rotation_degrees = Vector3(-3.0, 0.0, 0.0)
 			beam.light_color = Color("#dceeff")
-			beam.light_energy = 3.2
-			beam.spot_range = 42.0
-			beam.spot_angle = 34.0
+			beam.light_energy = 5.0
+			beam.spot_range = 55.0
+			beam.spot_angle = 42.0
 			beam.shadow_enabled = false
 			add_child(beam)
 			headlight_lights.append(beam)
