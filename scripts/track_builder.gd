@@ -96,7 +96,7 @@ func build(track: Dictionary) -> PackedVector3Array:
 	var dimensions := sanitize_dimensions(safe_track)
 	var radius_x: float = dimensions["radius_x"]
 	var radius_z: float = dimensions["radius_z"]
-	var width: float = dimensions["width"]
+	var width: float = clampf(float(dimensions["width"]) * 1.15, 20.0, 26.0)
 	var layout := sanitize_layout(str(safe_track.get("layout", "coastal")))
 	# Trazado inspirado en el generador del código MainGame enviado:
 	# segmentos largos, cambios de dirección variados y curvas enlazadas.
@@ -226,8 +226,10 @@ func _build_continuous_road_surface(route: PackedVector3Array, width: float, tra
 	var wetness := 0.0
 	if weather == "rain":
 		wetness = 0.82
-	elif weather == "mist" or weather == "night":
+	elif weather == "mist":
 		wetness = 0.18
+	elif weather == "night":
+		wetness = 0.34
 	elif weather == "snow":
 		wetness = 0.28
 	var surface_tool := SurfaceTool.new()
