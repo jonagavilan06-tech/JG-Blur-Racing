@@ -2,17 +2,18 @@ extends Camera3D
 ## Independent chase camera used inside each local split-screen SubViewport.
 
 var target: Node3D
-var follow_distance := 6.5
-var follow_height := 3.0
-var look_height := 1.0
-var smoothing := 6.5
+# Distancia constante: el encuadre no se aleja según la velocidad.
+var follow_distance := 3.7
+var follow_height := 2.9
+var look_height := 0.9
+var smoothing := 8.0
 
 func _ready() -> void:
-	follow_distance = sanitize_follow_value(follow_distance, 6.5, 2.0, 30.0)
-	follow_height = sanitize_follow_value(follow_height, 3.0, 1.0, 15.0)
-	look_height = sanitize_follow_value(look_height, 1.0, 0.0, 5.0)
-	smoothing = sanitize_follow_value(smoothing, 6.5, 0.1, 20.0)
-	fov = 72.0
+	follow_distance = sanitize_follow_value(follow_distance, 3.7, 2.0, 30.0)
+	follow_height = sanitize_follow_value(follow_height, 2.9, 1.0, 15.0)
+	look_height = sanitize_follow_value(look_height, 0.9, 0.0, 5.0)
+	smoothing = sanitize_follow_value(smoothing, 8.0, 0.1, 20.0)
+	fov = 64.0
 	current = true
 	if is_instance_valid(target):
 		global_position = target.global_position + target.global_basis * Vector3(0.0, follow_height, follow_distance)
@@ -22,11 +23,6 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(target):
 		return
 	var blend := calculate_follow_blend(delta, smoothing)
-	if follow_distance > 0.0:
-		var target_speed := absf(float(target.get("current_speed")))
-		var maximum_speed := float(target.get("max_forward_speed"))
-		var desired_distance := calculate_speed_follow_distance(target_speed, maximum_speed, 6.5, 2.0)
-		follow_distance = lerpf(follow_distance, desired_distance, calculate_follow_blend(delta, 2.5))
 	var desired_position := target.global_position + target.global_basis * Vector3(0.0, follow_height, follow_distance)
 	global_position = global_position.lerp(desired_position, blend)
 	var look_target := target.global_position + Vector3.UP * look_height
