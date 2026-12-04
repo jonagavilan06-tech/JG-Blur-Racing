@@ -271,13 +271,13 @@ func _build_player() -> void:
 
 	camera_rig = Node3D.new()
 	camera_rig.name = "ChaseCameraRig"
-	camera_rig.position = Vector3(0, 3.8, 8.5)
+	camera_rig.position = Vector3(0, 2.8, 4.6)
 	player.add_child(camera_rig)
 	chase_camera = Camera3D.new()
-	chase_camera.position = Vector3(0, 1.2, 5.5)
+	chase_camera.position = Vector3(0, 0.75, 2.4)
 	chase_camera.rotation_degrees = Vector3(-12, 0, 0)
 	chase_camera.current = true
-	chase_camera.fov = 72
+	chase_camera.fov = 68
 	camera_rig.add_child(chase_camera)
 	_build_weather_effects(camera_rig)
 
@@ -1178,7 +1178,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(chase_camera):
 		var top_speed := maxf(float(player.get("max_forward_speed")), 1.0)
 		var speed_ratio := clampf(absf(float(player.get("current_speed"))) / top_speed, 0.0, 1.0)
-		var target_fov := 75.0 + speed_ratio * 15.0
+		var target_fov := 70.0 + speed_ratio * 12.0
 		chase_camera.fov = lerpf(chase_camera.fov, target_fov, clampf(delta * 5.0, 0.0, 1.0))
 	var racers := get_tree().get_nodes_in_group("race_cars")
 	var player_progress := _get_race_progress_score(player)
@@ -1301,9 +1301,9 @@ func _toggle_camera() -> void:
 				split_camera.set("follow_distance", -0.35)
 				split_camera.fov = 88.0
 			else:
-				split_camera.set("follow_height", 3.8)
-				split_camera.set("follow_distance", 8.5)
-				split_camera.fov = 72.0
+				split_camera.set("follow_height", 3.0)
+				split_camera.set("follow_distance", 6.5)
+				split_camera.fov = 68.0
 		return
 	if not is_instance_valid(camera_rig) or not is_instance_valid(chase_camera):
 		return
@@ -1313,10 +1313,10 @@ func _toggle_camera() -> void:
 		chase_camera.rotation_degrees = Vector3(-3.0, 0.0, 0.0)
 		chase_camera.fov = 88.0
 	else:
-		camera_rig.position = Vector3(0.0, 3.8, 8.5)
-		chase_camera.position = Vector3(0.0, 1.2, 5.5)
-		chase_camera.rotation_degrees = Vector3(-12.0, 0.0, 0.0)
-		chase_camera.fov = 72.0
+		camera_rig.position = Vector3(0.0, 2.8, 4.6)
+		chase_camera.position = Vector3(0.0, 0.75, 2.4)
+		chase_camera.rotation_degrees = Vector3(-9.0, 0.0, 0.0)
+		chase_camera.fov = 68.0
 
 
 static func calculate_race_progress_score(laps: int, waypoint_index: int, waypoint_count: int, distance_to_waypoint: float, segment_length: float) -> float:
