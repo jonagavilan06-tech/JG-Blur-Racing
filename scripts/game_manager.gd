@@ -25,7 +25,7 @@ const RIVAL_COUNT := 3
 const HUMAN_FINISH_GRACE_SECONDS := 45.0
 const WEATHER_IDS := ["clear", "mist", "rain", "snow", "sandstorm", "ion_storm", "low_gravity", "night"]
 
-var current_track_id := "coast"
+var current_track_id := "metro"
 var current_weather_id := "clear"
 var track_data: Dictionary = {}
 var track_builder: Node3D
@@ -129,7 +129,7 @@ func _ready() -> void:
 			current_track_id = str(current_event_data.get("track", "coast"))
 	var track_config := ConfigFile.new()
 	if track_config.load("user://jg_blur_track.cfg") == OK and current_event_id.is_empty():
-		current_track_id = str(track_config.get_value("track", "selected", "coast"))
+		current_track_id = str(track_config.get_value("track", "selected", "metro"))
 	track_data = TrackCatalog.get_track(current_track_id)
 	var timing_config := ConfigFile.new()
 	if timing_config.load("user://jg_blur_timing.cfg") == OK:
