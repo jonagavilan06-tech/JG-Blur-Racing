@@ -945,7 +945,7 @@ func _build_tree_belts(route: PackedVector3Array, width: float, spacing: float, 
 		for direction in [-1.0, 1.0]:
 			for row in range(rows):
 				var offset := width * 0.5 + 8.0 + float(row) * spacing + float((index * 7 + row * 11) % 5)
-				var base := route[index] + side * direction * offset
+				var base: Vector3 = route[index] + side * direction * offset
 				var height_scale := 0.82 + float((index * 13 + row * 3) % 8) * 0.055
 				var yaw := float((index * 17 + row * 31) % 628) / 100.0
 				transforms_trunk.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(1.0, height_scale, 1.0)), base + Vector3.UP * (2.1 * height_scale)))
@@ -997,7 +997,7 @@ func _build_coastal_vegetation(route: PackedVector3Array, width: float) -> void:
 		var tangent := (route[(index + 1) % route.size()] - route[(index - 1 + route.size()) % route.size()]).normalized()
 		var side := Vector3(-tangent.z, 0.0, tangent.x)
 		for direction in [-1.0, 1.0]:
-			var base := route[index] + side * direction * (width * 0.5 + 17.0 + float(index % 4) * 3.0)
+			var base: Vector3 = route[index] + side * direction * (width * 0.5 + 17.0 + float(index % 4) * 3.0)
 			trunk_transforms.append(Transform3D(Basis.IDENTITY, base + Vector3.UP * 3.0))
 			crown_transforms.append(Transform3D(Basis.IDENTITY, base + Vector3.UP * 6.5))
 	_set_multimesh_transforms(trunks, trunk_transforms)
@@ -1025,7 +1025,7 @@ func _build_city_district(route: PackedVector3Array, width: float) -> void:
 		var side := Vector3(-tangent.z, 0.0, tangent.x)
 		for direction in [-1.0, 1.0]:
 			var distance := width * 0.5 + 22.0 + float((index * 3) % 15)
-			var base := route[index] + side * direction * distance
+			var base: Vector3 = route[index] + side * direction * distance
 			var height := 17.0 + float((index * 7 + int(direction * 3.0)) % 27)
 			var w := 8.0 + float(index % 4) * 1.7
 			var d := 9.0 + float((index + 2) % 5) * 1.4
@@ -1074,7 +1074,7 @@ func _build_woodland_clearings(route: PackedVector3Array, width: float) -> void:
 func _build_mountain_pines(route: PackedVector3Array, width: float) -> void:
 	_build_tree_belts(route, width, 13.0, 2)
 	for index in range(0, route.size(), 14):
-		var at := route[index] + Vector3(0.0, 0.0, -38.0)
+		var at: Vector3 = route[index] + Vector3(0.0, 0.0, -38.0)
 		_add_terrain_peak(at, 34.0 + float(index % 3) * 8.0, Color("#667783"), Color("#dfeaf0"))
 
 
@@ -1084,7 +1084,7 @@ func _build_canyon_walls(route: PackedVector3Array, width: float) -> void:
 		var side := Vector3(-tangent.z, 0.0, tangent.x)
 		for direction in [-1.0, 1.0]:
 			var height := 17.0 + float((index * 5) % 18)
-			var at := route[index] + side * direction * (width * 0.5 + 36.0)
+			var at: Vector3 = route[index] + side * direction * (width * 0.5 + 36.0)
 			_add_terrain_mesa(at, height, Color("#99583e") if direction < 0.0 else Color("#b46c4c"))
 
 
@@ -1093,7 +1093,7 @@ func _build_desert_dunes(route: PackedVector3Array, width: float) -> void:
 		var tangent := (route[(index + 1) % route.size()] - route[(index - 1 + route.size()) % route.size()]).normalized()
 		var side := Vector3(-tangent.z, 0.0, tangent.x)
 		for direction in [-1.0, 1.0]:
-			var dune := route[index] + side * direction * (width * 0.5 + 34.0 + float(index % 5) * 4.0)
+			var dune: Vector3 = route[index] + side * direction * (width * 0.5 + 34.0 + float(index % 5) * 4.0)
 			_add_terrain_mesa(dune, 7.0 + float(index % 4) * 2.0, Color("#b8874f"))
 
 
@@ -1102,7 +1102,7 @@ func _build_volcanic_terrain(route: PackedVector3Array, width: float) -> void:
 		var tangent := (route[(index + 1) % route.size()] - route[(index - 1 + route.size()) % route.size()]).normalized()
 		var side := Vector3(-tangent.z, 0.0, tangent.x)
 		for direction in [-1.0, 1.0]:
-			var peak := route[index] + side * direction * (width * 0.5 + 40.0)
+			var peak: Vector3 = route[index] + side * direction * (width * 0.5 + 40.0)
 			_add_terrain_peak(peak, 22.0 + float(index % 4) * 5.0, Color("#343238"), Color("#fa5c32"))
 
 
@@ -1115,7 +1115,7 @@ func _build_alien_landscape(route: PackedVector3Array, width: float, biome: Stri
 		var tangent := (route[(index + 1) % route.size()] - route[(index - 1 + route.size()) % route.size()]).normalized()
 		var side := Vector3(-tangent.z, 0.0, tangent.x)
 		for direction in [-1.0, 1.0]:
-			var at := route[index] + side * direction * (width * 0.5 + 26.0 + float(index % 3) * 5.0)
+			var at: Vector3 = route[index] + side * direction * (width * 0.5 + 26.0 + float(index % 3) * 5.0)
 			var crystal := MeshInstance3D.new()
 			var mesh := CylinderMesh.new()
 			mesh.top_radius = 0.0
