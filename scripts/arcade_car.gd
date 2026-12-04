@@ -757,12 +757,15 @@ func _build_imported_sports_car() -> bool:
 
 
 func _apply_gtr_livery(root: Node) -> void:
-	_apply_gtr_livery_to_children(root)
+	var livery_texture := load("res://assets/cars/gtr_livery.png") as Texture2D
+	if livery_texture == null:
+		push_warning("No se encontró gtr_livery.png; se conservarán los materiales originales del modelo.")
+	_apply_gtr_livery_to_children(root, livery_texture)
 
 
-func _apply_gtr_livery_to_children(parent: Node) -> void:
-	# Conserva cristales, neumáticos, interior y ópticas; pinta solo superficies
-	# de carrocería y aplica plata a franjas/vinilos si el GLB los incluye.
+func _apply_gtr_livery_to_children(parent: Node, livery_texture: Texture2D) -> void:
+	# Recorre toda la jerarquía: los GLB suelen anidar sus MeshInstance3D.
+	# Solo aplica la textura a piezas identificadas como carrocería por nombre.
 	for child in parent.get_children():
 		if child is MeshInstance3D:
 			var mesh_instance := child as MeshInstance3D
@@ -770,16 +773,33 @@ func _apply_gtr_livery_to_children(parent: Node) -> void:
 			var surface_count := mesh_instance.mesh.get_surface_count() if mesh_instance.mesh else 0
 			for surface_index in range(surface_count):
 				var source_material := mesh_instance.get_active_material(surface_index)
-				if not source_material is StandardMaterial3D:
-					continue
-				var material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+				var material := source_material.duplicate() as StandardMaterial3D if source_material is StandardMaterial3D else StandardMaterial3D.new()
 				var identity := node_name + " " + material.resource_name.to_lower()
-				var protected_part := false
-				for token in ["glass", "window", "windshield", "tire", "tyre", "wheel", "rim", "rubber", "interior", "seat", "light", "lamp", "grille", "brake", "carbon"]:
-					if identity.contains(token):
-						protected_part = true
-						break
-				if protected_part:
+				if identity.contains("tire") or identity.contains("tyre") or identity.contains("rubber") or identity.contains("interior") or identity.contains("seat") or identity.contains("light") or identity.contains("lamp") or identity.contains("grille") or identity.contains("brake") or identity.contains("carbon"):
+					continue
+				if identity.contains("glass") or identity.contains("window") or identity.contains("windshield"):
+					material.albedo_color = Color(0.04, 0.04, 0.05, 0.4)
+					material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					material.roughness = 0.05
+					mesh_instance.set_surface_override_material(surface_index, material)
+					continue
+				if identity.contains("wheel") or identity.contains("rim") or identity.contains("llanta"):
+					material.albedo_color = Color("#C0C8D0")
+					material.metallic = 0.9
+					material.roughness = 0.3
+					mesh_instance.set_surface_override_material(surface_index, material)
+					continue
+				if identity.contains("wing") or identity.contains("spoiler") or identity.contains("aleron"):
+					material.albedo_color = Color("#0A1A6B")
+					material.metallic = 0.7
+					material.roughness = 0.35
+					mesh_instance.set_surface_override_material(surface_index, material)
+					continue
+				if identity.contains("splitter") or identity.contains("front") or identity.contains("bumper"):
+					material.albedo_color = Color("#C0C8D0")
+					material.metallic = 0.9
+					material.roughness = 0.22
+					mesh_instance.set_surface_override_material(surface_index, material)
 					continue
 				if identity.contains("stripe") or identity.contains("vinyl") or identity.contains("decal"):
 					material.albedo_color = Color("#C0C8D0")
@@ -788,28 +808,22 @@ func _apply_gtr_livery_to_children(parent: Node) -> void:
 					mesh_instance.set_surface_override_material(surface_index, material)
 					continue
 				var body_part := false
-				for token in ["body", "carpaint", "paint", "hood", "bonnet", "door", "fender", "bumper", "roof", "trunk", "quarter", "wing", "spoiler", "bodywork"]:
+				for token in ["body", "carroceria", "chassis", "carpaint", "paint", "hood", "bonnet", "door", "fender", "roof", "trunk", "quarter", "bodywork"]:
 					if identity.contains(token):
 						body_part = true
 						break
-				var original := material.albedo_color
-				var red_paint := original.r > 0.42 and original.r > original.g * 1.25 and original.r > original.b * 1.25
-				if not (body_part or red_paint):
-					continue
-				if identity.contains("wing") or identity.contains("spoiler"):
-					material.albedo_color = Color("#0A1A6B")
-					material.metallic = 0.7
-					material.roughness = 0.35
-				else:
-					material.albedo_color = Color("#1A3FD6")
+				if body_part:
+					material.albedo_color = Color.WHITE
+					if livery_texture != null:
+						material.albedo_texture = livery_texture
 					material.metallic = 0.85
 					material.roughness = 0.28
 					material.clearcoat_enabled = true
 					material.clearcoat = 1.0
 					material.clearcoat_roughness = 0.15
-				mesh_instance.set_surface_override_material(surface_index, material)
+					mesh_instance.set_surface_override_material(surface_index, material)
 		if child.get_child_count() > 0:
-			_apply_gtr_livery_to_children(child)
+			_apply_gtr_livery_to_children(child, livery_texture)
 
 
 func _build_boost_effect() -> void:
