@@ -676,16 +676,70 @@ func apply_customization(config) -> void:
 			wheel.position.y = config.ride_height + 0.25
 			wheel.scale = Vector3.ONE * config.wheel_scale
 
+func _create_racing_body_mesh() -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sections := [
+		Vector3(0.70, 0.27, -1.98),
+		Vector3(0.91, 0.43, -1.66),
+		Vector3(0.94, 0.48, -0.92),
+		Vector3(0.94, 0.49, 0.88),
+		Vector3(0.86, 0.43, 1.55),
+		Vector3(0.70, 0.31, 1.94)
+	]
+	var rings: Array[PackedVector3Array] = []
+	for section in sections:
+		var w: float = section.x
+		var h: float = section.y
+		var z: float = section.z
+		var ring := PackedVector3Array([
+			Vector3(-w, 0.02, z),
+			Vector3(-w * 0.96, h * 0.48, z),
+			Vector3(-w * 0.62, h, z),
+			Vector3(w * 0.62, h, z),
+			Vector3(w * 0.96, h * 0.48, z),
+			Vector3(w, 0.02, z),
+			Vector3(0.0, -0.035, z)
+		])
+		rings.append(ring)
+	for section_index in range(rings.size() - 1):
+		var near_ring := rings[section_index]
+		var far_ring := rings[section_index + 1]
+		for edge in range(near_ring.size()):
+			var next_edge := (edge + 1) % near_ring.size()
+			var a: Vector3 = near_ring[edge]
+			var b: Vector3 = near_ring[next_edge]
+			var c: Vector3 = far_ring[next_edge]
+			var d: Vector3 = far_ring[edge]
+			surface.add_vertex(a)
+			surface.add_vertex(b)
+			surface.add_vertex(c)
+			surface.add_vertex(a)
+			surface.add_vertex(c)
+			surface.add_vertex(d)
+	# Cierra ambos extremos para que la carrocería no quede abierta.
+	var front_center := Vector3(0.0, 0.18, sections[0].z)
+	var rear_center := Vector3(0.0, 0.18, sections[sections.size() - 1].z)
+	for edge in range(rings[0].size()):
+		var next_edge := (edge + 1) % rings[0].size()
+		surface.add_vertex(front_center)
+		surface.add_vertex(rings[0][next_edge])
+		surface.add_vertex(rings[0][edge])
+		var last_ring := rings[rings.size() - 1]
+		surface.add_vertex(rear_center)
+		surface.add_vertex(last_ring[edge])
+		surface.add_vertex(last_ring[next_edge])
+	surface.generate_normals()
+	return surface.commit()
+
+
 func _build_placeholder_car() -> void:
 	var chassis := MeshInstance3D.new()
 	chassis.name = "OriginalPlaceholderBody"
-	var body_mesh := SphereMesh.new()
-	body_mesh.radius = 1.0
-	body_mesh.height = 2.0
-	body_mesh.radial_segments = 24
-	body_mesh.rings = 12
-	chassis.mesh = body_mesh
-	chassis.scale = Vector3(0.95, 0.34, 1.9)
+	# Carrocería baja y facetada: capó, laterales y parte trasera forman
+	# una sola malla optimizada en lugar de una esfera estirada.
+	chassis.mesh = _create_racing_body_mesh()
+	chassis.scale = Vector3.ONE
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = Color(0.04, 0.48, 0.88)
 	paint.metallic = 0.45
