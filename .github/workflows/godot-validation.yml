@@ -82,6 +82,18 @@ jobs:
           test "$(head -c 4 assets/models/red_sports_car.glb)" = "glTF"
           file assets/models/red_sports_car.glb
 
+      - name: Download realistic CC0 trees and rocks for track environments
+        run: |
+          set -euxo pipefail
+          mkdir -p assets/models
+          curl -L --fail --retry 3 -o assets/models/fir_tree.glb https://cdn.mint.gg/owned-artifacts/f07443dcd18777ec271f5efe3a97ca71efd548dff625ac033a742d1b7d2d56b8
+          curl -L --fail --retry 3 -o assets/models/limestone_boulder.glb https://cdn.mint.gg/owned-artifacts/676a0241df5f6226abb32e8eb53682e6c5a960fd851c208535b413e5bd953241
+          test "$(stat -c%s assets/models/fir_tree.glb)" -eq 3266420
+          test "$(stat -c%s assets/models/limestone_boulder.glb)" -eq 1441792
+          test "$(head -c 4 assets/models/fir_tree.glb)" = "glTF"
+          test "$(head -c 4 assets/models/limestone_boulder.glb)" = "glTF"
+          file assets/models/fir_tree.glb assets/models/limestone_boulder.glb
+
       - name: Download Godot
         run: |
           curl -L --fail --retry 3 \
