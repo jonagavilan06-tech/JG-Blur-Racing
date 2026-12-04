@@ -12,3 +12,12 @@ The following third-party assets are downloaded during the Android GitHub Action
 | Limestone Boulder (GLB, embedded textures) | Mountain, canyon, desert, volcanic and coastal scenery | https://mint.gg/free-3d-models/limestone-boulder | CC0 1.0 Universal |
 
 The game downloads these assets at build time. They are not fetched from the network while the player is racing. The original asset creators retain any rights not waived by the stated CC0 dedication.
+
+
+## Race infrastructure and city assets
+
+- Guardrail Section, LOD2 — tevy, CC0 1.0: https://tevy.dev/models/guardrail-section
+- City Street Lamp, LOD2 — tevy, CC0 1.0: https://tevy.dev/models/city-street-lamp
+- Pencil Building, LOD2 — tevy, CC0 1.0: https://tevy.dev/models/pencil-building
+- Storefront Base Module, LOD1 — tevy, CC0 1.0: https://tevy.dev/models/storefront-module
+- Marshal Post, LOD2 — tevy, CC0 1.0: https://tevy.dev/models/marshal-post
