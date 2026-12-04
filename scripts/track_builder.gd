@@ -986,6 +986,67 @@ func _build_real_environment(route: PackedVector3Array, width: float, track: Dic
 			_build_alien_landscape(route, width, biome)
 		_:
 			_build_tree_belts(route, width, 8.0, 2)
+	# High-detail CC0 GLBs replace part of the old primitive scenery near the road.
+	if biome in ["forest", "mountain", "coast"]:
+		_add_real_tree_models(route, width)
+	if biome in ["mountain", "canyon", "desert", "volcano", "coast"]:
+		_add_real_rock_models(route, width)
+
+
+func _add_real_tree_models(route: PackedVector3Array, width: float) -> void:
+	var model_path := "res://assets/models/fir_tree.glb"
+	if not ResourceLoader.exists(model_path):
+		return
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		return
+	var placed := 0
+	for index in range(7, route.size(), 24):
+		var previous := route[(index - 1 + route.size()) % route.size()]
+		var next := route[(index + 1) % route.size()]
+		var tangent := (next - previous).normalized()
+		var side := Vector3(-tangent.z, 0.0, tangent.x)
+		var direction := -1.0 if placed % 2 == 0 else 1.0
+		var offset := width * 0.5 + 17.0 + float(placed % 3) * 5.0
+		var tree := packed.instantiate() as Node3D
+		if tree == null:
+			continue
+		tree.name = "RealFirTree_%02d" % placed
+		tree.scale = Vector3.ONE * (2.0 + float(placed % 2) * 0.22)
+		tree.position = route[index] + side * direction * offset
+		tree.rotation.y = float((index * 13) % 628) / 100.0
+		add_child(tree)
+		placed += 1
+		if placed >= 6:
+			break
+
+
+func _add_real_rock_models(route: PackedVector3Array, width: float) -> void:
+	var model_path := "res://assets/models/limestone_boulder.glb"
+	if not ResourceLoader.exists(model_path):
+		return
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		return
+	var placed := 0
+	for index in range(16, route.size(), 32):
+		var previous := route[(index - 1 + route.size()) % route.size()]
+		var next := route[(index + 1) % route.size()]
+		var tangent := (next - previous).normalized()
+		var side := Vector3(-tangent.z, 0.0, tangent.x)
+		var direction := -1.0 if placed % 2 == 0 else 1.0
+		var offset := width * 0.5 + 26.0 + float(placed % 2) * 8.0
+		var rock := packed.instantiate() as Node3D
+		if rock == null:
+			continue
+		rock.name = "RealLimestoneBoulder_%02d" % placed
+		rock.scale = Vector3.ONE * (2.1 + float(placed % 3) * 0.32)
+		rock.position = route[index] + side * direction * offset
+		rock.rotation.y = float((index * 19) % 628) / 100.0
+		add_child(rock)
+		placed += 1
+		if placed >= 4:
+			break
 
 
 func _build_tree_belts(route: PackedVector3Array, width: float, spacing: float, rows: int) -> void:
