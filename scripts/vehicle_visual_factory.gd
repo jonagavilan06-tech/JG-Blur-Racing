@@ -24,6 +24,8 @@ static func build(vehicle: Node3D, enable_headlights: bool) -> Dictionary:
 	body.position.y = 0.45
 	body.set_meta("base_position_y", body.position.y)
 	vehicle.add_child(body)
+	_add_sphere(body, "Headlight", Vector3(-0.58, 0.08, -1.92), Vector3(0.42, 0.12, 0.07), white)
+	_add_sphere(body, "HeadlightRight", Vector3(0.58, 0.08, -1.92), Vector3(0.42, 0.12, 0.07), white)
 
 	# Cabina compacta y acristalada; el parabrisas delantero está en -Z.
 	var cabin := MeshInstance3D.new()
@@ -39,7 +41,7 @@ static func build(vehicle: Node3D, enable_headlights: bool) -> Dictionary:
 	cabin.material_override = glass
 	vehicle.add_child(cabin)
 
-	_add_box(vehicle, "RoofPanel", Vector3(0.0, 1.245, -0.02), Vector3(1.05, 0.075, 0.86), paint)
+	_add_box(vehicle, "SculptedCabinRoof", Vector3(0.0, 1.245, -0.02), Vector3(1.05, 0.075, 0.86), paint)
 	_add_box(vehicle, "HoodPanel", Vector3(0.0, 0.735, -1.12), Vector3(1.34, 0.045, 0.92), paint)
 	_add_box(vehicle, "RearDeckPanel", Vector3(0.0, 0.70, 1.25), Vector3(1.34, 0.055, 0.66), paint)
 
@@ -95,10 +97,12 @@ static func build(vehicle: Node3D, enable_headlights: bool) -> Dictionary:
 				spoke.position = Vector3(0.0, 0.0, 0.0)
 				spoke.rotation.z = TAU * float(spoke_index) / 5.0
 				spoke.material_override = metal
-				rim.add_child(spoke)
+				wheel.add_child(spoke)
+				spoke.position = Vector3(0.0, 0.0, 0.0)
 
 	# Nariz, entradas de aire y splitter: todos delante, sobre -Z.
 	_add_box(vehicle, "FrontBumperTrim", Vector3(0.0, 0.245, -1.96), Vector3(1.82, 0.18, 0.16), carbon)
+	_add_box(vehicle, "FrontFascia", Vector3(0.0, 0.31, -2.015), Vector3(1.42, 0.15, 0.08), carbon)
 	_add_box(vehicle, "FrontSplitter", Vector3(0.0, 0.13, -2.04), Vector3(2.02, 0.055, 0.34), carbon)
 	_add_box(vehicle, "FrontGrille", Vector3(0.0, 0.36, -2.015), Vector3(0.72, 0.12, 0.035), carbon)
 	_add_box(vehicle, "RearDiffuser", Vector3(0.0, 0.14, 1.97), Vector3(1.7, 0.14, 0.25), carbon)
@@ -128,9 +132,9 @@ static func build(vehicle: Node3D, enable_headlights: bool) -> Dictionary:
 	var kit := Node3D.new()
 	kit.name = "BodyKit"
 	vehicle.add_child(kit)
-	var front := _box_node("FrontBumper", Vector3(0.0, 0.20, -1.98), Vector3(2.0, 0.20, 0.26), cyan)
+	var front := _sphere_node("FrontBumper", Vector3(0.0, 0.20, -1.98), Vector3(2.0, 0.20, 0.26), cyan)
 	kit.add_child(front)
-	var rear := _box_node("RearBumper", Vector3(0.0, 0.20, 1.98), Vector3(2.0, 0.20, 0.26), cyan)
+	var rear := _sphere_node("RearBumper", Vector3(0.0, 0.20, 1.98), Vector3(2.0, 0.20, 0.26), cyan)
 	kit.add_child(rear)
 	var skirts := Node3D.new()
 	skirts.name = "SideSkirts"
@@ -182,10 +186,11 @@ static func _body_mesh() -> ArrayMesh:
 		Vector3(0.68, 0.29, 1.96)
 	]
 	var rings: Array[PackedVector3Array] = []
-	for section in sections:
-		var w := section.x
-		var h := section.y
-		var z := section.z
+	for section_value in sections:
+		var section: Vector3 = section_value
+		var w: float = section.x
+		var h: float = section.y
+		var z: float = section.z
 		rings.append(PackedVector3Array([
 			Vector3(-w * 0.86, 0.015, z), Vector3(-w, h * 0.35, z),
 			Vector3(-w * 0.88, h * 0.82, z), Vector3(-w * 0.58, h, z),
@@ -246,6 +251,19 @@ static func _box_node(label: String, at: Vector3, dimensions: Vector3, material:
 	mesh.size = dimensions
 	part.mesh = mesh
 	part.position = at
+	part.material_override = material
+	return part
+
+
+static func _sphere_node(label: String, at: Vector3, dimensions: Vector3, material: Material) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = label
+	var mesh := SphereMesh.new()
+	mesh.radial_segments = 16
+	mesh.rings = 8
+	part.mesh = mesh
+	part.position = at
+	part.scale = dimensions * 0.5
 	part.material_override = material
 	return part
 
