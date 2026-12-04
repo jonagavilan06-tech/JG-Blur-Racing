@@ -536,7 +536,9 @@ func _add_horizon_building(at: Vector3, height: float, index: int) -> void:
 
 func _build_roadside_lighting(route: PackedVector3Array, width: float) -> void:
 	var lamp_path := "res://assets/models/city_street_lamp_lod2.glb"
-	var lamp_scene := load(lamp_path) as PackedScene if ResourceLoader.exists(lamp_path) else null
+	var lamp_scene: PackedScene = null
+	if ResourceLoader.exists(lamp_path):
+		lamp_scene = load(lamp_path) as PackedScene
 	for index in range(0, route.size(), 8):
 		var previous := route[(index - 1 + route.size()) % route.size()]
 		var next := route[(index + 1) % route.size()]
@@ -642,13 +644,16 @@ func _add_barrier(label: String, at: Vector3, length: float, color: Color, yaw: 
 	barrier.position = at
 	barrier.rotation.y = yaw
 	var guardrail_path := "res://assets/models/guardrail_section_lod2.glb"
-	var guardrail_scene := load(guardrail_path) as PackedScene if ResourceLoader.exists(guardrail_path) else null
+	var guardrail_scene: PackedScene = null
+	if ResourceLoader.exists(guardrail_path):
+		guardrail_scene = load(guardrail_path) as PackedScene
 	if guardrail_scene != null:
 		var guardrail := guardrail_scene.instantiate() as Node3D
 		if guardrail != null:
 			guardrail.name = "ImportedCC0Guardrail"
 			guardrail.rotation.y = PI * 0.5
 			guardrail.scale = Vector3(length / 4.32, 1.0, 1.0)
+			guardrail.position.x = -length * 0.5
 			barrier.add_child(guardrail)
 	else:
 		var visual := MeshInstance3D.new()
@@ -1161,8 +1166,12 @@ func _build_coastal_vegetation(route: PackedVector3Array, width: float) -> void:
 func _build_city_district(route: PackedVector3Array, width: float) -> void:
 	var tower_path := "res://assets/models/pencil_building_lod2.glb"
 	var shop_path := "res://assets/models/storefront_module_lod1.glb"
-	var tower_scene := load(tower_path) as PackedScene if ResourceLoader.exists(tower_path) else null
-	var shop_scene := load(shop_path) as PackedScene if ResourceLoader.exists(shop_path) else null
+	var tower_scene: PackedScene = null
+	var shop_scene: PackedScene = null
+	if ResourceLoader.exists(tower_path):
+		tower_scene = load(tower_path) as PackedScene
+	if ResourceLoader.exists(shop_path):
+		shop_scene = load(shop_path) as PackedScene
 	if tower_scene == null:
 		_build_city_district_fallback(route, width)
 		return
