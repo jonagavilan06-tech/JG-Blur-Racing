@@ -774,10 +774,32 @@ func _build_real_car_panels() -> void:
 	glass_material.roughness = 0.12
 	glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass_material.albedo_color.a = 0.92
+	glass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var roof_material := StandardMaterial3D.new()
+	roof_material.albedo_color = Color("#202a34")
+	roof_material.metallic = 0.68
+	roof_material.roughness = 0.24
 	var metal := StandardMaterial3D.new()
 	metal.albedo_color = Color("#8796a4")
 	metal.metallic = 0.88
 	metal.roughness = 0.2
+	# Cabin roof and sloped safety glass replace the flat, box-like cockpit.
+	var roof := MeshInstance3D.new()
+	roof.name = "SculptedCabinRoof"
+	var roof_mesh := BoxMesh.new()
+	roof_mesh.size = Vector3(1.18, 0.105, 0.92)
+	roof.mesh = roof_mesh
+	roof.position = Vector3(0.0, 1.075, 0.04)
+	roof.material_override = roof_material
+	add_child(roof)
+	_add_car_glass_panel("FrontWindshield", PackedVector3Array([
+		Vector3(-0.69, 0.73, -0.70), Vector3(0.69, 0.73, -0.70),
+		Vector3(0.53, 1.02, -0.35), Vector3(-0.53, 1.02, -0.35)
+	]), glass_material)
+	_add_car_glass_panel("RearWindow", PackedVector3Array([
+		Vector3(-0.53, 1.02, 0.43), Vector3(0.53, 1.02, 0.43),
+		Vector3(0.70, 0.72, 0.78), Vector3(-0.70, 0.72, 0.78)
+	]), glass_material)
 	for side in [-1.0, 1.0]:
 		_add_style_box(self, "FrontAirIntake", Vector3(side * 0.48, 0.34, -2.035), Vector3(0.48, 0.16, 0.045), dark_carbon)
 		_add_style_box(self, "HoodHeatExtractor", Vector3(side * 0.34, 0.72, -1.13), Vector3(0.22, 0.025, 0.44), dark_carbon)
@@ -787,6 +809,25 @@ func _build_real_car_panels() -> void:
 	for side in [-0.52, -0.26, 0.0, 0.26, 0.52]:
 		_add_style_box(self, "RearDiffuserFin", Vector3(side, 0.12, 1.91), Vector3(0.045, 0.16, 0.38), dark_carbon)
 	_add_style_box(self, "CarbonFrontSplitter", Vector3(0.0, 0.105, -2.08), Vector3(1.92, 0.055, 0.34), dark_carbon)
+
+
+func _add_car_glass_panel(label: String, corners: PackedVector3Array, material: Material) -> void:
+	if corners.size() != 4:
+		return
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.add_vertex(corners[0])
+	surface.add_vertex(corners[1])
+	surface.add_vertex(corners[2])
+	surface.add_vertex(corners[0])
+	surface.add_vertex(corners[2])
+	surface.add_vertex(corners[3])
+	surface.generate_normals()
+	var panel := MeshInstance3D.new()
+	panel.name = label
+	panel.mesh = surface.commit()
+	panel.material_override = material
+	add_child(panel)
 
 
 func _create_racing_body_mesh() -> ArrayMesh:
