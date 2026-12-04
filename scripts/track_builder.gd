@@ -268,11 +268,18 @@ func _build_continuous_road_surface(route: PackedVector3Array, width: float, tra
 	var road_instance := MeshInstance3D.new()
 	road_instance.name = "ContinuousAsphaltSurface"
 	road_instance.mesh = surface_tool.commit()
+	# Real CC0 asphalt texture is downloaded by the Android build workflow.
+	var asphalt_texture: Texture2D = null
+	var asphalt_texture_path := "res://assets/textures/asphalt_01_diff_1k.jpg"
+	if ResourceLoader.exists(asphalt_texture_path):
+		asphalt_texture = load(asphalt_texture_path) as Texture2D
 	var asphalt_shader := Shader.new()
 	asphalt_shader.code = """
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
 uniform vec4 asphalt_color : source_color = vec4(0.12, 0.14, 0.17, 1.0);
+uniform sampler2D asphalt_texture : source_color, repeat_enable;
+uniform bool use_asphalt_texture = false;
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 float asphalt_hash(vec2 point) {
 	return fract(sin(dot(point, vec2(127.1, 311.7))) * 43758.5453);
@@ -289,7 +296,12 @@ void fragment() {
 	float tire_right = exp(-pow((UV.x - 0.69) * 38.0, 2.0));
 	float rubber_wear = max(tire_left, tire_right) * (0.42 + wear_noise * 0.58);
 	float fine_pitting = smoothstep(0.72, 0.98, grain) * 0.035;
-	ALBEDO = asphalt_color.rgb * surface_value * (1.0 - rubber_wear * 0.12) - vec3(fine_pitting);
+	vec3 photographed_asphalt = texture(asphalt_texture, UV * vec2(1.0, 0.20)).rgb;
+	vec3 base_surface = asphalt_color.rgb * surface_value;
+	if (use_asphalt_texture) {
+		base_surface = photographed_asphalt * 0.92;
+	}
+	ALBEDO = base_surface * (1.0 - rubber_wear * 0.12) - vec3(fine_pitting);
 	ROUGHNESS = mix(0.96, 0.24, wetness);
 	METALLIC = wetness * 0.18;
 }
@@ -297,6 +309,9 @@ void fragment() {
 	var road_material := ShaderMaterial.new()
 	road_material.shader = asphalt_shader
 	road_material.set_shader_parameter("asphalt_color", road_color)
+	if asphalt_texture != null:
+		road_material.set_shader_parameter("asphalt_texture", asphalt_texture)
+		road_material.set_shader_parameter("use_asphalt_texture", true)
 	road_material.set_shader_parameter("wetness", wetness)
 	road_instance.material_override = road_material
 	add_child(road_instance)
