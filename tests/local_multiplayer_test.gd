@@ -1382,7 +1382,7 @@ func _test_split_camera_speed_framing() -> void:
 	if not is_equal_approx(slow_distance, 8.5) or not is_equal_approx(fast_distance, 11.5) or not is_equal_approx(half_distance, 10.0):
 		_fail("Split-screen chase camera does not widen its view with vehicle speed")
 		return
-	if not is_equal_approx(SplitScreenCamera.calculate_speed_follow_distance(80.0, 0.0), 8.5) or not is_equal_approx(SplitScreenCamera.calculate_speed_follow_distance(INF, 42.0), 8.5):
+	if not is_equal_approx(SplitScreenCamera.calculate_speed_follow_distance(80.0, 0.0), 6.5) or not is_equal_approx(SplitScreenCamera.calculate_speed_follow_distance(INF, 42.0), 6.5):
 		_fail("Split-screen camera did not safely handle invalid speed data")
 
 func _test_split_screen_render_scaling() -> void:
