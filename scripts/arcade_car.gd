@@ -803,7 +803,16 @@ func _build_real_car_panels() -> void:
 	for side in [-1.0, 1.0]:
 		_add_style_box(self, "FrontAirIntake", Vector3(side * 0.48, 0.34, -2.035), Vector3(0.48, 0.16, 0.045), dark_carbon)
 		_add_style_box(self, "HoodHeatExtractor", Vector3(side * 0.34, 0.72, -1.13), Vector3(0.22, 0.025, 0.44), dark_carbon)
-		_add_style_box(self, "SideWindow", Vector3(side * 0.82, 0.99, -0.12), Vector3(0.045, 0.29, 0.82), glass_material)
+		_add_car_glass_panel(
+			"SideWindowLeft" if side < 0.0 else "SideWindowRight",
+			PackedVector3Array([
+				Vector3(side * 0.82, 0.79, -0.55),
+				Vector3(side * 0.82, 0.79, 0.45),
+				Vector3(side * 0.82, 1.02, 0.38),
+				Vector3(side * 0.82, 1.02, -0.32)
+			]),
+			glass_material
+		)
 		_add_style_box(self, "CarbonSideSkirt", Vector3(side * 0.91, 0.22, 0.0), Vector3(0.12, 0.14, 2.45), dark_carbon)
 		_add_style_box(self, "ExhaustTip", Vector3(side * 0.42, 0.27, 2.04), Vector3(0.20, 0.15, 0.24), metal)
 	for side in [-0.52, -0.26, 0.0, 0.26, 0.52]:
@@ -938,49 +947,6 @@ func _build_placeholder_car() -> void:
 		stripe.material_override = stripe_material
 		stripe.visible = false
 		chassis.add_child(stripe)
-
-	var cabin := MeshInstance3D.new()
-	cabin.name = "Cabin"
-	var cabin_mesh := SphereMesh.new()
-	cabin_mesh.radius = 1.0
-	cabin_mesh.height = 2.0
-	cabin_mesh.radial_segments = 20
-	cabin_mesh.rings = 10
-	cabin.mesh = cabin_mesh
-	cabin.scale = Vector3(0.72, 0.29, 0.82)
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.035, 0.12, 0.17)
-	glass.metallic = 0.2
-	cabin.material_override = glass
-	cabin.position = Vector3(0, 1.0, -0.15)
-	add_child(cabin)
-
-	# Distinct body panels and angled glazing give the original car a clearer racing silhouette.
-	var roof_panel := MeshInstance3D.new()
-	roof_panel.name = "RoofPanel"
-	var roof_mesh := BoxMesh.new()
-	roof_mesh.size = Vector3(1.08, 0.12, 0.88)
-	roof_panel.mesh = roof_mesh
-	roof_panel.position = Vector3(0.0, 1.285, -0.15)
-	roof_panel.material_override = paint
-	add_child(roof_panel)
-
-	var windshield_material := StandardMaterial3D.new()
-	windshield_material.albedo_color = Color("#071923")
-	windshield_material.metallic = 0.32
-	windshield_material.roughness = 0.16
-	windshield_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	windshield_material.albedo_color.a = 0.88
-	for glass_side in [-1.0, 1.0]:
-		var window_panel := MeshInstance3D.new()
-		window_panel.name = "FrontGlass" if glass_side < 0.0 else "RearGlass"
-		var window_mesh := BoxMesh.new()
-		window_mesh.size = Vector3(1.12, 0.34, 0.055)
-		window_panel.mesh = window_mesh
-		window_panel.position = Vector3(0.0, 1.04, -0.66 if glass_side < 0.0 else 0.43)
-		window_panel.rotation.x = -0.48 if glass_side < 0.0 else 0.48
-		window_panel.material_override = windshield_material
-		add_child(window_panel)
 
 	var hood_panel := MeshInstance3D.new()
 	hood_panel.name = "HoodPanel"
