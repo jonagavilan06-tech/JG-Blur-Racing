@@ -38,7 +38,7 @@ static func sanitize_follow_value(value: float, fallback: float, minimum: float,
 		return fallback
 	return clampf(value, minimum, maximum)
 
-static func calculate_speed_follow_distance(speed: float, maximum_speed: float, base_distance: float = 6.5, extra_distance: float = 3.0) -> float:
+static func calculate_speed_follow_distance(speed: float, maximum_speed: float, base_distance: float = 6.5, extra_distance: float = 2.0) -> float:
 	var safe_base := sanitize_follow_value(base_distance, 6.5, 2.0, 30.0)
 	var safe_extra := sanitize_follow_value(extra_distance, 3.0, 0.0, 10.0)
 	if not is_finite(speed) or not is_finite(maximum_speed) or maximum_speed <= 0.0:
