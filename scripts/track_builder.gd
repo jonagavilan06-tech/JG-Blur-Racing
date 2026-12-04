@@ -152,7 +152,7 @@ func build(track: Dictionary) -> PackedVector3Array:
 	_add_box("StartFinish", route[0] + Vector3.UP * -0.19, Vector3(width - 0.5, 0.035, 0.8), Color("#f4f2e8"), -PI * 0.5)
 	_build_start_finish_gate(route, width)
 	_build_race_infrastructure(route, width, safe_track)
-	_build_landmarks(route, safe_track)
+	# La decoración anterior fue sustituida por los biomas detallados nuevos.
 	_build_horizon(route, safe_track, dimensions)
 	_build_biome_terrain(route, safe_track, dimensions)
 	_build_route_structures(route, width, safe_track)
@@ -1019,37 +1019,36 @@ func _build_city_district(route: PackedVector3Array, width: float) -> void:
 	window_material.emission_enabled = true
 	window_material.emission = Color("#64c9ed")
 	window_material.emission_energy_multiplier = 0.65
-	for index in range(0, route.size(), 5):
+	# Edificios espaciados y fachadas agrupadas: ciudad densa sin miles de nodos.
+	for index in range(0, route.size(), 8):
 		var tangent := (route[(index + 1) % route.size()] - route[(index - 1 + route.size()) % route.size()]).normalized()
 		var side := Vector3(-tangent.z, 0.0, tangent.x)
 		for direction in [-1.0, 1.0]:
-			var distance := width * 0.5 + 20.0 + float((index * 3) % 13)
+			var distance := width * 0.5 + 22.0 + float((index * 3) % 15)
 			var base := route[index] + side * direction * distance
-			var height := 13.0 + float((index * 7 + int(direction * 3.0)) % 28)
-			var w := 7.0 + float(index % 4) * 1.8
-			var d := 8.0 + float((index + 2) % 5) * 1.6
+			var height := 17.0 + float((index * 7 + int(direction * 3.0)) % 27)
+			var w := 8.0 + float(index % 4) * 1.7
+			var d := 9.0 + float((index + 2) % 5) * 1.4
 			var building := MeshInstance3D.new()
 			building.name = "RealCityBuilding_%03d_%d" % [index, int(direction)]
 			var box := BoxMesh.new()
 			box.size = Vector3(w, height, d)
 			building.mesh = box
-			var yaw := atan2(-tangent.x, -tangent.z)
-			building.rotation.y = yaw + float((index % 3) - 1) * 0.08
+			building.rotation.y = atan2(-tangent.x, -tangent.z) + float((index % 3) - 1) * 0.08
 			building.position = base + Vector3.UP * (height * 0.5)
 			building.material_override = concrete if index % 3 != 0 else glass
 			add_child(building)
-			for floor_index in range(1, mini(9, floori(height / 2.8))):
-				for window_index in range(2):
-					var window := MeshInstance3D.new()
-					var pane := BoxMesh.new()
-					pane.size = Vector3(1.15, 1.0, 0.06)
-					window.mesh = pane
-					window.position = base + Vector3(-w * 0.24 + float(window_index) * w * 0.48, float(floor_index) * 2.65, -d * 0.5 - 0.035)
-					window.rotation.y = building.rotation.y
-					window.material_override = window_material
-					add_child(window)
+			# Una banda de ventanas por fachada conserva lectura urbana con bajo coste.
+			var facade := MeshInstance3D.new()
+			var facade_mesh := BoxMesh.new()
+			facade_mesh.size = Vector3(w * 0.72, height * 0.62, 0.055)
+			facade.mesh = facade_mesh
+			facade.position = base + Vector3(0.0, height * 0.52, -d * 0.5 - 0.04)
+			facade.rotation.y = building.rotation.y
+			facade.material_override = window_material
+			add_child(facade)
 			_add_visual_box("CitySidewalk", base + Vector3(0.0, 0.12, d * 0.5 + 3.2), Vector3(w + 4.0, 0.24, 5.5), Color("#626b70"), building.rotation.y)
-			if index % 10 == 0:
+			if index % 16 == 0:
 				_add_visual_box("CityBillboard", base + Vector3(0.0, height + 2.0, -d * 0.5 - 0.4), Vector3(w * 0.8, 2.4, 0.28), Color("#101c2b"), building.rotation.y)
 				_add_emissive_box("CityBillboardGlow", base + Vector3(0.0, height + 2.0, -d * 0.5 - 0.56), Vector3(w * 0.72, 1.85, 0.08), Color("#25cce9"))
 
