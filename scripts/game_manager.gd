@@ -288,13 +288,15 @@ func _build_player() -> void:
 
 	camera_rig = Node3D.new()
 	camera_rig.name = "ChaseCameraRig"
-	camera_rig.position = Vector3(0, 2.8, 4.6)
+	# Cámara trasera fija y cercana: 3.70 m detrás del centro del coche.
+	# No se aleja al acelerar ni cambia de encuadre durante la carrera.
+	camera_rig.position = Vector3(0, 2.45, 2.55)
 	player.add_child(camera_rig)
 	chase_camera = Camera3D.new()
-	chase_camera.position = Vector3(0, 0.75, 2.4)
-	chase_camera.rotation_degrees = Vector3(-12, 0, 0)
+	chase_camera.position = Vector3(0, 0.45, 1.15)
+	chase_camera.rotation_degrees = Vector3(-10, 0, 0)
 	chase_camera.current = true
-	chase_camera.fov = 68
+	chase_camera.fov = 64
 	camera_rig.add_child(chase_camera)
 	_build_weather_effects(camera_rig)
 
@@ -954,27 +956,9 @@ static func resolve_split_camera_index(player_numbers: Array, player_number: int
 			return index
 	return -1
 
-func _on_player_camera_requested(player_number: int) -> void:
-	if split_cameras.is_empty():
-		_toggle_camera()
-		return
-	var player_numbers: Array[int] = []
-	for split_car in split_player_cars:
-		if is_instance_valid(split_car):
-			player_numbers.append(int(split_car.get("local_player_number")))
-	var camera_index := resolve_split_camera_index(player_numbers, player_number)
-	if camera_index < 0:
-		return
-	var split_camera := split_cameras[camera_index]
-	var is_front_view := float(split_camera.get("follow_distance")) > 0.0
-	if is_front_view:
-		split_camera.set("follow_height", 1.45)
-		split_camera.set("follow_distance", -0.35)
-		split_camera.fov = 88.0
-	else:
-		split_camera.set("follow_height", 3.8)
-		split_camera.set("follow_distance", 8.5)
-		split_camera.fov = 72.0
+func _on_player_camera_requested(_player_number: int) -> void:
+	# Se conserva una sola cámara trasera fija durante toda la carrera.
+	return
 
 func _on_player_pause_requested(_player_number: int) -> void:
 	_toggle_pause()
@@ -1192,11 +1176,6 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 	speed_label.text = "%03d km/h" % roundi(float(player.get("current_speed")) * 3.6)
-	if is_instance_valid(chase_camera):
-		var top_speed := maxf(float(player.get("max_forward_speed")), 1.0)
-		var speed_ratio := clampf(absf(float(player.get("current_speed"))) / top_speed, 0.0, 1.0)
-		var target_fov := 70.0 + speed_ratio * 12.0
-		chase_camera.fov = lerpf(chase_camera.fov, target_fov, clampf(delta * 5.0, 0.0, 1.0))
 	var racers := get_tree().get_nodes_in_group("race_cars")
 	var player_progress := _get_race_progress_score(player)
 	var place := 1
@@ -1310,32 +1289,8 @@ func _toggle_pause() -> void:
 	get_tree().paused = paused
 
 func _toggle_camera() -> void:
-	camera_mode = (camera_mode + 1) % 2
-	if not split_cameras.is_empty():
-		for split_camera in split_cameras:
-			if camera_mode == 1:
-				# Segunda vista de persecución cercana, siempre detrás del vehículo.
-				split_camera.set("follow_height", 2.15)
-				split_camera.set("follow_distance", 4.3)
-				split_camera.fov = 78.0
-			else:
-				split_camera.set("follow_height", 3.0)
-				split_camera.set("follow_distance", 6.5)
-				split_camera.fov = 68.0
-		return
-	if not is_instance_valid(camera_rig) or not is_instance_valid(chase_camera):
-		return
-	if camera_mode == 1:
-		# Vista cercana tipo chase: la cámara permanece detrás, nunca delante.
-		camera_rig.position = Vector3(0.0, 2.0, 3.0)
-		chase_camera.position = Vector3(0.0, 0.55, 1.3)
-		chase_camera.rotation_degrees = Vector3(-8.0, 0.0, 0.0)
-		chase_camera.fov = 78.0
-	else:
-		camera_rig.position = Vector3(0.0, 2.8, 4.6)
-		chase_camera.position = Vector3(0.0, 0.75, 2.4)
-		chase_camera.rotation_degrees = Vector3(-9.0, 0.0, 0.0)
-		chase_camera.fov = 68.0
+	# La distancia, altura y FOV de la cámara son constantes por diseño.
+	return
 
 
 static func calculate_race_progress_score(laps: int, waypoint_index: int, waypoint_count: int, distance_to_waypoint: float, segment_length: float) -> float:
