@@ -41,6 +41,7 @@ static func sanitize_visuals(track: Dictionary) -> Dictionary:
 	return safe_track
 
 func _generate_irregular_circuit(radius_x: float, radius_z: float, layout: String) -> PackedVector3Array:
+	var route := PackedVector3Array()
 	var anchors := PackedVector3Array()
 	var shape := [
 		Vector2(0.00, -1.00),
