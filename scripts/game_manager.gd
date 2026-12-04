@@ -279,7 +279,9 @@ func _build_player() -> void:
 	player.surface_grip = float(track_data.get("grip", 1.0))
 	_configure_car_weather(player)
 	player.race_waypoint_index = 1
-	player.rotation.y = -PI * 0.5
+	# Orienta el chasis y la cámara según la primera sección real del circuito.
+	var initial_direction := (route[1] - route[0]).normalized()
+	player.rotation.y = atan2(-initial_direction.x, -initial_direction.z)
 	player.camera_change_requested.connect(_on_player_camera_requested)
 	player.pause_requested.connect(_on_player_pause_requested)
 	add_child(player)
