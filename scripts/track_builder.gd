@@ -286,14 +286,20 @@ float asphalt_hash(vec2 point) {
 	return fract(sin(dot(point, vec2(127.1, 311.7))) * 43758.5453);
 }
 void fragment() {
-	vec2 fine_uv = floor(UV * vec2(145.0, 260.0));
-	vec2 broad_uv = floor(UV * vec2(9.0, 17.0));
+	vec2 fine_uv = floor(UV * vec2(230.0, 420.0));
+	vec2 broad_uv = floor(UV * vec2(11.0, 23.0));
 	float grain = asphalt_hash(fine_uv);
+	float aggregate = asphalt_hash(floor(UV * vec2(74.0, 136.0)));
 	float variation = asphalt_hash(broad_uv);
-	float surface_value = 0.91 + (grain - 0.5) * 0.13 + (variation - 0.5) * 0.055;
-	ALBEDO = asphalt_color.rgb * surface_value;
-	ROUGHNESS = mix(0.94, 0.27, wetness);
-	METALLIC = wetness * 0.22;
+	float surface_value = 0.90 + (grain - 0.5) * 0.105 + (aggregate - 0.5) * 0.055 + (variation - 0.5) * 0.065;
+	float wear_noise = asphalt_hash(vec2(floor(UV.y * 1.7), floor(UV.x * 9.0)));
+	float tire_left = exp(-pow((UV.x - 0.31) * 38.0, 2.0));
+	float tire_right = exp(-pow((UV.x - 0.69) * 38.0, 2.0));
+	float rubber_wear = max(tire_left, tire_right) * (0.42 + wear_noise * 0.58);
+	float fine_pitting = smoothstep(0.72, 0.98, grain) * 0.035;
+	ALBEDO = asphalt_color.rgb * surface_value * (1.0 - rubber_wear * 0.12) - vec3(fine_pitting);
+	ROUGHNESS = mix(0.96, 0.24, wetness);
+	METALLIC = wetness * 0.18;
 }
 """
 	var road_material := ShaderMaterial.new()
