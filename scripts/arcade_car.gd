@@ -148,10 +148,8 @@ func _physics_process(delta: float) -> void:
 	if throttle_input > 0.0:
 		current_speed = move_toward(current_speed, speed_limit, acceleration_force * delta)
 	elif throttle_input < 0.0:
-		if current_speed > 1.0:
-			current_speed = move_toward(current_speed, 0.0, brake_force * delta)
-		else:
-			current_speed = move_toward(current_speed, -max_reverse_speed, acceleration_force * 0.55 * delta)
+		# El pedal de freno solo desacelera; no activa marcha atrás al mantenerlo.
+		current_speed = move_toward(current_speed, 0.0, brake_force * delta)
 	else:
 		var speed_ratio_for_drag := clampf(absf(current_speed) / maxf(max_forward_speed, 1.0), 0.0, 1.0)
 		var aerodynamic_drag := speed_ratio_for_drag * 0.72
@@ -930,6 +928,9 @@ func _build_imported_sports_car() -> bool:
 		return false
 
 	model_root.name = "RealSportsCarModel"
+	# El GLB de origen viene orientado hacia +Z; el vehículo conduce hacia -Z.
+	# Girarlo 180° alinea morro, faros, aceleración y cámara de persecución.
+	model_root.rotation.y = PI
 	model_root.scale = Vector3(2.0, 2.0, 2.0)
 	model_root.position = Vector3(0.0, 0.54, 0.0)
 	add_child(model_root)
