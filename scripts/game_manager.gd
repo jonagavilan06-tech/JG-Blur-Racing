@@ -202,6 +202,18 @@ func _build_environment() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.82, 0.86, 0.94)
 	environment.ambient_light_energy = 0.62 if current_weather_id == "night" else 1.05
+	# Filmic tonemapping and restrained bloom give headlights, neon and wet asphalt
+	# a richer presentation without requiring a desktop-only renderer.
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.adjustment_enabled = true
+	environment.adjustment_brightness = 1.0
+	environment.adjustment_contrast = 1.08
+	environment.adjustment_saturation = 1.14
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.55
+	environment.glow_strength = 0.78
+	environment.glow_bloom = 0.06
+	environment.glow_hdr_threshold = 1.15
 	var fog_density: float = track_data.get("fog", 0.0)
 	if fog_density > 0.0:
 		environment.fog_enabled = true
@@ -215,8 +227,10 @@ func _build_environment() -> void:
 	sun.rotation_degrees = Vector3(-48.0, -25.0, 0.0)
 	sun.light_energy = 0.58 if track_data.get("weather", "clear") == "night" else (1.12 if track_data.get("weather", "clear") in ["rain", "mist", "snow", "sandstorm", "ion_storm"] else 1.35)
 	sun.shadow_enabled = current_weather_id != "night"
-	sun.shadow_bias = 0.045
-	sun.directional_shadow_max_distance = 180.0
+	sun.shadow_bias = 0.035
+	sun.directional_shadow_max_distance = 145.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.light_angular_distance = 0.45
 	add_child(sun)
 	graphics_ui = GraphicsSettings.new()
 	graphics_ui.name = "GraphicsSettings"
