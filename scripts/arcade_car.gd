@@ -74,9 +74,11 @@ var headlights_enabled := false
 func _ready() -> void:
 	name = "ArcadeCar"
 	add_to_group("race_cars")
-	_build_placeholder_car()
-	_build_style_visuals()
-	_build_real_car_panels()
+	var imported_car_loaded := _build_imported_sports_car()
+	if not imported_car_loaded:
+		_build_placeholder_car()
+		_build_style_visuals()
+		_build_real_car_panels()
 	_build_boost_effect()
 	_build_drift_effect()
 	apply_customization(Customization.new())
@@ -258,6 +260,13 @@ func _was_joy_button_pressed(button_index: int) -> bool:
 	return current and not previous
 
 func _update_visual_handling(delta: float) -> void:
+	var real_model := get_node_or_null("RealSportsCarModel") as Node3D
+	if real_model:
+		var impact_compression := -0.055 if collision_recovery_time > 0.0 else 0.0
+		real_model.position.y = lerpf(real_model.position.y, 0.54 + impact_compression, clampf(delta * 16.0 * suspension_response, 0.0, 1.0))
+		var target_roll := -steering_input * clampf(absf(current_speed) / max_forward_speed, 0.0, 1.0) * 0.055 * body_roll_factor
+		real_model.rotation.z = lerpf(real_model.rotation.z, target_roll, clampf(delta * 7.0, 0.0, 1.0))
+		real_model.rotation.y = lerpf(real_model.rotation.y, -steering_input * drift_intensity * 0.08, clampf(delta * 5.0, 0.0, 1.0))
 	var chassis := get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
 	if chassis:
 		var base_body_height := float(chassis.get_meta("base_position_y", chassis.position.y))
@@ -900,6 +909,49 @@ func _create_racing_body_mesh() -> ArrayMesh:
 		surface.add_vertex(last_ring[next_edge])
 	surface.generate_normals()
 	return surface.commit()
+
+
+func _build_imported_sports_car() -> bool:
+	var model_resource: Resource = load("res://assets/models/red_sports_car.glb")
+	if not model_resource is PackedScene:
+		return false
+
+	var model_root := (model_resource as PackedScene).instantiate()
+	if not model_root is Node3D:
+		model_root.free()
+		return false
+
+	model_root.name = "RealSportsCarModel"
+	model_root.scale = Vector3(2.0, 2.0, 2.0)
+	model_root.position = Vector3(0.0, 0.54, 0.0)
+	add_child(model_root)
+
+	# Mantiene una colisión de tamaño real aunque el modelo visual sea externo.
+	var collision := CollisionShape3D.new()
+	collision.name = "CollisionShape3D"
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.9, 1.1, 3.8)
+	collision.shape = shape
+	collision.position.y = 0.5
+	add_child(collision)
+
+	var headlight_material := _make_emissive_material(Color("#dff6ff"), 2.4)
+	rear_light_material = _make_emissive_material(Color("#ff263f"), 1.6)
+	for side in [-1.0, 1.0]:
+		if not ai_controlled:
+			var beam := SpotLight3D.new()
+			beam.name = "HeadlightBeam"
+			beam.position = Vector3(side * 0.55, 0.58, -1.88)
+			beam.rotation_degrees = Vector3(-3.0, 0.0, 0.0)
+			beam.light_color = Color("#dceeff")
+			beam.light_energy = 3.2
+			beam.spot_range = 42.0
+			beam.spot_angle = 34.0
+			beam.shadow_enabled = false
+			add_child(beam)
+			headlight_lights.append(beam)
+
+	return true
 
 
 func _build_placeholder_car() -> void:
