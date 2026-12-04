@@ -757,54 +757,18 @@ func _build_imported_sports_car() -> bool:
 
 
 func _apply_gtr_livery(root: Node) -> void:
-	# Cambia únicamente superficies identificadas como carrocería. Se conservan
-	# cristales, neumáticos, llantas, interior y ópticas del modelo importado.
-	for child in root.get_children():
-		if child is MeshInstance3D:
-			var mesh_instance := child as MeshInstance3D
-			var node_name := mesh_instance.name.to_lower()
-			for surface_index in range(mesh_instance.mesh.get_surface_count() if mesh_instance.mesh else 0):
-				var source_material := mesh_instance.get_active_material(surface_index)
-				if not source_material is StandardMaterial3D:
-					continue
-				var material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
-				var material_name := material.resource_name.to_lower()
-				var identity := node_name + " " + material_name
-				var protected_part := false
-				for token in ["glass", "window", "windshield", "tire", "tyre", "wheel", "rim", "rubber", "interior", "seat", "light", "lamp", "grille", "brake", "carbon"]:
-					if identity.contains(token):
-						protected_part = true
-						break
-				var body_part := false
-				for token in ["body", "carpaint", "paint", "hood", "bonnet", "door", "fender", "bumper", "roof", "trunk", "quarter", "wing", "spoiler", "bodywork"]:
-					if identity.contains(token):
-						body_part = true
-						break
-				var original := material.albedo_color
-				var red_paint := original.r > 0.42 and original.r > original.g * 1.25 and original.r > original.b * 1.25
-				if protected_part or not (body_part or red_paint):
-					continue
-				if identity.contains("wing") or identity.contains("spoiler"):
-					material.albedo_color = Color("#0A1A6B")
-					material.metallic = 0.7
-					material.roughness = 0.35
-				else:
-					material.albedo_color = Color("#1A3FD6")
-					material.metallic = 0.85
-					material.roughness = 0.28
-					material.clearcoat_enabled = true
-					material.clearcoat = 1.0
-					material.clearcoat_roughness = 0.15
-				mesh_instance.set_surface_override_material(surface_index, material)
-		_apply_gtr_livery_to_children(root)
+	_apply_gtr_livery_to_children(root)
 
 
 func _apply_gtr_livery_to_children(parent: Node) -> void:
+	# Conserva cristales, neumáticos, interior y ópticas; pinta solo superficies
+	# de carrocería y aplica plata a franjas/vinilos si el GLB los incluye.
 	for child in parent.get_children():
 		if child is MeshInstance3D:
 			var mesh_instance := child as MeshInstance3D
 			var node_name := mesh_instance.name.to_lower()
-			for surface_index in range(mesh_instance.mesh.get_surface_count() if mesh_instance.mesh else 0):
+			var surface_count := mesh_instance.mesh.get_surface_count() if mesh_instance.mesh else 0
+			for surface_index in range(surface_count):
 				var source_material := mesh_instance.get_active_material(surface_index)
 				if not source_material is StandardMaterial3D:
 					continue
@@ -815,6 +779,14 @@ func _apply_gtr_livery_to_children(parent: Node) -> void:
 					if identity.contains(token):
 						protected_part = true
 						break
+				if protected_part:
+					continue
+				if identity.contains("stripe") or identity.contains("vinyl") or identity.contains("decal"):
+					material.albedo_color = Color("#C0C8D0")
+					material.metallic = 0.9
+					material.roughness = 0.22
+					mesh_instance.set_surface_override_material(surface_index, material)
+					continue
 				var body_part := false
 				for token in ["body", "carpaint", "paint", "hood", "bonnet", "door", "fender", "bumper", "roof", "trunk", "quarter", "wing", "spoiler", "bodywork"]:
 					if identity.contains(token):
@@ -822,7 +794,7 @@ func _apply_gtr_livery_to_children(parent: Node) -> void:
 						break
 				var original := material.albedo_color
 				var red_paint := original.r > 0.42 and original.r > original.g * 1.25 and original.r > original.b * 1.25
-				if protected_part or not (body_part or red_paint):
+				if not (body_part or red_paint):
 					continue
 				if identity.contains("wing") or identity.contains("spoiler"):
 					material.albedo_color = Color("#0A1A6B")
