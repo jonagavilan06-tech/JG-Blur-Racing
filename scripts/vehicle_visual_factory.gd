@@ -91,6 +91,7 @@ static func build(vehicle: Node3D, enable_headlights: bool) -> Dictionary:
 			wheel.add_child(rim)
 			for spoke_index in range(5):
 				var spoke := MeshInstance3D.new()
+				spoke.name = "RimSpoke"
 				var spoke_mesh := BoxMesh.new()
 				spoke_mesh.size = Vector3(0.055, 0.065, 0.34)
 				spoke.mesh = spoke_mesh
@@ -98,7 +99,8 @@ static func build(vehicle: Node3D, enable_headlights: bool) -> Dictionary:
 				spoke.rotation.z = TAU * float(spoke_index) / 5.0
 				spoke.material_override = metal
 				wheel.add_child(spoke)
-				spoke.position = Vector3(0.0, 0.0, 0.0)
+			var caliper := _box_node("BrakeCaliper", Vector3(-0.20, 0.15, 0.0), Vector3(0.15, 0.12, 0.20), _material(Color("#d93442"), 0.3, 0.32))
+			wheel.add_child(caliper)
 
 	# Nariz, entradas de aire y splitter: todos delante, sobre -Z.
 	_add_box(vehicle, "FrontBumperTrim", Vector3(0.0, 0.245, -1.96), Vector3(1.82, 0.18, 0.16), carbon)
