@@ -112,6 +112,8 @@ func build(track: Dictionary) -> PackedVector3Array:
 	if str(safe_track.get("biome", "coast")) == "coast":
 		_build_coastal_ocean(dimensions)
 	_build_continuous_road_surface(route, width, safe_track, weather)
+	if str(safe_track.get("biome", "")) == "city" or weather in ["night", "rain"]:
+		_build_neon_road_edges(route, width, weather)
 	for i in range(route.size()):
 		var a := route[i]
 		var b := route[(i + 1) % route.size()]
@@ -314,6 +316,12 @@ void fragment() {
 		base_surface = photographed_asphalt * 0.92;
 	}
 	ALBEDO = base_surface * (1.0 - rubber_wear * 0.12) - vec3(fine_pitting);
+	float cyan_reflection = exp(-pow((UV.x - 0.095) * 25.0, 2.0)) + exp(-pow((UV.x - 0.905) * 25.0, 2.0));
+	float magenta_reflection = exp(-pow((UV.x - 0.16) * 31.0, 2.0)) + exp(-pow((UV.x - 0.84) * 31.0, 2.0));
+	float reflected_light = 0.35 + 0.65 * sin(UV.y * 0.13 + sin(UV.x * 19.0) * 1.4);
+	vec3 wet_neon = vec3(0.015, 0.22, 0.34) * cyan_reflection + vec3(0.28, 0.018, 0.10) * magenta_reflection;
+	ALBEDO += wet_neon * max(wetness - 0.12, 0.0) * max(reflected_light, 0.0) * 0.8;
+	EMISSION = wet_neon * max(wetness - 0.12, 0.0) * max(reflected_light, 0.0) * 0.45;
 	if (use_asphalt_normal) {
 		NORMAL_MAP = texture(asphalt_normal, UV * vec2(1.0, 0.20)).rgb;
 		NORMAL_MAP_DEPTH = 0.72;
@@ -340,6 +348,75 @@ void fragment() {
 	add_child(road_instance)
 
 
+
+func _build_neon_road_edges(route: PackedVector3Array, width: float, weather: String) -> void:
+	if route.size() < 3:
+		return
+	var cyan_material := ShaderMaterial.new()
+	var neon_shader := Shader.new()
+	neon_shader.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, blend_mix, depth_draw_opaque;
+uniform vec4 neon_color : source_color = vec4(0.05, 0.78, 1.0, 1.0);
+void fragment() {
+	float pulse = 0.78 + 0.22 * sin(UV.y * 2.4 - TIME * 2.6);
+	ALBEDO = neon_color.rgb * pulse;
+	EMISSION = neon_color.rgb * (1.8 + pulse * 1.2);
+}
+"""
+	cyan_material.shader = neon_shader
+	cyan_material.set_shader_parameter("neon_color", Color("#24dfff"))
+	var magenta_material := ShaderMaterial.new()
+	magenta_material.shader = neon_shader
+	magenta_material.set_shader_parameter("neon_color", Color("#ff315f"))
+	for direction in [-1.0, 1.0]:
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var distance_along := 0.0
+		var previous_center := route[0]
+		for index in range(route.size()):
+			var previous := route[(index - 1 + route.size()) % route.size()]
+			var next := route[(index + 1) % route.size()]
+			var tangent := (next - previous).normalized()
+			var side := Vector3(-tangent.z, 0.0, tangent.x).normalized()
+			var center := route[index] + side * direction * (width * 0.485) + Vector3.UP * -0.145
+			if index > 0:
+				distance_along += previous_center.distance_to(route[index])
+			previous_center = route[index]
+			var next_index := (index + 1) % route.size()
+			var next_previous := route[(next_index - 1 + route.size()) % route.size()]
+			var next_next := route[(next_index + 1) % route.size()]
+			var next_tangent := (next_next - next_previous).normalized()
+			var next_side := Vector3(-next_tangent.z, 0.0, next_tangent.x).normalized()
+			var next_center := route[next_index] + next_side * direction * (width * 0.485) + Vector3.UP * -0.145
+			var edge_width := 0.16 if weather != "rain" else 0.20
+			var outward := side * direction * edge_width
+			var next_outward := next_side * direction * edge_width
+			var left := center - outward
+			var right := center + outward
+			var next_left := next_center - next_outward
+			var next_right := next_center + next_outward
+			var uv_start := distance_along / 4.0
+			var uv_end := (distance_along + center.distance_to(next_center)) / 4.0
+			surface.set_uv(Vector2(0.0, uv_start))
+			surface.add_vertex(left)
+			surface.set_uv(Vector2(1.0, uv_start))
+			surface.add_vertex(right)
+			surface.set_uv(Vector2(1.0, uv_end))
+			surface.add_vertex(next_right)
+			surface.set_uv(Vector2(0.0, uv_start))
+			surface.add_vertex(left)
+			surface.set_uv(Vector2(1.0, uv_end))
+			surface.add_vertex(next_right)
+			surface.set_uv(Vector2(0.0, uv_end))
+			surface.add_vertex(next_left)
+		var neon_mesh := MeshInstance3D.new()
+		neon_mesh.name = "NeonWetRoadEdge_Cyan" if direction < 0.0 else "NeonWetRoadEdge_Magenta"
+		neon_mesh.mesh = surface.commit()
+		neon_mesh.material_override = cyan_material if direction < 0.0 else magenta_material
+		add_child(neon_mesh)
+
+
 func _build_curve_curbs(route: PackedVector3Array, width: float) -> void:
 	if route.size() < 4:
 		return
@@ -364,12 +441,12 @@ func _build_curve_curbs(route: PackedVector3Array, width: float) -> void:
 func _build_horizon(route: PackedVector3Array, track: Dictionary, dimensions: Dictionary) -> void:
 	var biome := str(track.get("biome", "coast"))
 	var horizon_radius := maxf(float(dimensions["radius_x"]), float(dimensions["radius_z"])) + 62.0
-	var feature_count := 20
+	var feature_count := 48 if biome == "city" else 20
 	for index in range(feature_count):
 		var angle := TAU * float(index) / float(feature_count)
-		var distance_variant := 1.0 + float(index % 3) * 0.12
+		var distance_variant := 1.0 + float(index % (6 if biome == "city" else 3)) * (0.105 if biome == "city" else 0.12)
 		var at := Vector3(cos(angle) * horizon_radius * distance_variant, 0.0, sin(angle) * horizon_radius * distance_variant)
-		var height := 13.0 + float((index * 7) % 17)
+		var height := (18.0 + float((index * 13) % 48)) if biome == "city" else (13.0 + float((index * 7) % 17))
 		match biome:
 			"city":
 				_add_horizon_building(at, height, index)
