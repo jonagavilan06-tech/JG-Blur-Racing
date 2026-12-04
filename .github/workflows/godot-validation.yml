@@ -55,6 +55,24 @@ jobs:
           file assets/textures/grass_ground_diff_1k.jpg
           test -s assets/textures/grass_ground_diff_1k.jpg
 
+      - name: Download PBR normal and roughness maps for road and terrain
+        run: |
+          set -euxo pipefail
+          mkdir -p assets/textures
+          curl -L --fail --retry 3 -o assets/textures/asphalt_01_nor_gl_1k.png https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/asphalt_01/asphalt_01_nor_gl_1k.png
+          curl -L --fail --retry 3 -o assets/textures/asphalt_01_rough_1k.jpg https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_01/asphalt_01_rough_1k.jpg
+          curl -L --fail --retry 3 -o assets/textures/grass_ground_nor_gl_1k.png https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/grass_ground/grass_ground_nor_gl_1k.png
+          curl -L --fail --retry 3 -o assets/textures/dirt_diff_1k.jpg https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirt/dirt_diff_1k.jpg
+          curl -L --fail --retry 3 -o assets/textures/dirt_nor_gl_1k.png https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dirt/dirt_nor_gl_1k.png
+          curl -L --fail --retry 3 -o assets/textures/dirt_rough_1k.jpg https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirt/dirt_rough_1k.jpg
+          file assets/textures/*
+          test -s assets/textures/asphalt_01_nor_gl_1k.png
+          test -s assets/textures/asphalt_01_rough_1k.jpg
+          test -s assets/textures/grass_ground_nor_gl_1k.png
+          test -s assets/textures/dirt_diff_1k.jpg
+          test -s assets/textures/dirt_nor_gl_1k.png
+          test -s assets/textures/dirt_rough_1k.jpg
+
       - name: Download real CC0 sports car model with embedded textures
         run: |
           set -euxo pipefail
