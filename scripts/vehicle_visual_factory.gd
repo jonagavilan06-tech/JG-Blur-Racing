@@ -199,12 +199,25 @@ static func _body_mesh() -> ArrayMesh:
 		var far_ring := rings[section_index + 1]
 		for edge in range(near_ring.size()):
 			var next_edge := (edge + 1) % near_ring.size()
+			# Orden invertido para que las normales apunten hacia fuera.
 			surface.add_vertex(near_ring[edge])
+			surface.add_vertex(far_ring[next_edge])
 			surface.add_vertex(near_ring[next_edge])
-			surface.add_vertex(far_ring[next_edge])
 			surface.add_vertex(near_ring[edge])
-			surface.add_vertex(far_ring[next_edge])
 			surface.add_vertex(far_ring[edge])
+			surface.add_vertex(far_ring[next_edge])
+	# Tapas delantera y trasera: evitan que la malla quede abierta.
+	var front_center := Vector3(0.0, 0.22, sections[0].z)
+	var rear_center := Vector3(0.0, 0.22, sections[sections.size() - 1].z)
+	for edge in range(rings[0].size()):
+		var next_edge := (edge + 1) % rings[0].size()
+		surface.add_vertex(front_center)
+		surface.add_vertex(rings[0][edge])
+		surface.add_vertex(rings[0][next_edge])
+		var last_ring := rings[rings.size() - 1]
+		surface.add_vertex(rear_center)
+		surface.add_vertex(last_ring[next_edge])
+		surface.add_vertex(last_ring[edge])
 	surface.generate_normals()
 	return surface.commit()
 
