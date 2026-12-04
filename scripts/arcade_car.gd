@@ -587,7 +587,9 @@ func apply_customization(config) -> void:
 	var chassis := get_node_or_null("OriginalPlaceholderBody") as MeshInstance3D
 	var cabin := get_node_or_null("Cabin") as MeshInstance3D
 	var style_index := clampi(int(config.vehicle_style), 0, 2)
-	var body_sizes := [Vector3(0.95, 0.34, 1.9), Vector3(1.025, 0.36, 2.1), Vector3(0.91, 0.31, 1.73)]
+	# La malla nueva ya tiene dimensiones reales (aprox. 1.9 x 1.0 x 4.0 m).
+	# Estos factores solo ajustan la silueta; no vuelven a multiplicar la longitud.
+	var body_sizes := [Vector3.ONE, Vector3(1.04, 1.0, 1.06), Vector3(0.96, 0.94, 0.94)]
 	var body_heights := [0.45, 0.48, 0.42]
 	var hitbox_sizes := [Vector3(1.9, 1.1, 3.8), Vector3(2.05, 1.15, 4.2), Vector3(1.82, 1.0, 3.45)]
 	var collision_shape := get_node_or_null("CollisionShape3D") as CollisionShape3D
