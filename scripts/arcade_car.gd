@@ -575,7 +575,7 @@ func apply_customization(config) -> void:
 	var body_heights := [0.45, 0.48, 0.42]
 	var hitbox_sizes := [Vector3(1.9, 1.1, 3.8), Vector3(2.05, 1.15, 4.2), Vector3(1.82, 1.0, 3.45)]
 	var collision_shape := get_node_or_null("CollisionShape3D") as CollisionShape3D
-	if chassis and chassis.mesh is SphereMesh:
+	if chassis:
 		chassis.scale = body_sizes[style_index]
 		chassis.position.y = body_heights[style_index]
 		chassis.set_meta("base_position_y", chassis.position.y)
@@ -591,6 +591,7 @@ func apply_customization(config) -> void:
 	var body_factor: Vector3 = class_shape_factors[clampi(int(config.vehicle_class), 0, class_shape_factors.size() - 1)]
 	if chassis:
 		chassis.scale = body_sizes[style_index] * body_factor
+		chassis.set_meta("base_position_y", chassis.position.y)
 	if collision_shape and collision_shape.shape is BoxShape3D:
 		(collision_shape.shape as BoxShape3D).size = hitbox_sizes[style_index] * body_factor
 	if cabin and cabin.mesh is SphereMesh:
@@ -746,6 +747,7 @@ func _build_placeholder_car() -> void:
 	paint.roughness = 0.32
 	chassis.material_override = paint
 	chassis.position.y = 0.45
+	chassis.set_meta("base_position_y", chassis.position.y)
 	add_child(chassis)
 	var headlight_material := _make_emissive_material(Color("#dff6ff"), 2.4)
 	rear_light_material = _make_emissive_material(Color("#ff263f"), 1.6)
