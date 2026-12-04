@@ -112,7 +112,6 @@ func build(track: Dictionary) -> PackedVector3Array:
 	if str(safe_track.get("biome", "coast")) == "coast":
 		_build_coastal_ocean(dimensions)
 	_build_continuous_road_surface(route, width, safe_track, weather)
-	_build_curve_curbs(route, width)
 	for i in range(route.size()):
 		var a := route[i]
 		var b := route[(i + 1) % route.size()]
@@ -137,13 +136,6 @@ func build(track: Dictionary) -> PackedVector3Array:
 			road_roughness = 0.38
 			road_metallic = 0.22
 		# The continuous asphalt ribbon below replaces the old overlapping road slabs.
-		var edge_offset := width * 0.48
-		var edge_color := Color("#e8e8df") if i % 2 == 0 else Color("#d94a43")
-		if i % 2 == 0:
-			_add_visual_box("RoadEdgeLeft_%02d" % i, midpoint + side * edge_offset + Vector3.UP * -0.205, Vector3(0.18, 0.025, length * 0.88), edge_color, yaw)
-			_add_visual_box("RoadEdgeRight_%02d" % i, midpoint - side * edge_offset + Vector3.UP * -0.205, Vector3(0.18, 0.025, length * 0.88), edge_color, yaw)
-		if i % 6 == 0:
-			_add_visual_box("LaneDash_%02d" % i, midpoint + Vector3.UP * -0.198, Vector3(0.16, 0.018, length * 0.30), Color("#e9edf2"), yaw)
 		_add_barrier("BarrierOuter_%02d" % i, midpoint + side * (width * 0.56) + Vector3.UP * 0.15, length, safe_track["barrier"], yaw)
 		_add_barrier("BarrierInner_%02d" % i, midpoint - side * (width * 0.56) + Vector3.UP * 0.15, length, safe_track["barrier"], yaw)
 		if i % 6 == 0:
@@ -1147,42 +1139,43 @@ func _build_real_roadside_details(route: PackedVector3Array, width: float, track
 	var curb_white := StandardMaterial3D.new()
 	curb_white.albedo_color = Color("#e8e4dc")
 	curb_white.roughness = 0.78
+	var edge_mesh := BoxMesh.new()
+	edge_mesh.size = Vector3(0.18, 0.028, 4.6)
+	var curb_mesh := BoxMesh.new()
+	curb_mesh.size = Vector3(0.38, 0.11, 4.45)
+	var dash_mesh := BoxMesh.new()
+	dash_mesh.size = Vector3(0.16, 0.022, 3.0)
+	var edge_instance := _create_multimesh("ContinuousRoadEdgeLines", edge_mesh, line_material)
+	var red_kerbs := _create_multimesh("RedRacingKerbs", curb_mesh, curb_red)
+	var white_kerbs := _create_multimesh("WhiteRacingKerbs", curb_mesh, curb_white)
+	var center_dashes := _create_multimesh("RoadCenterDashes", dash_mesh, line_material)
+	var edge_transforms: Array[Transform3D] = []
+	var red_transforms: Array[Transform3D] = []
+	var white_transforms: Array[Transform3D] = []
+	var dash_transforms: Array[Transform3D] = []
 	for index in range(0, route.size(), 2):
 		var previous := route[(index - 1 + route.size()) % route.size()]
 		var next := route[(index + 1) % route.size()]
 		var tangent := (next - previous).normalized()
 		var side := Vector3(-tangent.z, 0.0, tangent.x)
 		var center := route[index] + Vector3.UP * -0.18
+		var yaw := atan2(-tangent.x, -tangent.z)
+		var basis := Basis(Vector3.UP, yaw)
 		for direction in [-1.0, 1.0]:
-			var edge := MeshInstance3D.new()
-			edge.name = "ContinuousRoadEdge"
-			var box := BoxMesh.new()
-			box.size = Vector3(0.18, 0.028, 4.6)
-			edge.mesh = box
-			edge.position = center + side * direction * (width * 0.475)
-			edge.rotation.y = atan2(-tangent.x, -tangent.z)
-			edge.material_override = line_material
-			add_child(edge)
-			# Raised alternating kerbs make the racing surface read as a real circuit.
-			var curb := MeshInstance3D.new()
-			curb.name = "AlternatingRacingKerb"
-			var curb_mesh := BoxMesh.new()
-			curb_mesh.size = Vector3(0.38, 0.11, 4.45)
-			curb.mesh = curb_mesh
-			curb.position = center + side * direction * (width * 0.49) + Vector3.UP * 0.035
-			curb.rotation.y = atan2(-tangent.x, -tangent.z)
-			curb.material_override = curb_red if (index / 2) % 2 == 0 else curb_white
-			add_child(curb)
+			var edge_position := center + side * direction * (width * 0.475)
+			edge_transforms.append(Transform3D(basis, edge_position))
+			var curb_position := center + side * direction * (width * 0.49) + Vector3.UP * 0.035
+			var curb_transform := Transform3D(basis, curb_position)
+			if (index / 2) % 2 == 0:
+				red_transforms.append(curb_transform)
+			else:
+				white_transforms.append(curb_transform)
 		if index % 8 == 0:
-			var dash := MeshInstance3D.new()
-			dash.name = "RoadCenterDash"
-			var dash_mesh := BoxMesh.new()
-			dash_mesh.size = Vector3(0.16, 0.022, 3.0)
-			dash.mesh = dash_mesh
-			dash.position = center + Vector3.UP * 0.008
-			dash.rotation.y = atan2(-tangent.x, -tangent.z)
-			dash.material_override = line_material
-			add_child(dash)
+			dash_transforms.append(Transform3D(basis, center + Vector3.UP * 0.008))
+	_set_multimesh_transforms(edge_instance, edge_transforms)
+	_set_multimesh_transforms(red_kerbs, red_transforms)
+	_set_multimesh_transforms(white_kerbs, white_transforms)
+	_set_multimesh_transforms(center_dashes, dash_transforms)
 	if weather == "rain":
 		# Small reflective roadside markers make wet weather readable without
 		# adding expensive dynamic lights or transparent particle overdraw.
