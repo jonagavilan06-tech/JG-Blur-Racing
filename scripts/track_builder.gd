@@ -108,6 +108,7 @@ func build(track: Dictionary) -> PackedVector3Array:
 		ground_color = Color("#dce7ef")
 	var ground_extent := maxf(radius_x, radius_z) * 3.0 + 100.0
 	_add_box("Ground", Vector3(0, -0.72, 0), Vector3(ground_extent, 0.5, ground_extent), ground_color)
+	_apply_real_ground_material(ground_color, str(safe_track.get("biome", "coast")))
 	if str(safe_track.get("biome", "coast")) == "coast":
 		_build_coastal_ocean(dimensions)
 	_build_continuous_road_surface(route, width, safe_track, weather)
@@ -135,18 +136,14 @@ func build(track: Dictionary) -> PackedVector3Array:
 		elif weather == "ion_storm":
 			road_roughness = 0.38
 			road_metallic = 0.22
-		_add_box("Road_%02d" % i, midpoint + Vector3.UP * -0.32, Vector3(width, 0.18, length), road_color, yaw, road_roughness, road_metallic)
-		# Continuous-looking edge guides make the racing surface easier to read.
-		var shoulder_offset := width * 0.515
-		var shoulder_color := Color("#737d85") if weather != "snow" else Color("#c4d0d9")
-		_add_visual_box("RoadShoulderLeft_%02d" % i, midpoint + side * shoulder_offset + Vector3.UP * -0.215, Vector3(0.72, 0.035, length * 0.94), shoulder_color, yaw)
-		_add_visual_box("RoadShoulderRight_%02d" % i, midpoint - side * shoulder_offset + Vector3.UP * -0.215, Vector3(0.72, 0.035, length * 0.94), shoulder_color, yaw)
-		var edge_color := Color("#f4f2e8") if i % 2 == 0 else Color("#e44a43")
-		var edge_offset := width * 0.47
-		_add_visual_box("RoadEdgeLeft_%02d" % i, midpoint + side * edge_offset + Vector3.UP * -0.205, Vector3(0.22, 0.028, length * 0.92), edge_color, yaw)
-		_add_visual_box("RoadEdgeRight_%02d" % i, midpoint - side * edge_offset + Vector3.UP * -0.205, Vector3(0.22, 0.028, length * 0.92), edge_color, yaw)
-		if i % 3 == 0:
-			_add_visual_box("LaneMark_%02d" % i, midpoint + Vector3.UP * -0.202, Vector3(0.16, 0.025, length * 0.34), Color("#e9edf2"), yaw)
+		# The continuous asphalt ribbon below replaces the old overlapping road slabs.
+		var edge_offset := width * 0.48
+		var edge_color := Color("#e8e8df") if i % 2 == 0 else Color("#d94a43")
+		if i % 2 == 0:
+			_add_visual_box("RoadEdgeLeft_%02d" % i, midpoint + side * edge_offset + Vector3.UP * -0.205, Vector3(0.18, 0.025, length * 0.88), edge_color, yaw)
+			_add_visual_box("RoadEdgeRight_%02d" % i, midpoint - side * edge_offset + Vector3.UP * -0.205, Vector3(0.18, 0.025, length * 0.88), edge_color, yaw)
+		if i % 6 == 0:
+			_add_visual_box("LaneDash_%02d" % i, midpoint + Vector3.UP * -0.198, Vector3(0.16, 0.018, length * 0.30), Color("#e9edf2"), yaw)
 		_add_barrier("BarrierOuter_%02d" % i, midpoint + side * (width * 0.56) + Vector3.UP * 0.15, length, safe_track["barrier"], yaw)
 		_add_barrier("BarrierInner_%02d" % i, midpoint - side * (width * 0.56) + Vector3.UP * 0.15, length, safe_track["barrier"], yaw)
 		if i % 6 == 0:
@@ -159,6 +156,8 @@ func build(track: Dictionary) -> PackedVector3Array:
 	_build_horizon(route, safe_track, dimensions)
 	_build_biome_terrain(route, safe_track, dimensions)
 	_build_route_structures(route, width, safe_track)
+	_build_real_environment(route, width, safe_track, dimensions)
+	_build_real_roadside_details(route, width, safe_track, weather)
 	if weather == "night" or str(safe_track.get("biome", "")) in ["city", "space"]:
 		_build_roadside_lighting(route, width)
 	return route
@@ -830,3 +829,345 @@ func _add_cone(at: Vector3, height: float, color: Color) -> void:
 	material.albedo_color = color
 	mesh.material_override = material
 	add_child(mesh)
+
+
+# =============================================================================
+# REALISTIC ENVIRONMENT PASS — terrain, roadside vegetation and architecture
+# =============================================================================
+
+func _apply_real_ground_material(base_color: Color, biome: String) -> void:
+	var ground := get_node_or_null("Ground") as StaticBody3D
+	if not ground:
+		return
+	var mesh_instance := ground.get_node_or_null("MeshInstance3D") as MeshInstance3D
+	if not mesh_instance:
+		return
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform vec4 base_tint : source_color = vec4(0.12, 0.25, 0.12, 1.0);
+uniform float roughness_value = 0.96;
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+float noise2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+		mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void fragment() {
+	vec2 p = UV * 180.0;
+	float fine = noise2(p * 1.7);
+	float broad = noise2(p * 0.16);
+	float patches = noise2(p * 0.035);
+	float detail = mix(fine, broad, 0.42);
+	vec3 dark_tint = base_tint.rgb * 0.62;
+	vec3 light_tint = base_tint.rgb * 1.22;
+	vec3 ground_color = mix(dark_tint, light_tint, detail);
+	ground_color *= mix(0.78, 1.18, patches);
+	ALBEDO = ground_color;
+	ROUGHNESS = roughness_value;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	var tint := base_color
+	match biome:
+		"forest": tint = Color("#315b36")
+		"city": tint = Color("#59615e")
+		"desert", "canyon": tint = Color("#9b744b")
+		"mountain": tint = Color("#78837e")
+		"volcano": tint = Color("#393436")
+		"alien", "space": tint = Color("#34364f")
+		_: tint = Color("#66845a")
+	material.set_shader_parameter("base_tint", tint)
+	mesh_instance.material_override = material
+
+
+func _build_real_environment(route: PackedVector3Array, width: float, track: Dictionary, dimensions: Dictionary) -> void:
+	if route.size() < 8:
+		return
+	var biome := str(track.get("biome", "coast"))
+	match biome:
+		"forest":
+			_build_tree_belts(route, width, 4.0, 3)
+			_build_woodland_clearings(route, width)
+		"city":
+			_build_city_district(route, width)
+		"coast":
+			_build_coastal_vegetation(route, width)
+			_build_coastal_cliffs(route, dimensions)
+		"desert":
+			_build_desert_dunes(route, width)
+		"mountain":
+			_build_mountain_pines(route, width)
+		"canyon":
+			_build_canyon_walls(route, width)
+		"volcano":
+			_build_volcanic_terrain(route, width)
+		"alien", "space":
+			_build_alien_landscape(route, width, biome)
+		_:
+			_build_tree_belts(route, width, 8.0, 2)
+
+
+func _build_tree_belts(route: PackedVector3Array, width: float, spacing: float, rows: int) -> void:
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.20
+	trunk_mesh.bottom_radius = 0.31
+	trunk_mesh.height = 4.2
+	trunk_mesh.radial_segments = 7
+	var leaf_mesh := SphereMesh.new()
+	leaf_mesh.radius = 1.75
+	leaf_mesh.height = 3.8
+	leaf_mesh.radial_segments = 9
+	leaf_mesh.rings = 6
+	var trunk_material := StandardMaterial3D.new()
+	trunk_material.albedo_color = Color("#60442e")
+	trunk_material.roughness = 1.0
+	var leaf_material := StandardMaterial3D.new()
+	leaf_material.albedo_color = Color("#245a35")
+	leaf_material.roughness = 0.92
+	var trunks := _create_multimesh("ForestTreeTrunks", trunk_mesh, trunk_material)
+	var crowns := _create_multimesh("ForestTreeCanopies", leaf_mesh, leaf_material)
+	var transforms_trunk: Array[Transform3D] = []
+	var transforms_leaf: Array[Transform3D] = []
+	for index in range(0, route.size(), 3):
+		var previous := route[(index - 1 + route.size()) % route.size()]
+		var next := route[(index + 1) % route.size()]
+		var tangent := (next - previous).normalized()
+		var side := Vector3(-tangent.z, 0.0, tangent.x)
+		for direction in [-1.0, 1.0]:
+			for row in range(rows):
+				var offset := width * 0.5 + 8.0 + float(row) * spacing + float((index * 7 + row * 11) % 5)
+				var base := route[index] + side * direction * offset
+				var height_scale := 0.82 + float((index * 13 + row * 3) % 8) * 0.055
+				var yaw := float((index * 17 + row * 31) % 628) / 100.0
+				transforms_trunk.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(1.0, height_scale, 1.0)), base + Vector3.UP * (2.1 * height_scale)))
+				transforms_leaf.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(1.0, height_scale, 1.0)), base + Vector3.UP * (4.4 * height_scale)))
+	_set_multimesh_transforms(trunks, transforms_trunk)
+	_set_multimesh_transforms(crowns, transforms_leaf)
+
+
+func _create_multimesh(label: String, mesh: Mesh, material: Material) -> MultiMeshInstance3D:
+	var instance := MultiMeshInstance3D.new()
+	instance.name = label
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	instance.multimesh = multi
+	instance.material_override = material
+	add_child(instance)
+	return instance
+
+
+func _set_multimesh_transforms(instance: MultiMeshInstance3D, transforms: Array[Transform3D]) -> void:
+	if not instance or not instance.multimesh:
+		return
+	instance.multimesh.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		instance.multimesh.set_instance_transform(index, transforms[index])
+
+
+func _build_coastal_vegetation(route: PackedVector3Array, width: float) -> void:
+	var palm_trunk := CylinderMesh.new()
+	palm_trunk.top_radius = 0.12
+	palm_trunk.bottom_radius = 0.25
+	palm_trunk.height = 6.0
+	palm_trunk.radial_segments = 7
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = 1.9
+	crown_mesh.height = 1.1
+	crown_mesh.radial_segments = 10
+	crown_mesh.rings = 5
+	var trunk_mat := StandardMaterial3D.new()
+	trunk_mat.albedo_color = Color("#8b6842")
+	var leaf_mat := StandardMaterial3D.new()
+	leaf_mat.albedo_color = Color("#277447")
+	var trunks := _create_multimesh("CoastalPalmTrunks", palm_trunk, trunk_mat)
+	var crowns := _create_multimesh("CoastalPalmCrowns", crown_mesh, leaf_mat)
+	var trunk_transforms: Array[Transform3D] = []
+	var crown_transforms: Array[Transform3D] = []
+	for index in range(1, route.size(), 5):
+		var tangent := (route[(index + 1) % route.size()] - route[(index - 1 + route.size()) % route.size()]).normalized()
+		var side := Vector3(-tangent.z, 0.0, tangent.x)
+		for direction in [-1.0, 1.0]:
+			var base := route[index] + side * direction * (width * 0.5 + 17.0 + float(index % 4) * 3.0)
+			trunk_transforms.append(Transform3D(Basis.IDENTITY, base + Vector3.UP * 3.0))
+			crown_transforms.append(Transform3D(Basis.IDENTITY, base + Vector3.UP * 6.5))
+	_set_multimesh_transforms(trunks, trunk_transforms)
+	_set_multimesh_transforms(crowns, crown_transforms)
+
+
+func _build_city_district(route: PackedVector3Array, width: float) -> void:
+	var concrete := StandardMaterial3D.new()
+	concrete.albedo_color = Color("#3b4654")
+	concrete.metallic = 0.18
+	concrete.roughness = 0.82
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color("#172e43")
+	glass.metallic = 0.62
+	glass.roughness = 0.16
+	var window_material := StandardMaterial3D.new()
+	window_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	window_material.albedo_color = Color("#8bdff2")
+	window_material.emission_enabled = true
+	window_material.emission = Color("#64c9ed")
+	window_material.emission_energy_multiplier = 0.65
+	for index in range(0, route.size(), 5):
+		var tangent := (route[(index + 1) % route.size()] - route[(index - 1 + route.size()) % route.size()]).normalized()
+		var side := Vector3(-tangent.z, 0.0, tangent.x)
+		for direction in [-1.0, 1.0]:
+			var distance := width * 0.5 + 20.0 + float((index * 3) % 13)
+			var base := route[index] + side * direction * distance
+			var height := 13.0 + float((index * 7 + int(direction * 3.0)) % 28)
+			var w := 7.0 + float(index % 4) * 1.8
+			var d := 8.0 + float((index + 2) % 5) * 1.6
+			var building := MeshInstance3D.new()
+			building.name = "RealCityBuilding_%03d_%d" % [index, int(direction)]
+			var box := BoxMesh.new()
+			box.size = Vector3(w, height, d)
+			building.mesh = box
+			var yaw := atan2(-tangent.x, -tangent.z)
+			building.rotation.y = yaw + float((index % 3) - 1) * 0.08
+			building.position = base + Vector3.UP * (height * 0.5)
+			building.material_override = concrete if index % 3 != 0 else glass
+			add_child(building)
+			for floor_index in range(1, mini(9, floori(height / 2.8))):
+				for window_index in range(2):
+					var window := MeshInstance3D.new()
+					var pane := BoxMesh.new()
+					pane.size = Vector3(1.15, 1.0, 0.06)
+					window.mesh = pane
+					window.position = base + Vector3(-w * 0.24 + float(window_index) * w * 0.48, float(floor_index) * 2.65, -d * 0.5 - 0.035)
+					window.rotation.y = building.rotation.y
+					window.material_override = window_material
+					add_child(window)
+			_add_visual_box("CitySidewalk", base + Vector3(0.0, 0.12, d * 0.5 + 3.2), Vector3(w + 4.0, 0.24, 5.5), Color("#626b70"), building.rotation.y)
+			if index % 10 == 0:
+				_add_visual_box("CityBillboard", base + Vector3(0.0, height + 2.0, -d * 0.5 - 0.4), Vector3(w * 0.8, 2.4, 0.28), Color("#101c2b"), building.rotation.y)
+				_add_emissive_box("CityBillboardGlow", base + Vector3(0.0, height + 2.0, -d * 0.5 - 0.56), Vector3(w * 0.72, 1.85, 0.08), Color("#25cce9"))
+
+
+func _build_coastal_cliffs(route: PackedVector3Array, dimensions: Dictionary) -> void:
+	var radius := maxf(float(dimensions["radius_x"]), float(dimensions["radius_z"])) + 80.0
+	for index in range(24):
+		var angle := TAU * float(index) / 24.0
+		var distance := radius + float(index % 4) * 9.0
+		var height := 8.0 + float((index * 9) % 15)
+		_add_terrain_mesa(Vector3(cos(angle) * distance, 0.0, sin(angle) * distance), height, Color("#6b806d"))
+
+
+func _build_woodland_clearings(route: PackedVector3Array, width: float) -> void:
+	for index in range(8, route.size(), 24):
+		var tangent := (route[(index + 1) % route.size()] - route[(index - 1 + route.size()) % route.size()]).normalized()
+		var side := Vector3(-tangent.z, 0.0, tangent.x)
+		var center := route[index] + side * (width * 0.5 + 23.0)
+		_add_visual_box("ForestRangerCabin", center + Vector3.UP * 1.5, Vector3(7.0, 3.0, 6.0), Color("#594431"), atan2(-tangent.x, -tangent.z))
+		_add_visual_box("ForestCabinRoof", center + Vector3.UP * 3.3, Vector3(8.0, 0.45, 7.0), Color("#282d31"), atan2(-tangent.x, -tangent.z))
+
+
+func _build_mountain_pines(route: PackedVector3Array, width: float) -> void:
+	_build_tree_belts(route, width, 13.0, 2)
+	for index in range(0, route.size(), 14):
+		var at := route[index] + Vector3(0.0, 0.0, -38.0)
+		_add_terrain_peak(at, 34.0 + float(index % 3) * 8.0, Color("#667783"), Color("#dfeaf0"))
+
+
+func _build_canyon_walls(route: PackedVector3Array, width: float) -> void:
+	for index in range(0, route.size(), 7):
+		var tangent := (route[(index + 1) % route.size()] - route[(index - 1 + route.size()) % route.size()]).normalized()
+		var side := Vector3(-tangent.z, 0.0, tangent.x)
+		for direction in [-1.0, 1.0]:
+			var height := 17.0 + float((index * 5) % 18)
+			var at := route[index] + side * direction * (width * 0.5 + 36.0)
+			_add_terrain_mesa(at, height, Color("#99583e") if direction < 0.0 else Color("#b46c4c"))
+
+
+func _build_desert_dunes(route: PackedVector3Array, width: float) -> void:
+	for index in range(0, route.size(), 8):
+		var tangent := (route[(index + 1) % route.size()] - route[(index - 1 + route.size()) % route.size()]).normalized()
+		var side := Vector3(-tangent.z, 0.0, tangent.x)
+		for direction in [-1.0, 1.0]:
+			var dune := route[index] + side * direction * (width * 0.5 + 34.0 + float(index % 5) * 4.0)
+			_add_terrain_mesa(dune, 7.0 + float(index % 4) * 2.0, Color("#b8874f"))
+
+
+func _build_volcanic_terrain(route: PackedVector3Array, width: float) -> void:
+	for index in range(0, route.size(), 8):
+		var tangent := (route[(index + 1) % route.size()] - route[(index - 1 + route.size()) % route.size()]).normalized()
+		var side := Vector3(-tangent.z, 0.0, tangent.x)
+		for direction in [-1.0, 1.0]:
+			var peak := route[index] + side * direction * (width * 0.5 + 40.0)
+			_add_terrain_peak(peak, 22.0 + float(index % 4) * 5.0, Color("#343238"), Color("#fa5c32"))
+
+
+func _build_alien_landscape(route: PackedVector3Array, width: float, biome: String) -> void:
+	var crystal_material := StandardMaterial3D.new()
+	crystal_material.albedo_color = Color("#6c4c9b")
+	crystal_material.metallic = 0.25
+	crystal_material.roughness = 0.28
+	for index in range(0, route.size(), 6):
+		var tangent := (route[(index + 1) % route.size()] - route[(index - 1 + route.size()) % route.size()]).normalized()
+		var side := Vector3(-tangent.z, 0.0, tangent.x)
+		for direction in [-1.0, 1.0]:
+			var at := route[index] + side * direction * (width * 0.5 + 26.0 + float(index % 3) * 5.0)
+			var crystal := MeshInstance3D.new()
+			var mesh := CylinderMesh.new()
+			mesh.top_radius = 0.0
+			mesh.bottom_radius = 2.4
+			mesh.height = 12.0 + float(index % 5) * 2.0
+			mesh.radial_segments = 6
+			crystal.mesh = mesh
+			crystal.position = at + Vector3.UP * (mesh.height * 0.5)
+			crystal.rotation.z = float((index % 5) - 2) * 0.06
+			crystal.material_override = crystal_material
+			add_child(crystal)
+
+
+func _build_real_roadside_details(route: PackedVector3Array, width: float, track: Dictionary, weather: String) -> void:
+	if route.size() < 3:
+		return
+	var line_material := StandardMaterial3D.new()
+	line_material.albedo_color = Color("#f4f1df")
+	line_material.roughness = 0.7
+	for index in range(0, route.size(), 2):
+		var previous := route[(index - 1 + route.size()) % route.size()]
+		var next := route[(index + 1) % route.size()]
+		var tangent := (next - previous).normalized()
+		var side := Vector3(-tangent.z, 0.0, tangent.x)
+		var center := route[index] + Vector3.UP * -0.18
+		for direction in [-1.0, 1.0]:
+			var edge := MeshInstance3D.new()
+			edge.name = "ContinuousRoadEdge"
+			var box := BoxMesh.new()
+			box.size = Vector3(0.18, 0.028, 4.6)
+			edge.mesh = box
+			edge.position = center + side * direction * (width * 0.475)
+			edge.rotation.y = atan2(-tangent.x, -tangent.z)
+			edge.material_override = line_material
+			add_child(edge)
+		if index % 8 == 0:
+			var dash := MeshInstance3D.new()
+			dash.name = "RoadCenterDash"
+			var dash_mesh := BoxMesh.new()
+			dash_mesh.size = Vector3(0.16, 0.022, 3.0)
+			dash.mesh = dash_mesh
+			dash.position = center + Vector3.UP * 0.008
+			dash.rotation.y = atan2(-tangent.x, -tangent.z)
+			dash.material_override = line_material
+			add_child(dash)
+	if weather == "rain":
+		# Small reflective roadside markers make wet weather readable without
+		# adding expensive dynamic lights or transparent particle overdraw.
+		for index in range(0, route.size(), 8):
+			var tangent := (route[(index + 1) % route.size()] - route[(index - 1 + route.size()) % route.size()]).normalized()
+			var side := Vector3(-tangent.z, 0.0, tangent.x)
+			for direction in [-1.0, 1.0]:
+				_add_emissive_box("WetRoadReflector", route[index] + side * direction * (width * 0.56) + Vector3.UP * 0.52, Vector3(0.16, 0.20, 0.10), Color("#b8eaff"))
+
