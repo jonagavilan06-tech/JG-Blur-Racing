@@ -75,6 +75,7 @@ func _ready() -> void:
 	name = "ArcadeCar"
 	add_to_group("race_cars")
 	_build_placeholder_car()
+	_build_style_visuals()
 	_build_boost_effect()
 	_build_drift_effect()
 	apply_customization(Customization.new())
@@ -631,11 +632,14 @@ func apply_customization(config) -> void:
 		if neon:
 			neon.visible = bool(config.neon_enabled)
 			neon.material_override = neon_material
-	if chassis and chassis.material_override:
+	if chassis and chassis.material_override is StandardMaterial3D:
 		var paint := (chassis.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
 		paint.albedo_color = config.paint_color
 		paint.metallic = config.paint_metallic
 		paint.roughness = config.paint_roughness
+		paint.clearcoat_enabled = config.paint_metallic > 0.25
+		paint.clearcoat = 0.72 if config.paint_metallic > 0.25 else 0.0
+		paint.clearcoat_roughness = clampf(config.paint_roughness * 0.35, 0.04, 0.35)
 		chassis.material_override = paint
 	for panel_name in ["RoofPanel", "HoodPanel", "RearDeckPanel"]:
 		var paint_panel := get_node_or_null(panel_name) as MeshInstance3D
@@ -675,7 +679,80 @@ func apply_customization(config) -> void:
 			wheel.position.x = wheel_side * (1.0 + (body_factor.x - 1.0) * 0.8)
 			wheel.position.z = wheel_front * (1.2 + (body_factor.z - 1.0) * 0.7)
 			wheel.position.y = config.ride_height + 0.25
-			wheel.scale = Vector3.ONE * config.wheel_scale
+			var drag_rear_factor := 1.0
+			if style_index == 2 and wheel_front > 0.0:
+				drag_rear_factor = 1.38
+			wheel.scale = Vector3(config.wheel_scale * drag_rear_factor, config.wheel_scale, config.wheel_scale * drag_rear_factor)
+	var style_details := get_node_or_null("BodyStyleDetails") as Node3D
+	if style_details:
+		var street_details := style_details.get_node_or_null("StreetRacer")
+		var supercar_details := style_details.get_node_or_null("SupercarLow")
+		var drag_details := style_details.get_node_or_null("DragSpec")
+		if street_details: street_details.visible = style_index == 0
+		if supercar_details: supercar_details.visible = style_index == 1
+		if drag_details: drag_details.visible = style_index == 2
+
+
+func _build_style_visuals() -> void:
+	# Piezas específicas por categoría. Se mantienen ligeras para Android.
+	var root := Node3D.new()
+	root.name = "BodyStyleDetails"
+	add_child(root)
+
+	var street := Node3D.new()
+	street.name = "StreetRacer"
+	root.add_child(street)
+	var flare_material := StandardMaterial3D.new()
+	flare_material.albedo_color = Color("#202832")
+	flare_material.metallic = 0.38
+	flare_material.roughness = 0.3
+	for side in [-1.0, 1.0]:
+		for wheel_z in [-1.2, 1.2]:
+			_add_style_box(street, "WidebodyFlare", Vector3(side * 0.99, 0.57, wheel_z), Vector3(0.16, 0.27, 0.82), flare_material)
+	_add_style_box(street, "FrontSplitter", Vector3(0.0, 0.12, -2.06), Vector3(2.05, 0.07, 0.38), flare_material)
+	_add_style_box(street, "RearDiffuser", Vector3(0.0, 0.12, 2.02), Vector3(1.72, 0.12, 0.34), flare_material)
+
+	var supercar := Node3D.new()
+	supercar.name = "SupercarLow"
+	root.add_child(supercar)
+	var intake_material := StandardMaterial3D.new()
+	intake_material.albedo_color = Color("#101820")
+	intake_material.metallic = 0.5
+	intake_material.roughness = 0.24
+	for side in [-1.0, 1.0]:
+		_add_style_box(supercar, "SideAirIntake", Vector3(side * 0.91, 0.49, 0.48), Vector3(0.045, 0.23, 0.68), intake_material)
+	_add_style_box(supercar, "LowFrontSplitter", Vector3(0.0, 0.10, -2.08), Vector3(2.0, 0.06, 0.42), intake_material)
+	for side in [-0.48, 0.0, 0.48]:
+		_add_style_box(supercar, "DiffuserFin", Vector3(side, 0.12, 1.98), Vector3(0.055, 0.18, 0.34), intake_material)
+
+	var drag := Node3D.new()
+	drag.name = "DragSpec"
+	root.add_child(drag)
+	var scoop_material := StandardMaterial3D.new()
+	scoop_material.albedo_color = Color("#171b20")
+	scoop_material.metallic = 0.58
+	scoop_material.roughness = 0.27
+	_add_style_box(drag, "HoodScoopBase", Vector3(0.0, 0.84, -1.02), Vector3(0.72, 0.20, 0.62), scoop_material)
+	_add_style_box(drag, "HoodScoopOpening", Vector3(0.0, 0.96, -1.08), Vector3(0.48, 0.035, 0.40), _make_emissive_material(Color("#080b10"), 0.0))
+	_add_style_box(drag, "DragRearWing", Vector3(0.0, 1.22, 1.62), Vector3(2.12, 0.10, 0.38), scoop_material)
+	for side in [-0.78, 0.78]:
+		_add_style_box(drag, "DragWingSupport", Vector3(side, 0.96, 1.62), Vector3(0.10, 0.48, 0.12), scoop_material)
+
+	street.visible = true
+	supercar.visible = false
+	drag.visible = false
+
+
+func _add_style_box(parent: Node3D, label: String, at: Vector3, dimensions: Vector3, material: Material) -> void:
+	var part := MeshInstance3D.new()
+	part.name = label
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	part.mesh = mesh
+	part.position = at
+	part.material_override = material
+	parent.add_child(part)
+
 
 func _create_racing_body_mesh() -> ArrayMesh:
 	var surface := SurfaceTool.new()
